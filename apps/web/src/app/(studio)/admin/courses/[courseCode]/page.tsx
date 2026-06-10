@@ -3,7 +3,8 @@ import Link from 'next/link'
 
 import { requireRole } from '@/modules/auth/authorization'
 import { getCourseByCode, getModulesForCourse, getLessonsForModule, getAssessmentsForCourse } from '@/modules/courses/repository'
-import { updateCourseAction, createModuleAction, createLessonAction, updateCourseSettingsAction, createPrePostTestAction, assignCourseToDepartmentAction } from '@/modules/admin/actions'
+import { updateCourseAction, createModuleAction, createLessonAction, updateCourseSettingsAction, createPrePostTestAction, assignCourseToDepartmentAction, assignCourseAction } from '@/modules/admin/actions'
+import { getAllUsers } from '@/modules/users/repository'
 import { QuizBuilderClient } from './quiz-builder-client'
 import { PPTUploadClient } from './ppt-upload-client'
 
@@ -28,7 +29,10 @@ export default async function AdminCourseStudioPage({ params }: Props) {
   const { courseCode } = await params
   await requireRole(['ADMIN', 'SUPERVISOR'])
 
-  const course = await getCourseByCode(courseCode)
+  const [course] = await Promise.all([
+    getCourseByCode(courseCode),
+  ])
+  const allUsers = await getAllUsers()
   if (!course) notFound()
 
   const modules = await getModulesForCourse(course.id)
@@ -260,6 +264,52 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                   <button type="submit" className="premium-btn-primary" style={{ background: 'linear-gradient(135deg, #059669, #047857)' }}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: '0.5rem' }}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                     Assign to Department
+                  </button>
+                </div>
+              </form>
+
+              <hr style={{ border: 'none', borderTop: '1px solid #e2e8f0', margin: '2.5rem 0 1.5rem 0' }} />
+
+              <div className="section-header-block">
+                <h2>Specific User Assignment</h2>
+                <p>Assign this course to an individual learner.</p>
+              </div>
+
+              <form action={assignCourseAction} className="premium-glass-form">
+                <input type="hidden" name="courseId" value={course.id} />
+                <div className="form-grid-2">
+                  <div className="premium-input-wrap">
+                    <label>Select User</label>
+                    <select name="userIds" required>
+                      <option value="">Select a user...</option>
+                      {allUsers.map(u => (
+                        <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="premium-input-wrap">
+                    <label>Due In (Days)</label>
+                    <input name="dueInDays" type="number" min="1" defaultValue={defaultDeadlineDays ?? 30} placeholder="e.g. 30" />
+                  </div>
+                </div>
+
+                <div className="settings-toggle-row" style={{ paddingTop: '0' }}>
+                  <label className="toggle-label" htmlFor="userMandatory">
+                    <div className="toggle-info">
+                      <div>
+                        <strong>Make Mandatory</strong>
+                        <p>Require staff to complete this assignment</p>
+                      </div>
+                    </div>
+                    <input type="checkbox" id="userMandatory" name="mandatory" defaultChecked={isMandatory} className="toggle-checkbox" />
+                    <span className="toggle-switch"></span>
+                  </label>
+                </div>
+
+                <div className="form-submit-row">
+                  <button type="submit" className="premium-btn-primary" style={{ background: 'linear-gradient(135deg, #0284c7, #0369a1)' }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: '0.5rem' }}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    Assign to User
                   </button>
                 </div>
               </form>
