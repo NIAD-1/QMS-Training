@@ -52,7 +52,7 @@ async function updatePasswords() {
       const user = await adminAuth.getUserByEmail(cleanEmail)
       await adminAuth.updateUser(user.uid, { password: NEW_PASSWORD })
       console.log(`✅ Updated password for ${cleanEmail}`)
-    } catch (e) {
+    } catch (e: any) {
       console.log(`❌ Failed for ${cleanEmail}:`, e.message)
     }
   }
