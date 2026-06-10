@@ -86,71 +86,71 @@ export function PptxViewerClient({ slideDeckUrl, title }: Props) {
           className="modern-media-frame"
           src={viewerUrl}
           allowFullScreen
-          style={{ width: '100%', minHeight: '500px', border: 'none', borderRadius: '12px' }}
+          style={{ width: '100%', height: 'calc(100vh - 220px)', minHeight: '720px', border: 'none', borderRadius: '12px', aspectRatio: 'unset', marginBottom: 0 }}
           onError={() => setIframeError(true)}
         />
       )}
 
-      {/* Download fallback card - always shown as backup */}
-      <div style={{
-        marginTop: '1.5rem',
-        display: 'flex', flexDirection: 'column', alignItems: 'center',
-        padding: '2rem', borderRadius: '16px',
-        background: 'linear-gradient(135deg, #f0f9ff, #e0f2fe)',
-        border: '1px solid #bae6fd',
-        gap: '1rem'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          {slideDeckUrl.toLowerCase().split('?')[0].endsWith('.pdf') ? (
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="1.5">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
-              <line x1="9" y1="15" x2="15" y2="15"></line>
-            </svg>
-          ) : (
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="1.5">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="3" y1="9" x2="21" y2="9"></line>
-              <line x1="9" y1="21" x2="9" y2="9"></line>
-            </svg>
-          )}
-          <div>
-            <p style={{ fontWeight: 700, color: '#0c4a6e', margin: 0, fontSize: '1rem' }}>{title}</p>
-            <p style={{ color: '#0369a1', margin: 0, fontSize: '0.85rem' }}>
-              {slideDeckUrl.toLowerCase().split('?')[0].endsWith('.pdf') ? 'PDF Document' : 'PowerPoint Presentation'}
-            </p>
+      {/* Download fallback card - shown only as backup if the viewer fails */}
+      {iframeError && (
+        <div style={{
+          marginTop: '1.5rem',
+          display: 'flex', flexDirection: 'column', alignItems: 'center',
+          padding: '2rem', borderRadius: '16px',
+          background: 'linear-gradient(135deg, #f0f9ff, #e0f2fe)',
+          border: '1px solid #bae6fd',
+          gap: '1rem'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            {slideDeckUrl.toLowerCase().split('?')[0].endsWith('.pdf') ? (
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="1.5">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="9" y1="15" x2="15" y2="15"></line>
+              </svg>
+            ) : (
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="1.5">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="3" y1="9" x2="21" y2="9"></line>
+                <line x1="9" y1="21" x2="9" y2="9"></line>
+              </svg>
+            )}
+            <div>
+              <p style={{ fontWeight: 700, color: '#0c4a6e', margin: 0, fontSize: '1rem' }}>{title}</p>
+              <p style={{ color: '#0369a1', margin: 0, fontSize: '0.85rem' }}>
+                {slideDeckUrl.toLowerCase().split('?')[0].endsWith('.pdf') ? 'PDF Document' : 'PowerPoint Presentation'}
+              </p>
+            </div>
           </div>
-        </div>
 
-        {iframeError && (
           <p style={{ color: '#64748b', fontSize: '0.9rem', textAlign: 'center', margin: 0 }}>
             The embedded viewer couldn&apos;t load the presentation.
             Please download the file to view it.
           </p>
-        )}
 
-        <a
-          href={slideDeckUrl}
-          target="_blank"
-          rel="noreferrer"
-          download
-          style={{
-            display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-            padding: '0.75rem 2rem', borderRadius: '10px',
-            background: 'linear-gradient(135deg, #0284c7, #0369a1)',
-            color: 'white', fontWeight: 600, fontSize: '0.95rem',
-            textDecoration: 'none', transition: 'all 0.2s',
-            boxShadow: '0 2px 8px rgba(2,132,199,0.3)'
-          }}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          Download Presentation
-        </a>
-      </div>
+          <a
+            href={slideDeckUrl}
+            target="_blank"
+            rel="noreferrer"
+            download
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+              padding: '0.75rem 2rem', borderRadius: '10px',
+              background: 'linear-gradient(135deg, #0284c7, #0369a1)',
+              color: 'white', fontWeight: 600, fontSize: '0.95rem',
+              textDecoration: 'none', transition: 'all 0.2s',
+              boxShadow: '0 2px 8px rgba(2,132,199,0.3)'
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Download Presentation
+          </a>
+        </div>
+      )}
     </div>
   )
 }

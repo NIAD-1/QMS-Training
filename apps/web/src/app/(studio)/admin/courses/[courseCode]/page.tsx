@@ -7,6 +7,7 @@ import { updateCourseAction, createModuleAction, createLessonAction, updateCours
 import { getAllUsers } from '@/modules/users/repository'
 import { QuizBuilderClient } from './quiz-builder-client'
 import { PPTUploadClient } from './ppt-upload-client'
+import { LessonItemEditor } from './lesson-item-editor'
 
 type Props = {
   params: Promise<{ courseCode: string }>
@@ -100,10 +101,12 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                 </div>
                 <div className="outline-lesson-list">
                   {mod.lessons.map(lesson => (
-                    <div key={lesson.id} className="outline-lesson-item">
-                      <span className="lesson-type-icon">{lessonTypeIcon(lesson.lessonType)}</span>
-                      <span className="lesson-title-text">{lesson.title}</span>
-                    </div>
+                    <LessonItemEditor
+                      key={lesson.id}
+                      courseId={course.id}
+                      moduleId={mod.id}
+                      lesson={lesson}
+                    />
                   ))}
                   <div className="add-lesson-trigger">+ Add Lesson</div>
                 </div>

@@ -234,6 +234,64 @@ export async function createLessonAction(courseId: string, moduleId: string, for
   revalidatePath('/admin/courses')
 }
 
+export async function updateLessonAction(courseId: string, moduleId: string, lessonId: string, formData: FormData) {
+  await requireRole(['ADMIN', 'SUPERVISOR'])
+
+  const title = (formData.get('title') as string)?.trim()
+  const description = (formData.get('description') as string)?.trim() || null
+  const summary = (formData.get('summary') as string)?.trim() || null
+  const contentBody = (formData.get('contentBody') as string)?.trim() || null
+  const slideDeckUrl = (formData.get('slideDeckUrl') as string)?.trim() || null
+  const resourceUrl = (formData.get('resourceUrl') as string)?.trim() || null
+  const streamEmbedUrl = (formData.get('streamEmbedUrl') as string)?.trim() || null
+  const streamVideoUrl = (formData.get('streamVideoUrl') as string)?.trim() || null
+  const durationMinutes = parseInt(formData.get('durationMinutes') as string) || null
+  const sortOrder = parseInt(formData.get('sortOrder') as string) || 0
+  const isRequired = formData.get('isRequired') === 'on'
+
+  if (!title) return
+
+  const now = new Date().toISOString()
+  await adminDb
+    .collection('courses')
+    .doc(courseId)
+    .collection('modules')
+    .doc(moduleId)
+    .collection('lessons')
+    .doc(lessonId)
+    .update({
+      title,
+      description,
+      summary,
+      contentBody,
+      slideDeckUrl,
+      resourceUrl,
+      streamEmbedUrl,
+      streamVideoUrl,
+      durationMinutes,
+      sortOrder,
+      isRequired,
+      updatedAt: now,
+    })
+
+  revalidatePath('/admin/courses')
+}
+
+export async function deleteLessonAction(courseId: string, moduleId: string, lessonId: string) {
+  await requireRole(['ADMIN', 'SUPERVISOR'])
+
+  await adminDb
+    .collection('courses')
+    .doc(courseId)
+    .collection('modules')
+    .doc(moduleId)
+    .collection('lessons')
+    .doc(lessonId)
+    .delete()
+
+  revalidatePath('/admin/courses')
+}
+
 function normalizeLessonType(value: string | null): LessonType {
   if (value === 'READING' || value === 'SLIDE_DECK' || value === 'DOCUMENT' || value === 'SMART_DECK') {
     return value
