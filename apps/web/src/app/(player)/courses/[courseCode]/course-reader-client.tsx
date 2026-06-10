@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { markLessonProgressAction, submitAssessmentAction, updateWatchProgressAction } from '@/modules/learning/actions'
 import type { CourseModuleView, CourseTrainingPhase, LessonView, LessonProgressState, PrePostTestView, Certificate } from '@/modules/courses/types'
 import { SmartDeckPlayer } from './smart-deck-player'
+import { PptxViewerClient } from './pptx-viewer-client'
 
 type ReaderModule = Pick<CourseModuleView, 'id' | 'title' | 'sortOrder' | 'progressPercent' | 'progressLabel' | 'isLocked'> & {
   lessons: LessonView[]
@@ -32,14 +33,7 @@ type FlatLesson = LessonView & {
 function extractFrameUrl(value: string | null) {
   if (!value) return null
   const srcMatch = value.match(/src=["']([^"']+)["']/i)
-  let url = srcMatch?.[1] ?? value
-
-  // Use Microsoft Office Web Viewer for PowerPoint files (more reliable than Google Docs Viewer for PPTX)
-  if (url.toLowerCase().includes('.ppt') || url.toLowerCase().includes('.pptx') || url.toLowerCase().includes('.doc')) {
-    return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`
-  }
-  
-  return url
+  return srcMatch?.[1] ?? value
 }
 
 function readingParagraphs(content: string | null, fallback: string | null) {
@@ -397,7 +391,7 @@ export function CourseReaderClient({ courseId, courseTitle, modules, progress, c
           </div>
         </div>
 
-        <div className="modern-hero-banner" style={{ backgroundImage: 'url(/course-hero.jpg)' }}>
+        <div className="modern-hero-banner" style={{ backgroundImage: 'linear-gradient(135deg, #0d83c2 0%, #064e3b 100%)' }}>
            <div className="hero-overlay">
              <span className="hero-lesson-meta">Lesson {Math.max(activeIndex + 1, 1)} of {lessons.length}</span>
              <h1>{activeLesson.moduleTitle}</h1>
@@ -431,8 +425,11 @@ export function CourseReaderClient({ courseId, courseTitle, modules, progress, c
                   </div>
                 )}
 
-                {activeLesson.lessonType === 'SLIDE_DECK' && frameUrl && (
-                  <iframe className="modern-media-frame" src={frameUrl} allowFullScreen />
+                {activeLesson.lessonType === 'SLIDE_DECK' && (activeLesson.slideDeckUrl || activeLesson.contentBody) && (
+                  <PptxViewerClient
+                    slideDeckUrl={activeLesson.slideDeckUrl || activeLesson.contentBody || ''}
+                    title={activeLesson.title}
+                  />
                 )}
 
                 {(activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT' || !frameUrl) && (
