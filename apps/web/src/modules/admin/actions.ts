@@ -584,7 +584,7 @@ export async function createUserAction(formData: FormData) {
     const authUser = await adminAuth.createUser({
       email,
       displayName: name,
-      password: 'TempPass123!',
+      password: 'QMSTraining!',
     })
 
     await adminAuth.setCustomUserClaims(authUser.uid, { role })
@@ -626,7 +626,7 @@ export async function bulkCreateUsersAction(usersData: Array<{name: string, emai
       const authUser = await adminAuth.createUser({
         email: u.email,
         displayName: u.name,
-        password: 'TempPass123!',
+        password: 'QMSTraining!',
       })
 
       await adminAuth.setCustomUserClaims(authUser.uid, { role })
