@@ -187,9 +187,16 @@ export function CourseReaderClient({ courseId, courseTitle, modules, progress, c
     } else if (activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT') {
       // Scroll tracking handled by scroll handler
     } else {
-      // Slide decks etc — allow completion after 10 seconds
-      const timer = setTimeout(() => setCanComplete(true), 10000)
-      return () => clearTimeout(timer)
+      // Slide decks etc — allow completion after 10 seconds with a countdown
+      let elapsed = 0
+      watchIntervalRef.current = setInterval(() => {
+        elapsed += 1
+        setWatchedSeconds(elapsed)
+        if (elapsed >= 10) {
+          setCanComplete(true)
+          if (watchIntervalRef.current) clearInterval(watchIntervalRef.current)
+        }
+      }, 1000)
     }
 
     return () => {
@@ -459,7 +466,11 @@ export function CourseReaderClient({ courseId, courseTitle, modules, progress, c
                   onClick={() => completeLesson()}
                 >
                   {isPending ? 'Saving...' : !canComplete && !isAlreadyComplete
-                    ? (activeLesson.lessonType === 'VIDEO' ? `Watch to continue (${Math.round((watchedSeconds / requiredDuration) * 100)}%)` : 'Complete the content to continue')
+                    ? (activeLesson.lessonType === 'VIDEO'
+                        ? `Watch to continue (${Math.round((watchedSeconds / requiredDuration) * 100)}%)`
+                        : activeLesson.lessonType === 'SLIDE_DECK'
+                          ? `Review slides to continue (${Math.max(0, 10 - watchedSeconds)}s)`
+                          : 'Complete the content to continue')
                     : nextLesson ? 'Complete & Continue' : 'Finish Course'}
                 </button>
               </div>
