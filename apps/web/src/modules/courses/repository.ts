@@ -698,7 +698,7 @@ export async function getCourseDetail(courseCode: string, user: SessionUser): Pr
   const modules = await getModulesForCourse(course.id)
   const assignment = await getAssignmentForUserCourse(user.id, course.id)
 
-  if (user.role === 'LEARNER' && !isLearnerVisibleAssignment(assignment ?? undefined)) {
+  if (user.role === 'LEARNER' && course.visibility !== 'PUBLIC' && !isLearnerVisibleAssignment(assignment ?? undefined)) {
     return null
   }
 
