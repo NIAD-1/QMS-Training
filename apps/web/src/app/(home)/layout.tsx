@@ -7,7 +7,7 @@ export default async function HomeLayout({ children }: Readonly<{ children: Reac
   const user = await requireUser()
 
   return (
-    <AppShell user={user} hideSidebar>
+    <AppShell user={user}>
       {children}
     </AppShell>
   )
