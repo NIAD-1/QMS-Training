@@ -2,11 +2,20 @@
 
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
-import type { CourseCatalogItem } from '@/modules/courses/types'
+type CatalogueCourse = {
+  id: string
+  code: string
+  title: string
+  summary: string
+  category: string | null
+  moduleCount: number
+  lessonCount: number
+  durationLabel: string
+}
 
 type CategoryGroup = {
   name: string
-  courses: CourseCatalogItem[]
+  courses: CatalogueCourse[]
 }
 
 type Props = {
