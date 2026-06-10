@@ -3,44 +3,51 @@
 import { useState, useEffect } from 'react'
 import { getStorage, ref, getDownloadURL } from 'firebase/storage'
 import { app } from '@/lib/firebase'
+import { Document, Page, pdfjs } from 'react-pdf'
+import 'react-pdf/dist/esm/Page/AnnotationLayer.css'
+import 'react-pdf/dist/esm/Page/TextLayer.css'
+
+// Set up the PDF.js worker
+pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`
 
 type Props = {
   slideDeckUrl: string
   title: string
 }
 
-/**
- * Client-side PPTX viewer. Since third-party viewers (Office Web Viewer,
- * Google Docs Viewer) cannot access Firebase Storage authenticated URLs,
- * this component fetches the file using the client-side Firebase SDK
- * (which has the auth token) and provides:
- * 1. An embedded Office Web Viewer iframe using a refreshed public download URL
- * 2. A fallback download button if the viewer fails
- */
 export function PptxViewerClient({ slideDeckUrl, title }: Props) {
   const [viewerUrl, setViewerUrl] = useState<string | null>(null)
+  const [isPdfFile, setIsPdfFile] = useState(false)
   const [iframeError, setIframeError] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const [numPages, setNumPages] = useState<number | null>(null)
+  const [pageWidth, setPageWidth] = useState(1000)
+
+  useEffect(() => {
+    setPageWidth(Math.min(window.innerWidth - 80, 1000))
+    
+    const handleResize = () => setPageWidth(Math.min(window.innerWidth - 80, 1000))
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
 
   useEffect(() => {
     async function resolveUrl() {
       try {
         let directUrl = slideDeckUrl
 
-        // If the URL is a Firebase Storage reference path (gs://), resolve it
         if (slideDeckUrl.startsWith('gs://')) {
           const storage = getStorage(app)
           const fileRef = ref(storage, slideDeckUrl)
           directUrl = await getDownloadURL(fileRef)
         }
 
-        // Check if the URL is a PDF file
         const isPdf = directUrl.toLowerCase().split('?')[0].endsWith('.pdf')
+        setIsPdfFile(isPdf)
         
         if (isPdf) {
           setViewerUrl(directUrl)
         } else {
-          // For PowerPoint presentations, use Office Web Viewer
           const officeUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(directUrl)}`
           setViewerUrl(officeUrl)
         }
@@ -54,13 +61,9 @@ export function PptxViewerClient({ slideDeckUrl, title }: Props) {
     resolveUrl()
   }, [slideDeckUrl])
 
-  // Fallback: after 8 seconds, if iframe hasn't loaded, show download option
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      // We don't force error — let it keep trying, but show download as backup
-    }, 8000)
-    return () => clearTimeout(timeout)
-  }, [])
+  function onDocumentLoadSuccess({ numPages }: { numPages: number }) {
+    setNumPages(numPages)
+  }
 
   if (isLoading) {
     return (
@@ -80,8 +83,44 @@ export function PptxViewerClient({ slideDeckUrl, title }: Props) {
 
   return (
     <div style={{ width: '100%' }}>
-      {/* Always show the iframe viewer */}
-      {viewerUrl && !iframeError && (
+      {viewerUrl && isPdfFile && !iframeError && (
+        <div style={{ 
+          display: 'flex', 
+          flexDirection: 'column', 
+          alignItems: 'center', 
+          gap: '2rem',
+          width: '100%',
+          background: '#f8fafc',
+          padding: '2rem',
+          borderRadius: '12px'
+        }}>
+          <Document 
+            file={viewerUrl} 
+            onLoadSuccess={onDocumentLoadSuccess}
+            loading={<p style={{ color: '#64748b' }}>Loading PDF document...</p>}
+            error={<p style={{ color: '#ef4444' }}>Failed to load PDF document.</p>}
+            onLoadError={() => setIframeError(true)}
+          >
+            {Array.from(new Array(numPages || 0), (el, index) => (
+              <div key={`page_${index + 1}`} style={{ 
+                marginBottom: '2rem',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                borderRadius: '8px',
+                overflow: 'hidden'
+              }}>
+                <Page 
+                  pageNumber={index + 1} 
+                  renderTextLayer={false} 
+                  renderAnnotationLayer={false}
+                  width={pageWidth} 
+                />
+              </div>
+            ))}
+          </Document>
+        </div>
+      )}
+
+      {viewerUrl && !isPdfFile && !iframeError && (
         <iframe
           className="modern-media-frame"
           src={viewerUrl}
@@ -91,7 +130,6 @@ export function PptxViewerClient({ slideDeckUrl, title }: Props) {
         />
       )}
 
-      {/* Download fallback card - shown only as backup if the viewer fails */}
       {iframeError && (
         <div style={{
           marginTop: '1.5rem',
@@ -102,29 +140,21 @@ export function PptxViewerClient({ slideDeckUrl, title }: Props) {
           gap: '1rem'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            {slideDeckUrl.toLowerCase().split('?')[0].endsWith('.pdf') ? (
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="1.5">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
-                <line x1="9" y1="15" x2="15" y2="15"></line>
-              </svg>
-            ) : (
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="1.5">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                <line x1="3" y1="9" x2="21" y2="9"></line>
-                <line x1="9" y1="21" x2="9" y2="9"></line>
-              </svg>
-            )}
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="1.5">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="3" y1="9" x2="21" y2="9"></line>
+              <line x1="9" y1="21" x2="9" y2="9"></line>
+            </svg>
             <div>
               <p style={{ fontWeight: 700, color: '#0c4a6e', margin: 0, fontSize: '1rem' }}>{title}</p>
               <p style={{ color: '#0369a1', margin: 0, fontSize: '0.85rem' }}>
-                {slideDeckUrl.toLowerCase().split('?')[0].endsWith('.pdf') ? 'PDF Document' : 'PowerPoint Presentation'}
+                Presentation File
               </p>
             </div>
           </div>
 
           <p style={{ color: '#64748b', fontSize: '0.9rem', textAlign: 'center', margin: 0 }}>
-            The embedded viewer couldn&apos;t load the presentation.
+            The presentation couldn&apos;t be rendered natively in your browser.
             Please download the file to view it.
           </p>
 
