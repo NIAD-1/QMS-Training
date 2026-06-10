@@ -34,10 +34,9 @@ function extractFrameUrl(value: string | null) {
   const srcMatch = value.match(/src=["']([^"']+)["']/i)
   let url = srcMatch?.[1] ?? value
 
-  // If it's a direct link to a PowerPoint file, wrap it in the Office Web Viewer
-  if (url.toLowerCase().includes('.ppt') || url.toLowerCase().includes('.pptx')) {
-    // If it's a firebase storage URL, make sure we encode it properly
-    return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`
+  // If it's a direct link to a PowerPoint or Word document, wrap it in Google Docs Viewer
+  if (url.toLowerCase().includes('.ppt') || url.toLowerCase().includes('.pptx') || url.toLowerCase().includes('.doc')) {
+    return `https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=true`
   }
   
   return url
