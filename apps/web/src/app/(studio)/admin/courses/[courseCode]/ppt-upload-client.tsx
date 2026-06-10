@@ -74,10 +74,10 @@ export function PPTUploadClient({ courseId, moduleId }: { courseId: string, modu
         />
       </div>
       <div className="premium-input-wrap" style={{ marginTop: '1rem' }}>
-        <label>Upload .PPTX File</label>
+        <label>Upload Slide Deck (.PPTX or .PDF File)</label>
         <input 
           type="file" 
-          accept=".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+          accept=".ppt,.pptx,.pdf,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
           required
           onChange={e => setFile(e.target.files?.[0] || null)}
           disabled={isUploading}
@@ -102,7 +102,7 @@ export function PPTUploadClient({ courseId, moduleId }: { courseId: string, modu
         style={{ width: '100%', justifyContent: 'center', marginTop: '1rem' }}
         disabled={isUploading || !file || !title}
       >
-        {isUploading ? 'Uploading & Processing...' : 'Upload Presentation'}
+        {isUploading ? 'Uploading & Processing...' : 'Upload Slide Deck'}
       </button>
     </form>
   )

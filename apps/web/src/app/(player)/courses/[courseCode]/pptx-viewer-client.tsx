@@ -34,13 +34,19 @@ export function PptxViewerClient({ slideDeckUrl, title }: Props) {
           directUrl = await getDownloadURL(fileRef)
         }
 
-        // For Firebase Storage download URLs, they already contain the access token
-        // and are publicly accessible. Try Office Web Viewer first.
-        const officeUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(directUrl)}`
-        setViewerUrl(officeUrl)
+        // Check if the URL is a PDF file
+        const isPdf = directUrl.toLowerCase().split('?')[0].endsWith('.pdf')
+        
+        if (isPdf) {
+          setViewerUrl(directUrl)
+        } else {
+          // For PowerPoint presentations, use Office Web Viewer
+          const officeUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(directUrl)}`
+          setViewerUrl(officeUrl)
+        }
         setIsLoading(false)
       } catch (err) {
-        console.error('Failed to resolve PPTX URL:', err)
+        console.error('Failed to resolve slide deck URL:', err)
         setIframeError(true)
         setIsLoading(false)
       }
@@ -95,14 +101,24 @@ export function PptxViewerClient({ slideDeckUrl, title }: Props) {
         gap: '1rem'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="1.5">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="3" y1="9" x2="21" y2="9"></line>
-            <line x1="9" y1="21" x2="9" y2="9"></line>
-          </svg>
+          {slideDeckUrl.toLowerCase().split('?')[0].endsWith('.pdf') ? (
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="1.5">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="9" y1="15" x2="15" y2="15"></line>
+            </svg>
+          ) : (
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="1.5">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="3" y1="9" x2="21" y2="9"></line>
+              <line x1="9" y1="21" x2="9" y2="9"></line>
+            </svg>
+          )}
           <div>
             <p style={{ fontWeight: 700, color: '#0c4a6e', margin: 0, fontSize: '1rem' }}>{title}</p>
-            <p style={{ color: '#0369a1', margin: 0, fontSize: '0.85rem' }}>PowerPoint Presentation</p>
+            <p style={{ color: '#0369a1', margin: 0, fontSize: '0.85rem' }}>
+              {slideDeckUrl.toLowerCase().split('?')[0].endsWith('.pdf') ? 'PDF Document' : 'PowerPoint Presentation'}
+            </p>
           </div>
         </div>
 
