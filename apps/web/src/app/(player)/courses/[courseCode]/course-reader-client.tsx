@@ -32,7 +32,15 @@ type FlatLesson = LessonView & {
 function extractFrameUrl(value: string | null) {
   if (!value) return null
   const srcMatch = value.match(/src=["']([^"']+)["']/i)
-  return srcMatch?.[1] ?? value
+  let url = srcMatch?.[1] ?? value
+
+  // If it's a direct link to a PowerPoint file, wrap it in the Office Web Viewer
+  if (url.toLowerCase().includes('.ppt') || url.toLowerCase().includes('.pptx')) {
+    // If it's a firebase storage URL, make sure we encode it properly
+    return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`
+  }
+  
+  return url
 }
 
 function readingParagraphs(content: string | null, fallback: string | null) {
