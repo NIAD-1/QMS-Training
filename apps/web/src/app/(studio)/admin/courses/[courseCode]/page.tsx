@@ -5,7 +5,6 @@ import { requireRole } from '@/modules/auth/authorization'
 import { getCourseByCode, getModulesForCourse, getLessonsForModule, getAssessmentsForCourse } from '@/modules/courses/repository'
 import { updateCourseAction, createModuleAction, createLessonAction, updateCourseSettingsAction, createPrePostTestAction, assignCourseToDepartmentAction } from '@/modules/admin/actions'
 import { QuizBuilderClient } from './quiz-builder-client'
-import { AssessmentQuestionsClient } from './assessment-questions-client'
 import { PPTUploadClient } from './ppt-upload-client'
 
 type Props = {

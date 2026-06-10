@@ -64,7 +64,7 @@ export function CsvUploadClient() {
           fileInputRef.current.value = ''
         }
       } else {
-        setErrorMsg(response.message || 'Bulk upload failed.')
+        setErrorMsg((response as any).message || 'Bulk upload failed.')
       }
 
     } catch (err: any) {
