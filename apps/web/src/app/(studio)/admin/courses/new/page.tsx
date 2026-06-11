@@ -1,6 +1,6 @@
 import { requireRole } from '@/modules/auth/authorization'
 import Link from 'next/link'
-import { createCourseAction } from '@/modules/admin/actions'
+import { CreateCourseFormClient } from './create-course-form-client'
 
 export default async function CreateCoursePage() {
   await requireRole(['ADMIN', 'SUPERVISOR'])
@@ -31,81 +31,11 @@ export default async function CreateCoursePage() {
               <p>Set up the base details and the first lesson for your new course.</p>
             </div>
             
-            <form action={createCourseAction} className="premium-glass-form">
-              
-              <div style={{ marginBottom: '2rem', paddingBottom: '2rem', borderBottom: '1px solid #eaeaea' }}>
-                <h3 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: '#0f172a' }}>Step 1: Course Identity</h3>
-                <div className="form-grid-2">
-                  <div className="premium-input-wrap">
-                    <label>Course Code</label>
-                    <input name="code" required placeholder="e.g. QMS-101" style={{ textTransform: 'uppercase' }} />
-                  </div>
-                  <div className="premium-input-wrap">
-                    <label>Category</label>
-                    <input name="category" placeholder="Quality Management" />
-                  </div>
-                </div>
-                <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-                  <label>Course Title</label>
-                  <input name="title" required placeholder="Regulatory Affairs SOP Training" />
-                </div>
-                <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-                  <label>Description</label>
-                  <textarea name="description" required rows={3} placeholder="Explain the course objective..."></textarea>
-                </div>
-              </div>
-
-              <div>
-                <h3 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: '#0f172a' }}>Step 2: Initial Content</h3>
-                
-                <div className="form-grid-2">
-                  <div className="premium-input-wrap">
-                    <label>First Module Title</label>
-                    <input name="initialModuleTitle" placeholder="Course Introduction" />
-                  </div>
-                  <div className="premium-input-wrap">
-                    <label>First Lesson Title</label>
-                    <input name="initialLessonTitle" placeholder="Introduction & Objectives" />
-                  </div>
-                </div>
-
-                <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-                  <label>Content Format</label>
-                  <select name="initialLessonType">
-                    <option value="READING">Reading text section</option>
-                    <option value="VIDEO">Microsoft Stream video</option>
-                    <option value="SLIDE_DECK">PowerPoint or SharePoint deck</option>
-                    <option value="DOCUMENT">Reference document link</option>
-                  </select>
-                </div>
-
-                <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-                  <label>Reading Content (If applicable)</label>
-                  <textarea name="initialLessonBody" rows={4} placeholder="Paste the reading content here..."></textarea>
-                </div>
-
-                <div className="form-grid-2" style={{ marginTop: '1.25rem' }}>
-                  <div className="premium-input-wrap">
-                    <label>Media / Document URL</label>
-                    <input name="initialStreamEmbedUrl" placeholder="Paste embed or link URL..." />
-                  </div>
-                  <div className="premium-input-wrap">
-                    <label>Duration (Minutes)</label>
-                    <input name="initialDurationMinutes" type="number" min="0" placeholder="15" />
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'flex-end' }}>
-                <button type="submit" className="premium-btn-primary" style={{ padding: '0.8rem 2rem', fontSize: '1.05rem' }}>
-                  Create Course Draft
-                </button>
-              </div>
-
-            </form>
+            <CreateCourseFormClient />
           </div>
         </main>
       </div>
     </div>
   )
 }
+
