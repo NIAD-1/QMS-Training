@@ -415,7 +415,7 @@ export function CourseReaderClient({ courseId, courseTitle, modules, progress, c
           )}
         </div>
 
-        <div className="modern-lesson-content">
+        <div className={activeLesson.lessonType === 'SLIDE_DECK' ? "modern-lesson-content-full" : "modern-lesson-content"}>
           {activeLesson.lessonType === 'SMART_DECK' ? (
             <SmartDeckPlayer slidesRawJson={activeLesson.contentBody || '[]'} onComplete={completeLesson} />
           ) : (

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { getStorage, ref, getDownloadURL } from 'firebase/storage'
 import { app } from '@/lib/firebase'
 import { Document, Page, pdfjs } from 'react-pdf'
@@ -16,19 +16,27 @@ type Props = {
 }
 
 export function PptxViewerClient({ slideDeckUrl, title }: Props) {
+  const containerRef = useRef<HTMLDivElement>(null)
   const [viewerUrl, setViewerUrl] = useState<string | null>(null)
   const [isPdfFile, setIsPdfFile] = useState(false)
   const [iframeError, setIframeError] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [numPages, setNumPages] = useState<number | null>(null)
-  const [pageWidth, setPageWidth] = useState(1000)
+  const [pageWidth, setPageWidth] = useState(800)
 
   useEffect(() => {
-    setPageWidth(Math.min(window.innerWidth - 80, 1000))
-    
-    const handleResize = () => setPageWidth(Math.min(window.innerWidth - 80, 1000))
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
+    if (!containerRef.current) return
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (let entry of entries) {
+        if (entry.contentRect.width > 0) {
+          setPageWidth(entry.contentRect.width)
+        }
+      }
+    })
+
+    resizeObserver.observe(containerRef.current)
+    return () => resizeObserver.disconnect()
   }, [])
 
   useEffect(() => {
@@ -82,31 +90,31 @@ export function PptxViewerClient({ slideDeckUrl, title }: Props) {
   }
 
   return (
-    <div style={{ width: '100%' }}>
+    <div ref={containerRef} style={{ width: '100%' }}>
       {viewerUrl && isPdfFile && !iframeError && (
         <div style={{ 
           display: 'flex', 
           flexDirection: 'column', 
           alignItems: 'center', 
-          gap: '2rem',
           width: '100%',
-          background: '#f8fafc',
-          padding: '2rem',
-          borderRadius: '12px'
+          background: 'transparent',
+          padding: 0,
+          margin: 0
         }}>
           <Document 
             file={viewerUrl} 
             onLoadSuccess={onDocumentLoadSuccess}
-            loading={<p style={{ color: '#64748b' }}>Loading PDF document...</p>}
-            error={<p style={{ color: '#ef4444' }}>Failed to load PDF document.</p>}
+            loading={<p style={{ color: '#64748b', padding: '2rem' }}>Loading presentation sections...</p>}
+            error={<p style={{ color: '#ef4444', padding: '2rem' }}>Failed to load presentation sections.</p>}
             onLoadError={() => setIframeError(true)}
           >
             {Array.from(new Array(numPages || 0), (el, index) => (
               <div key={`page_${index + 1}`} style={{ 
-                marginBottom: '2rem',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-                borderRadius: '8px',
-                overflow: 'hidden'
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'center',
+                background: '#fff',
+                borderBottom: '2px solid #f1f5f9'
               }}>
                 <Page 
                   pageNumber={index + 1} 

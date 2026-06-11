@@ -3502,6 +3502,18 @@ iframe {
   width: 100%;
 }
 
+.modern-lesson-content-full {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.modern-lesson-content-full .modern-lesson-actions {
+  padding: 2rem;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
 .lesson-header-text h3 {
   font-size: 1.15rem;
   color: #0d83c2;
