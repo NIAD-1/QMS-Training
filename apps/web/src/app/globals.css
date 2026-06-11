@@ -5189,6 +5189,24 @@ iframe {
   flex-direction: column;
 }
 
+/* Horizontal Progress Bar */
+.section-progress-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 5px;
+  background: rgba(148, 163, 184, 0.1);
+  z-index: 100;
+}
+
+.section-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #0d83c2, #10b981);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 10px rgba(13, 131, 194, 0.4);
+}
+
 /* Progress dots — right side */
 .section-dots {
   position: fixed;
@@ -5256,19 +5274,26 @@ iframe {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4rem 3rem;
+  padding: 4rem 2rem;
   position: relative;
   overflow: hidden;
 }
 
-/* ── Entrance animations ─────────────────────────────── */
+/* Glassmorphism content container card */
 .section-page .section-inner {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 20px;
+  padding: 3rem;
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+  max-width: 900px;
+  width: 100%;
   opacity: 0;
   transform: translateY(60px);
   transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
               transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-  max-width: 900px;
-  width: 100%;
 }
 
 .section-page.visible .section-inner {
@@ -5289,7 +5314,7 @@ iframe {
   transform: translateY(0);
 }
 
-/* ── Section badge (page number) ────────────────────── */
+/* Section badge (page number) */
 .section-badge {
   font-size: 0.75rem;
   font-weight: 700;
@@ -5303,7 +5328,7 @@ iframe {
   text-transform: uppercase;
 }
 
-/* ── Title ──────────────────────────────────────────── */
+/* Typography Title */
 .section-title {
   font-size: 2.25rem;
   font-weight: 700;
@@ -5313,42 +5338,58 @@ iframe {
   letter-spacing: -0.02em;
 }
 
-/* ── Body content ───────────────────────────────────── */
+/* Body content */
 .section-body {
-  font-size: 1.15rem;
-  line-height: 1.8;
+  font-size: 1.1rem;
+  line-height: 1.75;
   color: #334155;
 }
 
 .section-body p {
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
 }
 
+/* Smart Grid Lists */
 .section-body ul {
-  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
   padding: 0;
-  margin: 0;
+  margin: 1.5rem 0 0 0;
+  list-style: none;
 }
 
 .section-body ul li {
   position: relative;
-  padding-left: 1.75rem;
-  margin-bottom: 1rem;
-  font-size: 1.1rem;
+  padding: 1rem 1.25rem 1rem 2.5rem;
+  margin-bottom: 0;
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  border-radius: 10px;
+  font-size: 1.05rem;
+  color: #334155;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+  transition: all 0.2s ease;
+}
+
+.section-body ul li:hover {
+  transform: translateY(-1px);
+  border-color: #0d83c2;
+  box-shadow: 0 4px 12px rgba(13, 131, 194, 0.08);
 }
 
 .section-body ul li::before {
-  content: '';
+  content: "✦";
   position: absolute;
-  left: 0;
-  top: 0.55em;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #0d83c2, #059669);
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #0d83c2;
+  font-size: 1.1rem;
+  font-weight: bold;
 }
 
-/* ── Layout variants ────────────────────────────────── */
+/* Layout variants */
 
 /* Title-only layout: large centered title */
 .section-page.layout-title-only .section-inner {

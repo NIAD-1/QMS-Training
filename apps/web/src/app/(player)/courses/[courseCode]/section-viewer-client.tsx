@@ -21,7 +21,7 @@ export function SectionViewerClient({ sections, courseTitle }: Props) {
   const [activeSection, setActiveSection] = useState(0)
   const [visibleSections, setVisibleSections] = useState<Set<number>>(new Set([0]))
 
-  // Intersection Observer for entrance animations
+  // Fallback observer just to trigger entrance animations of offscreen elements
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -29,15 +29,12 @@ export function SectionViewerClient({ sections, courseTitle }: Props) {
           const idx = parseInt(entry.target.getAttribute('data-section-idx') || '0')
           if (entry.isIntersecting) {
             setVisibleSections(prev => new Set(prev).add(idx))
-            if (entry.intersectionRatio > 0.5) {
-              setActiveSection(idx)
-            }
           }
         })
       },
       {
         root: containerRef.current,
-        threshold: [0.1, 0.5],
+        threshold: 0.1,
       }
     )
 
@@ -47,14 +44,49 @@ export function SectionViewerClient({ sections, courseTitle }: Props) {
     return () => observer.disconnect()
   }, [sections.length])
 
+  // Scroll handler to accurately determine active section index (for dots and progress bar)
+  const handleScroll = useCallback(() => {
+    if (!containerRef.current) return
+    const container = containerRef.current
+    
+    // We compute the active page index by dividing scrollTop by viewport height
+    const scrollHeight = container.clientHeight
+    if (scrollHeight <= 0) return
+    
+    const index = Math.round(container.scrollTop / scrollHeight)
+    if (index >= 0 && index < sections.length) {
+      setActiveSection(index)
+      // Also mark as visible in case observer missed it
+      setVisibleSections(prev => {
+        if (prev.has(index)) return prev
+        const next = new Set(prev)
+        next.add(index)
+        return next
+      })
+    }
+  }, [sections.length])
+
   const scrollToSection = useCallback((idx: number) => {
     const el = containerRef.current?.querySelector(`[data-section-idx="${idx}"]`)
     el?.scrollIntoView({ behavior: 'smooth' })
   }, [])
 
+  // Calculate percentage of progress
+  const progressPercent = sections.length > 0 
+    ? ((activeSection + 1) / sections.length) * 100 
+    : 0
+
   return (
     <div className="section-viewer-root">
-      {/* Progress dots */}
+      {/* Sleek Horizontal Progress Bar */}
+      <div className="section-progress-track">
+        <div 
+          className="section-progress-bar" 
+          style={{ width: `${progressPercent}%` }} 
+        />
+      </div>
+
+      {/* Progress dots (floating right) */}
       <div className="section-dots">
         {sections.map((_, i) => (
           <button
@@ -66,13 +98,17 @@ export function SectionViewerClient({ sections, courseTitle }: Props) {
         ))}
       </div>
 
-      {/* Page counter */}
+      {/* Page counter (floating bottom right) */}
       <div className="section-counter">
         {activeSection + 1} / {sections.length}
       </div>
 
       {/* Scroll-snap container */}
-      <div ref={containerRef} className="section-scroll-container">
+      <div 
+        ref={containerRef} 
+        onScroll={handleScroll}
+        className="section-scroll-container"
+      >
         {sections.map((section, i) => (
           <div
             key={i}
@@ -80,6 +116,7 @@ export function SectionViewerClient({ sections, courseTitle }: Props) {
             className={`section-page ${visibleSections.has(i) ? 'visible' : ''} layout-${section.layout} anim-${section.animation || 'fade-up'}`}
             style={{ backgroundColor: section.bgColor }}
           >
+            {/* Styled Content Container Card */}
             <div className="section-inner">
               {/* Section number badge */}
               <div className="section-badge">{String(i + 1).padStart(2, '0')}</div>
