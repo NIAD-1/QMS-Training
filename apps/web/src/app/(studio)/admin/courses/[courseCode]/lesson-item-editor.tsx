@@ -42,10 +42,14 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
   const [newParsedSections, setNewParsedSections] = useState<any[] | null>(null)
 
   // Detect if this lesson has parsed sections
-  let parsedSections: Array<{ order: number; title: string; body: string; bgColor: string; layout: 'default' | 'centered' | 'title-only'; animation?: string }> | null = null
+  let parsedSections: Array<{ order: number; title: string; body: string; bgColor: string; layout: 'default' | 'centered' | 'title-only'; animation: 'fade-up' | 'fade-in' | 'slide-left' | 'slide-right' | 'scale-up' | 'zoom' }> | null = null
   try {
     if (lesson.lessonType === 'SLIDE_DECK' && lesson.contentBody && lesson.contentBody.startsWith('[')) {
-      parsedSections = JSON.parse(lesson.contentBody)
+      const parsed = JSON.parse(lesson.contentBody)
+      parsedSections = parsed.map((s: any) => ({
+        ...s,
+        animation: s.animation || 'fade-up'
+      }))
     }
   } catch { /* not JSON */ }
 
