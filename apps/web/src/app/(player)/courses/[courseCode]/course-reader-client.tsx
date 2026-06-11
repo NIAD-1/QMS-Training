@@ -389,7 +389,7 @@ export function CourseReaderClient({ courseId, courseTitle, modules, progress, c
       </aside>
 
       {/* MAIN CONTENT AREA */}
-      <main className="modern-player-main">
+      <main className={`modern-player-main ${activeLesson?.lessonType === 'SLIDE_DECK' ? 'no-scroll' : ''}`}>
         <div className="modern-player-controls">
           <button className="icon-btn" onClick={() => setIsSidebarOpen(!isSidebarOpen)} aria-label="Toggle sidebar">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
@@ -443,7 +443,17 @@ export function CourseReaderClient({ courseId, courseTitle, modules, progress, c
                   } catch { /* not JSON, fall back to file viewer */ }
 
                   if (parsedSections && Array.isArray(parsedSections) && parsedSections.length > 0) {
-                    return <SectionViewerClient sections={parsedSections} courseTitle={activeLesson.title} />
+                    return (
+                      <SectionViewerClient 
+                        sections={parsedSections} 
+                        courseTitle={activeLesson.title} 
+                        onSectionChange={(idx) => {
+                          if (idx === parsedSections.length - 1) {
+                            setCanComplete(true)
+                          }
+                        }}
+                      />
+                    )
                   }
 
                   // Fallback: render the file via iframe/PDF viewer
@@ -459,7 +469,7 @@ export function CourseReaderClient({ courseId, courseTitle, modules, progress, c
                   return null
                 })()}
 
-                {(activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT' || !frameUrl) && (
+                {(activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT') && (
                   <div className="modern-reading-text reading-scroll-track" ref={readingRef} onScroll={handleReadingScroll}>
                     {readingParagraphs(activeLesson.contentBody, activeLesson.description).map((paragraph) => (
                       <p key={paragraph}>{paragraph}</p>

@@ -14,9 +14,10 @@ export type ContentSection = {
 type Props = {
   sections: ContentSection[]
   courseTitle?: string
+  onSectionChange?: (index: number) => void
 }
 
-export function SectionViewerClient({ sections, courseTitle }: Props) {
+export function SectionViewerClient({ sections, courseTitle, onSectionChange }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [activeSection, setActiveSection] = useState(0)
   const [visibleSections, setVisibleSections] = useState<Set<number>>(new Set([0]))
@@ -56,6 +57,7 @@ export function SectionViewerClient({ sections, courseTitle }: Props) {
     const index = Math.round(container.scrollTop / scrollHeight)
     if (index >= 0 && index < sections.length) {
       setActiveSection(index)
+      onSectionChange?.(index)
       // Also mark as visible in case observer missed it
       setVisibleSections(prev => {
         if (prev.has(index)) return prev
@@ -64,7 +66,7 @@ export function SectionViewerClient({ sections, courseTitle }: Props) {
         return next
       })
     }
-  }, [sections.length])
+  }, [sections.length, onSectionChange])
 
   const scrollToSection = useCallback((idx: number) => {
     const el = containerRef.current?.querySelector(`[data-section-idx="${idx}"]`)
