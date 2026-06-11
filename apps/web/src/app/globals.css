@@ -5177,3 +5177,228 @@ iframe {
   transform: none;
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   Section Viewer — Full-page scroll-snap presentation sections
+   ═══════════════════════════════════════════════════════════════ */
+
+.section-viewer-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Progress dots — right side */
+.section-dots {
+  position: fixed;
+  right: 1.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  z-index: 50;
+}
+
+.section-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid rgba(100, 116, 139, 0.4);
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  padding: 0;
+}
+
+.section-dot:hover {
+  border-color: #0d83c2;
+  transform: scale(1.3);
+}
+
+.section-dot.active {
+  background: #0d83c2;
+  border-color: #0d83c2;
+  transform: scale(1.4);
+  box-shadow: 0 0 8px rgba(13, 131, 194, 0.4);
+}
+
+/* Page counter — bottom right */
+.section-counter {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(8px);
+  color: white;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.4rem 0.75rem;
+  border-radius: 20px;
+  z-index: 50;
+  letter-spacing: 0.05em;
+}
+
+/* Scroll-snap container */
+.section-scroll-container {
+  flex: 1;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Each section = one full page */
+.section-page {
+  scroll-snap-align: start;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 3rem;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ── Entrance animations ─────────────────────────────── */
+.section-page .section-inner {
+  opacity: 0;
+  transform: translateY(60px);
+  transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  max-width: 900px;
+  width: 100%;
+}
+
+.section-page.visible .section-inner {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Stagger the body content slightly */
+.section-page .section-body {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.2s,
+              transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
+}
+
+.section-page.visible .section-body {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Section badge (page number) ────────────────────── */
+.section-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #0d83c2;
+  background: rgba(13, 131, 194, 0.08);
+  display: inline-block;
+  padding: 0.3rem 0.75rem;
+  border-radius: 20px;
+  margin-bottom: 1.5rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ── Title ──────────────────────────────────────────── */
+.section-title {
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.3;
+  margin: 0 0 2rem 0;
+  letter-spacing: -0.02em;
+}
+
+/* ── Body content ───────────────────────────────────── */
+.section-body {
+  font-size: 1.15rem;
+  line-height: 1.8;
+  color: #334155;
+}
+
+.section-body p {
+  margin-bottom: 1rem;
+}
+
+.section-body ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.section-body ul li {
+  position: relative;
+  padding-left: 1.75rem;
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+}
+
+.section-body ul li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0d83c2, #059669);
+}
+
+/* ── Layout variants ────────────────────────────────── */
+
+/* Title-only layout: large centered title */
+.section-page.layout-title-only .section-inner {
+  text-align: center;
+}
+
+.section-page.layout-title-only .section-title {
+  font-size: 3rem;
+  max-width: 700px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.section-page.layout-title-only .section-badge {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Centered layout: centered content */
+.section-page.layout-centered .section-inner {
+  text-align: center;
+}
+
+.section-page.layout-centered .section-title {
+  font-size: 2.5rem;
+}
+
+.section-page.layout-centered .section-body {
+  max-width: 650px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ── Responsive ─────────────────────────────────────── */
+@media (max-width: 768px) {
+  .section-page {
+    padding: 2.5rem 1.5rem;
+    min-height: 80vh;
+  }
+  .section-title {
+    font-size: 1.6rem;
+  }
+  .section-page.layout-title-only .section-title {
+    font-size: 2rem;
+  }
+  .section-dots {
+    right: 0.75rem;
+  }
+  .section-counter {
+    right: 0.75rem;
+    bottom: 1rem;
+  }
+}

@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { updateLessonAction, deleteLessonAction } from '@/modules/admin/actions'
+import { SectionEditorClient } from './section-editor-client'
 
 type Lesson = {
   id: string
@@ -26,7 +27,16 @@ type Props = {
 export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
   const router = useRouter()
   const [isEditing, setIsEditing] = useState(false)
+  const [showSections, setShowSections] = useState(false)
   const [isPending, startTransition] = useTransition()
+
+  // Detect if this lesson has parsed sections
+  let parsedSections: Array<{ order: number; title: string; body: string; bgColor: string; layout: 'default' | 'centered' | 'title-only' }> | null = null
+  try {
+    if (lesson.lessonType === 'SLIDE_DECK' && lesson.contentBody && lesson.contentBody.startsWith('[')) {
+      parsedSections = JSON.parse(lesson.contentBody)
+    }
+  } catch { /* not JSON */ }
 
   // Form states
   const [title, setTitle] = useState(lesson.title)
@@ -307,73 +317,101 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
   }
 
   return (
-    <div className="outline-lesson-item group" style={{
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      position: 'relative',
-      width: '100%'
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, minWidth: 0 }}>
-        <span className="lesson-type-icon">{lessonTypeIcon(lesson.lessonType)}</span>
-        <span className="lesson-title-text" style={{ flex: 1, textAlign: 'left' }}>{lesson.title}</span>
-      </div>
-
-      <div style={{
+    <div>
+      <div className="outline-lesson-item group" style={{
         display: 'flex',
         alignItems: 'center',
-        gap: '0.5rem',
-        marginLeft: '0.5rem'
+        justifyContent: 'space-between',
+        position: 'relative',
+        width: '100%'
       }}>
-        {/* Edit Button */}
-        <button
-          type="button"
-          onClick={() => setIsEditing(true)}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: '#64748b',
-            cursor: 'pointer',
-            padding: '2px',
-            display: 'flex',
-            alignItems: 'center',
-            transition: 'color 0.2s',
-          }}
-          title="Edit lesson"
-          onMouseEnter={(e) => (e.currentTarget.style.color = '#3b82f6')}
-          onMouseLeave={(e) => (e.currentTarget.style.color = '#64748b')}
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-            <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-          </svg>
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, minWidth: 0 }}>
+          <span className="lesson-type-icon">{lessonTypeIcon(lesson.lessonType)}</span>
+          <span className="lesson-title-text" style={{ flex: 1, textAlign: 'left' }}>{lesson.title}</span>
+          {parsedSections && (
+            <button
+              type="button"
+              onClick={() => setShowSections(!showSections)}
+              style={{
+                fontSize: '0.65rem', fontWeight: 700, color: '#059669',
+                background: 'rgba(5,150,105,0.08)', padding: '0.1rem 0.4rem',
+                borderRadius: '8px', border: 'none', cursor: 'pointer',
+                whiteSpace: 'nowrap'
+              }}
+              title="Toggle section editor"
+            >
+              {parsedSections.length} sections
+            </button>
+          )}
+        </div>
 
-        {/* Delete Button */}
-        <button
-          type="button"
-          onClick={handleDelete}
-          disabled={isPending}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: '#64748b',
-            cursor: 'pointer',
-            padding: '2px',
-            display: 'flex',
-            alignItems: 'center',
-            transition: 'color 0.2s',
-          }}
-          title="Delete lesson"
-          onMouseEnter={(e) => (e.currentTarget.style.color = '#ef4444')}
-          onMouseLeave={(e) => (e.currentTarget.style.color = '#64748b')}
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <polyline points="3 6 5 6 21 6"></polyline>
-            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-          </svg>
-        </button>
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.5rem',
+          marginLeft: '0.5rem'
+        }}>
+          {/* Edit Button */}
+          <button
+            type="button"
+            onClick={() => setIsEditing(true)}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#64748b',
+              cursor: 'pointer',
+              padding: '2px',
+              display: 'flex',
+              alignItems: 'center',
+              transition: 'color 0.2s',
+            }}
+            title="Edit lesson"
+            onMouseEnter={(e) => (e.currentTarget.style.color = '#3b82f6')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = '#64748b')}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+              <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+            </svg>
+          </button>
+
+          {/* Delete Button */}
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={isPending}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#64748b',
+              cursor: 'pointer',
+              padding: '2px',
+              display: 'flex',
+              alignItems: 'center',
+              transition: 'color 0.2s',
+            }}
+            title="Delete lesson"
+            onMouseEnter={(e) => (e.currentTarget.style.color = '#ef4444')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = '#64748b')}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+          </button>
+        </div>
       </div>
+
+      {/* Section Editor (expandable) */}
+      {showSections && parsedSections && (
+        <SectionEditorClient
+          courseId={courseId}
+          moduleId={moduleId}
+          lessonId={lesson.id}
+          lessonTitle={lesson.title}
+          sections={parsedSections}
+        />
+      )}
     </div>
   )
 }

@@ -4,13 +4,39 @@ import { useState } from 'react'
 import { getStorage, ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage'
 import { app } from '@/lib/firebase'
 import { createLessonAction } from '@/modules/admin/actions'
+import { parsePresentation, type ContentSection } from '@/lib/presentation-parser'
 
 export function PPTUploadClient({ courseId, moduleId }: { courseId: string, moduleId: string }) {
   const [file, setFile] = useState<File | null>(null)
   const [title, setTitle] = useState('')
   const [isUploading, setIsUploading] = useState(false)
+  const [isParsing, setIsParsing] = useState(false)
   const [progress, setProgress] = useState(0)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [parsedSections, setParsedSections] = useState<ContentSection[] | null>(null)
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = e.target.files?.[0] || null
+    setFile(selectedFile)
+    setParsedSections(null)
+    setErrorMsg(null)
+
+    if (selectedFile) {
+      setIsParsing(true)
+      try {
+        const sections = await parsePresentation(selectedFile)
+        setParsedSections(sections)
+        // Auto-set title from first section if empty
+        if (!title && sections.length > 0 && sections[0].title !== 'Slide 1' && sections[0].title !== 'Page 1') {
+          setTitle(sections[0].title)
+        }
+      } catch (err) {
+        console.error('Parsing failed:', err)
+        setErrorMsg('Could not parse the file. It will be uploaded as-is.')
+      }
+      setIsParsing(false)
+    }
+  }
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -38,11 +64,15 @@ export function PPTUploadClient({ courseId, moduleId }: { courseId: string, modu
         async () => {
           const downloadURL = await getDownloadURL(uploadTask.snapshot.ref)
           
-          // Now call the server action to save the lesson
           const formData = new FormData()
           formData.append('title', title)
           formData.append('lessonType', 'SLIDE_DECK')
           formData.append('slideDeckUrl', downloadURL)
+          
+          // If we have parsed sections, store them in contentBody as JSON
+          if (parsedSections && parsedSections.length > 0) {
+            formData.append('contentBody', JSON.stringify(parsedSections))
+          }
           
           await createLessonAction(courseId, moduleId, formData)
           
@@ -51,6 +81,7 @@ export function PPTUploadClient({ courseId, moduleId }: { courseId: string, modu
           setTitle('')
           setIsUploading(false)
           setProgress(0)
+          setParsedSections(null)
         }
       )
 
@@ -74,16 +105,67 @@ export function PPTUploadClient({ courseId, moduleId }: { courseId: string, modu
         />
       </div>
       <div className="premium-input-wrap" style={{ marginTop: '1rem' }}>
-        <label>Upload Slide Deck (.PPTX or .PDF File)</label>
+        <label>Upload Presentation (.PPTX, .PDF, or .DOCX)</label>
         <input 
           type="file" 
-          accept=".ppt,.pptx,.pdf,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+          accept=".ppt,.pptx,.pdf,.doc,.docx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           required
-          onChange={e => setFile(e.target.files?.[0] || null)}
+          onChange={handleFileChange}
           disabled={isUploading}
           style={{ padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '8px' }}
         />
       </div>
+
+      {/* Parsing indicator */}
+      {isParsing && (
+        <div style={{ marginTop: '1rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div style={{
+            width: '20px', height: '20px', border: '2px solid #e2e8f0',
+            borderTopColor: '#0d83c2', borderRadius: '50%',
+            animation: 'spin 1s linear infinite'
+          }} />
+          <p style={{ fontSize: '0.85rem', color: '#64748b', margin: 0 }}>Parsing file into sections...</p>
+        </div>
+      )}
+
+      {/* Parsed sections preview */}
+      {parsedSections && parsedSections.length > 0 && (
+        <div style={{ marginTop: '1rem' }}>
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: '0.5rem',
+            marginBottom: '0.75rem'
+          }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <p style={{ fontSize: '0.85rem', fontWeight: 600, color: '#059669', margin: 0 }}>
+              {parsedSections.length} sections extracted
+            </p>
+          </div>
+          <div style={{
+            maxHeight: '200px', overflowY: 'auto',
+            border: '1px solid #e2e8f0', borderRadius: '8px',
+            background: '#f8fafc'
+          }}>
+            {parsedSections.map((s, i) => (
+              <div key={i} style={{
+                padding: '0.5rem 0.75rem',
+                borderBottom: i < parsedSections.length - 1 ? '1px solid #e2e8f0' : 'none',
+                display: 'flex', alignItems: 'center', gap: '0.5rem'
+              }}>
+                <span style={{
+                  fontSize: '0.7rem', fontWeight: 700, color: '#0d83c2',
+                  background: 'rgba(13,131,194,0.08)', padding: '0.15rem 0.4rem',
+                  borderRadius: '8px', minWidth: '24px', textAlign: 'center'
+                }}>{i + 1}</span>
+                <span style={{ fontSize: '0.85rem', color: '#334155', fontWeight: 500 }}>{s.title}</span>
+                <span style={{ fontSize: '0.7rem', color: '#94a3b8', marginLeft: 'auto' }}>{s.layout}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {isUploading && (
         <div style={{ marginTop: '1rem' }}>
@@ -100,9 +182,9 @@ export function PPTUploadClient({ courseId, moduleId }: { courseId: string, modu
         type="submit" 
         className="premium-btn-primary" 
         style={{ width: '100%', justifyContent: 'center', marginTop: '1rem' }}
-        disabled={isUploading || !file || !title}
+        disabled={isUploading || isParsing || !file || !title}
       >
-        {isUploading ? 'Uploading & Processing...' : 'Upload Slide Deck'}
+        {isUploading ? 'Uploading & Processing...' : isParsing ? 'Parsing...' : parsedSections ? `Upload & Create ${parsedSections.length} Sections` : 'Upload Slide Deck'}
       </button>
     </form>
   )

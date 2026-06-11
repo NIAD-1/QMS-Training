@@ -8,6 +8,7 @@ import { markLessonProgressAction, submitAssessmentAction, updateWatchProgressAc
 import type { CourseModuleView, CourseTrainingPhase, LessonView, LessonProgressState, PrePostTestView, Certificate } from '@/modules/courses/types'
 import { SmartDeckPlayer } from './smart-deck-player'
 import { PptxViewerClient } from './pptx-viewer-client'
+import { SectionViewerClient } from './section-viewer-client'
 
 type ReaderModule = Pick<CourseModuleView, 'id' | 'title' | 'sortOrder' | 'progressPercent' | 'progressLabel' | 'isLocked'> & {
   lessons: LessonView[]
@@ -432,12 +433,31 @@ export function CourseReaderClient({ courseId, courseTitle, modules, progress, c
                   </div>
                 )}
 
-                {activeLesson.lessonType === 'SLIDE_DECK' && (activeLesson.slideDeckUrl || activeLesson.contentBody) && (
-                  <PptxViewerClient
-                    slideDeckUrl={activeLesson.slideDeckUrl || activeLesson.contentBody || ''}
-                    title={activeLesson.title}
-                  />
-                )}
+                {activeLesson.lessonType === 'SLIDE_DECK' && (() => {
+                  // Check if contentBody has parsed sections (JSON array)
+                  let parsedSections = null
+                  try {
+                    if (activeLesson.contentBody && activeLesson.contentBody.startsWith('[')) {
+                      parsedSections = JSON.parse(activeLesson.contentBody)
+                    }
+                  } catch { /* not JSON, fall back to file viewer */ }
+
+                  if (parsedSections && Array.isArray(parsedSections) && parsedSections.length > 0) {
+                    return <SectionViewerClient sections={parsedSections} courseTitle={activeLesson.title} />
+                  }
+
+                  // Fallback: render the file via iframe/PDF viewer
+                  if (activeLesson.slideDeckUrl) {
+                    return (
+                      <PptxViewerClient
+                        slideDeckUrl={activeLesson.slideDeckUrl}
+                        title={activeLesson.title}
+                      />
+                    )
+                  }
+
+                  return null
+                })()}
 
                 {(activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT' || !frameUrl) && (
                   <div className="modern-reading-text reading-scroll-track" ref={readingRef} onScroll={handleReadingScroll}>
