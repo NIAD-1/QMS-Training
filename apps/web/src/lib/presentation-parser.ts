@@ -3,12 +3,23 @@
  * Converts uploaded PPTX, PDF, and DOCX files into structured ContentSection arrays.
  */
 
+export type AnimationType = 'fade-up' | 'fade-in' | 'slide-left' | 'slide-right' | 'scale-up' | 'zoom'
+
 export type ContentSection = {
   order: number
   title: string
   body: string        // HTML string
   bgColor: string     // background color for this section
   layout: 'default' | 'centered' | 'title-only'
+  animation: AnimationType
+}
+
+const ANIMATIONS: AnimationType[] = ['fade-up', 'fade-in', 'slide-left', 'slide-right', 'scale-up', 'zoom']
+
+function pickAnimation(index: number): AnimationType {
+  // First section always fades up, then cycle through others
+  if (index === 0) return 'fade-up'
+  return ANIMATIONS[index % ANIMATIONS.length]
 }
 
 // ── Color palette for alternating section backgrounds ─────────
@@ -132,6 +143,7 @@ async function parsePPTX(file: File): Promise<ContentSection[]> {
       body: bodyHtml,
       bgColor: pickColor(i),
       layout: isOnlyTitle ? 'title-only' : bodyParagraphs.length <= 2 ? 'centered' : 'default',
+      animation: pickAnimation(i),
     })
   }
 
@@ -202,6 +214,7 @@ async function parsePDF(file: File): Promise<ContentSection[]> {
       body: bodyHtml,
       bgColor: pickColor(i - 1),
       layout: !bodyHtml.trim() ? 'title-only' : bodyLines.length <= 2 ? 'centered' : 'default',
+      animation: pickAnimation(i - 1),
     })
   }
 
@@ -227,6 +240,7 @@ async function parseDOCX(file: File): Promise<ContentSection[]> {
       body: html,
       bgColor: '#ffffff',
       layout: 'default',
+      animation: 'fade-up',
     }]
   }
 
@@ -248,6 +262,7 @@ async function parseDOCX(file: File): Promise<ContentSection[]> {
           body: currentBody,
           bgColor: pickColor(sectionIdx),
           layout: !currentBody.trim() ? 'title-only' : 'default',
+          animation: pickAnimation(sectionIdx),
         })
         sectionIdx++
       }
@@ -266,6 +281,7 @@ async function parseDOCX(file: File): Promise<ContentSection[]> {
       body: currentBody,
       bgColor: pickColor(sectionIdx),
       layout: !currentBody.trim() ? 'title-only' : 'default',
+      animation: pickAnimation(sectionIdx),
     })
   }
 
@@ -277,6 +293,7 @@ async function parseDOCX(file: File): Promise<ContentSection[]> {
       body: html,
       bgColor: '#ffffff',
       layout: 'default',
+      animation: 'fade-up',
     })
   }
 

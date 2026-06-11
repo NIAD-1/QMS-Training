@@ -8,6 +8,7 @@ export type ContentSection = {
   body: string
   bgColor: string
   layout: 'default' | 'centered' | 'title-only'
+  animation?: 'fade-up' | 'fade-in' | 'slide-left' | 'slide-right' | 'scale-up' | 'zoom'
 }
 
 type Props = {
@@ -76,7 +77,7 @@ export function SectionViewerClient({ sections, courseTitle }: Props) {
           <div
             key={i}
             data-section-idx={i}
-            className={`section-page ${visibleSections.has(i) ? 'visible' : ''} layout-${section.layout}`}
+            className={`section-page ${visibleSections.has(i) ? 'visible' : ''} layout-${section.layout} anim-${section.animation || 'fade-up'}`}
             style={{ backgroundColor: section.bgColor }}
           >
             <div className="section-inner">

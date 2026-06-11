@@ -5402,3 +5402,66 @@ iframe {
     bottom: 1rem;
   }
 }
+
+/* ── Animation Types ── */
+
+/* 1. Fade Up (Default) */
+.section-page.anim-fade-up .section-inner {
+  opacity: 0;
+  transform: translateY(60px);
+}
+.section-page.anim-fade-up.visible .section-inner {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 2. Fade In */
+.section-page.anim-fade-in .section-inner {
+  opacity: 0;
+  transform: translateY(0);
+}
+.section-page.anim-fade-in.visible .section-inner {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 3. Slide Left */
+.section-page.anim-slide-left .section-inner {
+  opacity: 0;
+  transform: translateX(80px);
+}
+.section-page.anim-slide-left.visible .section-inner {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* 4. Slide Right */
+.section-page.anim-slide-right .section-inner {
+  opacity: 0;
+  transform: translateX(-80px);
+}
+.section-page.anim-slide-right.visible .section-inner {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* 5. Scale Up */
+.section-page.anim-scale-up .section-inner {
+  opacity: 0;
+  transform: scale(0.85);
+}
+.section-page.anim-scale-up.visible .section-inner {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* 6. Zoom Out */
+.section-page.anim-zoom .section-inner {
+  opacity: 0;
+  transform: scale(1.15);
+}
+.section-page.anim-zoom.visible .section-inner {
+  opacity: 1;
+  transform: scale(1);
+}
+

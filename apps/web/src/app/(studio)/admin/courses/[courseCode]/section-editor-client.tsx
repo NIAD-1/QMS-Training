@@ -4,12 +4,15 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { updateLessonAction } from '@/modules/admin/actions'
 
+type AnimationType = 'fade-up' | 'fade-in' | 'slide-left' | 'slide-right' | 'scale-up' | 'zoom'
+
 type ContentSection = {
   order: number
   title: string
   body: string
   bgColor: string
   layout: 'default' | 'centered' | 'title-only'
+  animation: AnimationType
 }
 
 type Props = {
@@ -52,6 +55,7 @@ export function SectionEditorClient({ courseId, moduleId, lessonId, lessonTitle,
       body: '<p>Add your content here.</p>',
       bgColor: '#ffffff',
       layout: 'default',
+      animation: 'fade-up' as AnimationType,
     }])
     setEditingIdx(sections.length)
   }
@@ -156,6 +160,21 @@ export function SectionEditorClient({ courseId, moduleId, lessonId, lessonTitle,
                     <option value="default">Default</option>
                     <option value="centered">Centered</option>
                     <option value="title-only">Title Only</option>
+                  </select>
+                  <select
+                    value={section.animation || 'fade-up'}
+                    onChange={e => updateSection(i, { animation: e.target.value as AnimationType })}
+                    style={{
+                      padding: '0.35rem 0.5rem', borderRadius: '6px',
+                      border: '1px solid #cbd5e1', fontSize: '0.8rem'
+                    }}
+                  >
+                    <option value="fade-up">⬆ Fade Up</option>
+                    <option value="fade-in">◉ Fade In</option>
+                    <option value="slide-left">⬅ Slide Left</option>
+                    <option value="slide-right">➡ Slide Right</option>
+                    <option value="scale-up">⬛ Scale Up</option>
+                    <option value="zoom">🔍 Zoom</option>
                   </select>
                   <input
                     type="color"
