@@ -4,6 +4,9 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { updateLessonAction, deleteLessonAction } from '@/modules/admin/actions'
 import { SectionEditorClient } from './section-editor-client'
+import { parsePresentation } from '@/lib/presentation-parser'
+import { getStorage, ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage'
+import { app } from '@/lib/firebase'
 
 type Lesson = {
   id: string
@@ -30,8 +33,16 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
   const [showSections, setShowSections] = useState(false)
   const [isPending, startTransition] = useTransition()
 
+  // File uploading and parsing states for edit mode
+  const [editFile, setEditFile] = useState<File | null>(null)
+  const [isParsing, setIsParsing] = useState(false)
+  const [isUploading, setIsUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState(0)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [newParsedSections, setNewParsedSections] = useState<any[] | null>(null)
+
   // Detect if this lesson has parsed sections
-  let parsedSections: Array<{ order: number; title: string; body: string; bgColor: string; layout: 'default' | 'centered' | 'title-only' }> | null = null
+  let parsedSections: Array<{ order: number; title: string; body: string; bgColor: string; layout: 'default' | 'centered' | 'title-only'; animation?: string }> | null = null
   try {
     if (lesson.lessonType === 'SLIDE_DECK' && lesson.contentBody && lesson.contentBody.startsWith('[')) {
       parsedSections = JSON.parse(lesson.contentBody)
@@ -62,6 +73,31 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
     }
   }
 
+  const handleEditFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = e.target.files?.[0] || null
+    setEditFile(selectedFile)
+    setNewParsedSections(null)
+    setErrorMsg(null)
+
+    if (selectedFile) {
+      setIsParsing(true)
+      try {
+        const sections = await parsePresentation(selectedFile)
+        setNewParsedSections(sections)
+        // Auto-update title if it's currently generic
+        if (title.startsWith('Slide') || title.startsWith('Page') || !title) {
+          if (sections.length > 0 && sections[0].title !== 'Slide 1' && sections[0].title !== 'Page 1') {
+            setTitle(sections[0].title)
+          }
+        }
+      } catch (err) {
+        console.error('File parsing in editor failed:', err)
+        setErrorMsg('Could not parse the file. It will be uploaded as a regular file embed.')
+      }
+      setIsParsing(false)
+    }
+  }
+
   const handleDelete = async () => {
     if (!window.confirm(`Are you sure you want to delete the lesson "${lesson.title}"?`)) return
     
@@ -79,6 +115,45 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     
+    let finalUrl = slideDeckUrl
+    let finalContentBody = contentBody
+
+    // If a new presentation file is selected, upload it first
+    if (editFile) {
+      setIsUploading(true)
+      setErrorMsg(null)
+      try {
+        const storage = getStorage(app)
+        const storageRef = ref(storage, `courses/${courseId}/presentations/${Date.now()}_${editFile.name}`)
+        
+        const uploadPromise = new Promise<string>((resolve, reject) => {
+          const uploadTask = uploadBytesResumable(storageRef, editFile)
+          uploadTask.on('state_changed', 
+            (snapshot) => {
+              const p = (snapshot.bytesTransferred / snapshot.totalBytes) * 100
+              setUploadProgress(Math.round(p))
+            },
+            (err) => reject(err),
+            async () => {
+              const downloadURL = await getDownloadURL(uploadTask.snapshot.ref)
+              resolve(downloadURL)
+            }
+          )
+        })
+
+        finalUrl = await uploadPromise
+        if (newParsedSections) {
+          finalContentBody = JSON.stringify(newParsedSections)
+        }
+      } catch (err) {
+        console.error('File upload in editor failed:', err)
+        setErrorMsg('Upload failed. Please try again.')
+        setIsUploading(false)
+        return
+      }
+      setIsUploading(false)
+    }
+
     const formData = new FormData()
     formData.append('title', title)
     formData.append('durationMinutes', durationMinutes)
@@ -86,9 +161,10 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
     formData.append('lessonType', lesson.lessonType)
 
     if (lesson.lessonType === 'READING' || lesson.lessonType === 'SMART_DECK') {
-      formData.append('contentBody', contentBody)
+      formData.append('contentBody', finalContentBody)
     } else if (lesson.lessonType === 'SLIDE_DECK') {
-      formData.append('slideDeckUrl', slideDeckUrl)
+      formData.append('slideDeckUrl', finalUrl)
+      formData.append('contentBody', finalContentBody)
     } else if (lesson.lessonType === 'VIDEO') {
       formData.append('streamEmbedUrl', streamEmbedUrl)
     } else if (lesson.lessonType === 'DOCUMENT') {
@@ -99,6 +175,8 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
       try {
         await updateLessonAction(courseId, moduleId, lesson.id, formData)
         setIsEditing(false)
+        setEditFile(null)
+        setNewParsedSections(null)
         router.refresh()
       } catch (err) {
         alert('Failed to save lesson.')
@@ -183,21 +261,59 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
         )}
 
         {lesson.lessonType === 'SLIDE_DECK' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>Presentation File / Embed URL</label>
-            <input
-              required
-              value={slideDeckUrl}
-              onChange={e => setSlideDeckUrl(e.target.value)}
-              style={{
-                padding: '0.4rem 0.6rem',
-                borderRadius: '6px',
-                border: '1px solid #cbd5e1',
-                fontSize: '0.85rem',
-                outline: 'none',
-                width: '100%'
-              }}
-            />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            {/* File Upload & Parse inside Edit Form */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+              <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>
+                Upload & Convert File to Sections (.PPTX, .PDF, or .DOCX)
+              </label>
+              <input 
+                type="file" 
+                accept=".ppt,.pptx,.pdf,.doc,.docx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                onChange={handleEditFileChange}
+                disabled={isPending || isUploading}
+                style={{ padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.85rem' }}
+              />
+              {isParsing && (
+                <p style={{ fontSize: '0.75rem', color: '#0d83c2', margin: '4px 0 0 0', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <span style={{ display: 'inline-block', width: '10px', height: '10px', border: '2px solid #e2e8f0', borderTopColor: '#0d83c2', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+                  Parsing file into sections...
+                </p>
+              )}
+              {newParsedSections && (
+                <p style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 600, margin: '4px 0 0 0' }}>
+                  ✓ Extracted {newParsedSections.length} sections successfully
+                </p>
+              )}
+              {errorMsg && <p style={{ fontSize: '0.75rem', color: '#ef4444', margin: '4px 0 0 0' }}>{errorMsg}</p>}
+            </div>
+
+            {/* URL/Embed input as fallback */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+              <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>Or Slide Deck URL / Embed Link</label>
+              <input
+                value={slideDeckUrl}
+                onChange={e => setSlideDeckUrl(e.target.value)}
+                placeholder="https://..."
+                style={{
+                  padding: '0.4rem 0.6rem',
+                  borderRadius: '6px',
+                  border: '1px solid #cbd5e1',
+                  fontSize: '0.85rem',
+                  outline: 'none',
+                  width: '100%'
+                }}
+              />
+            </div>
+
+            {isUploading && (
+              <div style={{ marginTop: '0.5rem' }}>
+                <div style={{ height: '6px', background: '#e2e8f0', borderRadius: '3px', overflow: 'hidden' }}>
+                  <div style={{ height: '100%', background: '#10b981', width: `${uploadProgress}%`, transition: 'width 0.2s' }} />
+                </div>
+                <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem', margin: 0 }}>Uploading presentation: {uploadProgress}%</p>
+              </div>
+            )}
           </div>
         )}
 
@@ -280,8 +396,13 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
         <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.25rem' }}>
           <button
             type="button"
-            onClick={() => setIsEditing(false)}
-            disabled={isPending}
+            onClick={() => {
+              setIsEditing(false)
+              setEditFile(null)
+              setNewParsedSections(null)
+              setErrorMsg(null)
+            }}
+            disabled={isPending || isUploading}
             style={{
               padding: '0.4rem 1rem',
               borderRadius: '6px',
@@ -297,7 +418,7 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
           </button>
           <button
             type="submit"
-            disabled={isPending}
+            disabled={isPending || isUploading || isParsing}
             style={{
               padding: '0.4rem 1rem',
               borderRadius: '6px',
@@ -309,7 +430,7 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
               cursor: 'pointer'
             }}
           >
-            {isPending ? 'Saving...' : 'Save'}
+            {isUploading ? 'Uploading...' : isPending ? 'Saving...' : 'Save'}
           </button>
         </div>
       </form>
@@ -328,19 +449,27 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, minWidth: 0 }}>
           <span className="lesson-type-icon">{lessonTypeIcon(lesson.lessonType)}</span>
           <span className="lesson-title-text" style={{ flex: 1, textAlign: 'left' }}>{lesson.title}</span>
-          {parsedSections && (
+          {lesson.lessonType === 'SLIDE_DECK' && (
             <button
               type="button"
-              onClick={() => setShowSections(!showSections)}
+              onClick={() => {
+                if (parsedSections && parsedSections.length > 0) {
+                  setShowSections(!showSections)
+                } else {
+                  setIsEditing(true)
+                }
+              }}
               style={{
-                fontSize: '0.65rem', fontWeight: 700, color: '#059669',
-                background: 'rgba(5,150,105,0.08)', padding: '0.1rem 0.4rem',
+                fontSize: '0.65rem', fontWeight: 700,
+                color: parsedSections && parsedSections.length > 0 ? '#059669' : '#64748b',
+                background: parsedSections && parsedSections.length > 0 ? 'rgba(5,150,105,0.08)' : 'rgba(100,116,139,0.08)',
+                padding: '0.1rem 0.4rem',
                 borderRadius: '8px', border: 'none', cursor: 'pointer',
                 whiteSpace: 'nowrap'
               }}
-              title="Toggle section editor"
+              title={parsedSections && parsedSections.length > 0 ? "Toggle section editor" : "Click to edit, upload a file, and generate sections"}
             >
-              {parsedSections.length} sections
+              {parsedSections && parsedSections.length > 0 ? `${parsedSections.length} sections` : '0 sections (Convert File)'}
             </button>
           )}
         </div>
@@ -403,7 +532,7 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
       </div>
 
       {/* Section Editor (expandable) */}
-      {showSections && parsedSections && (
+      {showSections && parsedSections && parsedSections.length > 0 && (
         <SectionEditorClient
           courseId={courseId}
           moduleId={moduleId}
