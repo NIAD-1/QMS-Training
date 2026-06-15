@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Great+Vibes&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap');
+
 :root {
   --font-sans: 'Inter', 'Segoe UI', 'Helvetica Neue', sans-serif;
   --bg-canvas: #f3f6fb;
@@ -5526,4 +5528,356 @@ iframe {
   opacity: 1;
   transform: scale(1);
 }
+
+/* ==========================================================================
+   PREMIUM CERTIFICATE DESIGN SYSTEM (PORTRAIT/LANDSCAPE AND PRINT STYLES)
+   ========================================================================== */
+
+.printable-certificate {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  aspect-ratio: 1.414; /* A4 Landscape ratio */
+  background: #fdfdfa;
+  border-radius: 4px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.03);
+  padding: 18px;
+  overflow: hidden;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* Elegant gold/blue certificate frames */
+.certificate-border-outer {
+  width: 100%;
+  height: 100%;
+  border: 4px solid #102f55; /* Blue outer border */
+  padding: 8px;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.certificate-border-inner {
+  width: 100%;
+  height: 100%;
+  border: 2px solid #d4af37; /* Gold inner border */
+  padding: 30px clamp(20px, 5vw, 60px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.98), rgba(253, 253, 250, 0.95));
+}
+
+/* Watermark */
+.certificate-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 50%;
+  height: 50%;
+  opacity: 0.035;
+  pointer-events: none;
+  background-image: url('/nafdac-logo.png');
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  z-index: 1;
+}
+
+/* Certificate Header */
+.cert-header {
+  text-align: center;
+  width: 100%;
+  z-index: 2;
+}
+
+.cert-logo {
+  margin: 0 auto 10px;
+}
+
+.cert-agency-name {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(0.75rem, 1.8vw, 1.25rem);
+  font-weight: 700;
+  color: #102f55;
+  letter-spacing: 2px;
+  margin: 0 0 4px 0;
+  text-transform: uppercase;
+}
+
+.cert-subtitle {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: clamp(0.65rem, 1.5vw, 0.95rem);
+  color: #9d7a13;
+  margin: 0;
+  letter-spacing: 1.5px;
+}
+
+/* Certificate Title Area */
+.cert-title-area {
+  text-align: center;
+  margin: 15px 0;
+  z-index: 2;
+  width: 100%;
+}
+
+.cert-presented-text {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: clamp(0.8rem, 1.8vw, 1.1rem);
+  color: #64748b;
+  margin: 0 0 10px 0;
+}
+
+.cert-title {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.4rem, 3vw, 2.4rem);
+  font-weight: 800;
+  color: #102f55;
+  letter-spacing: 3px;
+  margin: 0 0 5px 0;
+  line-height: 1.1;
+}
+
+.cert-line-divider {
+  width: 150px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #d4af37, transparent);
+  margin: 10px auto;
+}
+
+/* Certificate Recipient */
+.cert-recipient-area {
+  text-align: center;
+  margin: 12px 0;
+  z-index: 2;
+  width: 100%;
+}
+
+.cert-recipient-name {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1.6rem, 3.8vw, 2.8rem);
+  font-weight: 700;
+  color: #0f172a;
+  border-bottom: 2px solid #eef3f8;
+  padding-bottom: 4px;
+  display: inline-block;
+  min-width: 50%;
+  margin: 5px 0;
+}
+
+.cert-course-title {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1rem, 2vw, 1.4rem);
+  font-weight: 700;
+  color: #0d83c2;
+  margin: 8px 0;
+  line-height: 1.3;
+}
+
+.cert-course-desc {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: clamp(0.7rem, 1.5vw, 0.95rem);
+  color: #64748b;
+  max-width: 650px;
+  margin: 5px auto 0;
+  line-height: 1.5;
+}
+
+/* Certificate Footer (Signatures and Seals) */
+.cert-footer {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1.2fr;
+  width: 100%;
+  align-items: flex-end;
+  margin-top: 15px;
+  z-index: 2;
+}
+
+.cert-sign-block {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cert-signature {
+  font-family: 'Great Vibes', cursive;
+  font-size: clamp(1.8rem, 3.8vw, 2.8rem);
+  color: #1a4f85;
+  height: 45px;
+  line-height: 45px;
+  margin-bottom: 2px;
+  user-select: none;
+}
+
+.cert-sign-line {
+  width: 80%;
+  height: 1px;
+  background: #cbd5e1;
+  margin-bottom: 4px;
+}
+
+.cert-sign-title {
+  font-family: var(--font-sans);
+  font-size: clamp(0.55rem, 1.3vw, 0.75rem);
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Gold Seal element */
+.cert-seal-block {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+.gold-seal {
+  position: relative;
+  width: clamp(55px, 12vw, 85px);
+  height: clamp(55px, 12vw, 85px);
+  background: radial-gradient(circle, #f3d47a, #c59b27);
+  border-radius: 50%;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15), inset 0 0 10px rgba(255,255,255,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed #926a11;
+  z-index: 10;
+}
+
+.gold-seal-inner {
+  width: 82%;
+  height: 82%;
+  border: 1px solid rgba(255,255,255,0.5);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #102f55;
+  font-family: 'Cinzel', serif;
+  font-size: clamp(0.35rem, 0.8vw, 0.5rem);
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.seal-ribbon-left, .seal-ribbon-right {
+  position: absolute;
+  top: 50%;
+  width: 25px;
+  height: 60px;
+  background: #b91c1c; /* Red Ribbon */
+  z-index: 5;
+  box-shadow: 2px 4px 6px rgba(0,0,0,0.1);
+  clip-path: polygon(0 0, 100% 0, 100% 80%, 50% 100%, 0 80%);
+}
+
+.seal-ribbon-left {
+  left: calc(50% - 22px);
+  transform: rotate(20deg);
+}
+
+.seal-ribbon-right {
+  right: calc(50% - 22px);
+  transform: rotate(-20deg);
+}
+
+/* Certificate Meta Details (number & issue date) */
+.cert-meta-tag {
+  position: absolute;
+  bottom: 8px;
+  left: 12px;
+  font-family: monospace;
+  font-size: 0.65rem;
+  color: #94a3b8;
+}
+
+.cert-meta-verify {
+  position: absolute;
+  bottom: 8px;
+  right: 12px;
+  font-family: monospace;
+  font-size: 0.65rem;
+  color: #94a3b8;
+}
+
+/* Printing optimization overrides */
+@media print {
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  
+  /* Hide the entire website frame, only print the certificate */
+  body > * {
+    display: none !important;
+  }
+  
+  /* Make sure the certificate container is the only thing printed */
+  body > .verify-print-wrapper {
+    display: block !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 297mm; /* Landscape A4 */
+    height: 210mm;
+    margin: 0 !important;
+    padding: 0 !important;
+    page-break-after: avoid;
+    page-break-before: avoid;
+  }
+  
+  .verify-print-wrapper * {
+    display: block !important;
+    visibility: visible !important;
+  }
+  
+  .printable-certificate {
+    max-width: none !important;
+    width: 297mm !important;
+    height: 210mm !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #fdfdfa !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    margin: 0 !important;
+    padding: 15px !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .certificate-border-inner {
+    padding: 25px 40px !important;
+    background: radial-gradient(circle at center, rgba(255, 255, 255, 0.98), rgba(253, 253, 250, 0.95)) !important;
+  }
+
+  /* Make sure seals and ribbon colors render correctly in PDF exports */
+  .gold-seal {
+    background: #d4af37 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  
+  .seal-ribbon-left, .seal-ribbon-right {
+    background: #b91c1c !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
 

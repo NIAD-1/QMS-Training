@@ -106,8 +106,11 @@ export default async function VerifyCertificatePage({
           </div>
         </div>
 
-        <div style={{ marginTop: '2.5rem' }}>
-          <Link href="/verify" style={{ color: '#2563eb', fontWeight: 500 }}>Verify Another Certificate</Link>
+        <div style={{ marginTop: '2.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'center' }}>
+          <Link href={`/verify/${encodeURIComponent(token)}`} className="button-primary" style={{ width: '100%', textDecoration: 'none', textAlign: 'center', padding: '0.75rem 1.5rem', borderRadius: '8px' }}>
+            View & Print Full Certificate
+          </Link>
+          <Link href="/verify" style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: 500, marginTop: '0.5rem' }}>Verify Another Certificate</Link>
         </div>
       </div>
     </div>
