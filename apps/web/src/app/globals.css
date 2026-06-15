@@ -5313,6 +5313,10 @@ iframe {
               transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.section-scroll-container .section-page .section-inner {
+  transition: none !important;
+}
+
 .section-page.visible .section-inner {
   opacity: 1;
   transform: translateY(0);

@@ -20,53 +20,85 @@ type Props = {
 export function SectionViewerClient({ sections, courseTitle, onSectionChange }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [activeSection, setActiveSection] = useState(0)
-  const [visibleSections, setVisibleSections] = useState<Set<number>>(new Set([0]))
 
-  // Fallback observer just to trigger entrance animations of offscreen elements
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const idx = parseInt(entry.target.getAttribute('data-section-idx') || '0')
-          if (entry.isIntersecting) {
-            setVisibleSections(prev => new Set(prev).add(idx))
-          }
-        })
-      },
-      {
-        root: containerRef.current,
-        threshold: 0.1,
-      }
-    )
-
-    const sectionEls = containerRef.current?.querySelectorAll('.section-page')
-    sectionEls?.forEach(el => observer.observe(el))
-
-    return () => observer.disconnect()
-  }, [sections.length])
-
-  // Scroll handler to accurately determine active section index (for dots and progress bar)
-  const handleScroll = useCallback(() => {
+  // Real-time scrolling style applicator (for 60fps scroll-driven transitions)
+  const updateSlideTransitions = useCallback(() => {
     if (!containerRef.current) return
     const container = containerRef.current
-    
-    // We compute the active page index by dividing scrollTop by viewport height
-    const scrollHeight = container.clientHeight
-    if (scrollHeight <= 0) return
-    
-    const index = Math.round(container.scrollTop / scrollHeight)
+    const scrollY = container.scrollTop
+    const height = container.clientHeight
+    if (height <= 0) return
+
+    // Update active section index
+    const index = Math.round(scrollY / height)
     if (index >= 0 && index < sections.length) {
-      setActiveSection(index)
-      onSectionChange?.(index)
-      // Also mark as visible in case observer missed it
-      setVisibleSections(prev => {
-        if (prev.has(index)) return prev
-        const next = new Set(prev)
-        next.add(index)
-        return next
-      })
+      if (index !== activeSection) {
+        setActiveSection(index)
+        onSectionChange?.(index)
+      }
     }
-  }, [sections.length, onSectionChange])
+
+    // Apply real-time cross-fade and scale transitions to each slide
+    const slideEls = container.querySelectorAll('.section-page')
+    slideEls.forEach((el, idx) => {
+      const slideEl = el as HTMLDivElement
+      const slideOffset = idx * height
+      
+      // progress is:
+      // -1 when slide has fully scrolled up/away
+      // 0 when slide is perfectly active and centered
+      // 1 when slide is fully down waiting to scroll up
+      const progress = (scrollY - slideOffset) / height
+
+      let opacity = 0
+      let scale = 0.93
+      let yOffset = 30
+
+      if (progress >= -1 && progress <= 1) {
+        // Active slide or adjacent transitioning slide
+        const absProgress = Math.abs(progress)
+        opacity = 1 - absProgress
+        scale = 1 - (absProgress * 0.07)
+        yOffset = progress * 40 // Parallax shift
+      } else if (progress < -1) {
+        // Past slides
+        opacity = 0
+        scale = 0.93
+        yOffset = -40
+      } else {
+        // Future slides
+        opacity = 0
+        scale = 0.93
+        yOffset = 40
+      }
+
+      // Apply the styling directly to the slide's inner glass container
+      const innerEl = slideEl.querySelector('.section-inner') as HTMLDivElement
+      if (innerEl) {
+        innerEl.style.opacity = `${opacity}`
+        innerEl.style.transform = `scale(${scale}) translateY(${yOffset}px)`
+      }
+    })
+  }, [sections.length, activeSection, onSectionChange])
+
+  // Attach scroll event
+  const handleScroll = () => {
+    updateSlideTransitions()
+  }
+
+  // Trigger initial alignment on mount and whenever height/layout recalculates
+  useEffect(() => {
+    // Wait a brief tick for DOM and layout sizes to settle
+    const timer = setTimeout(() => {
+      updateSlideTransitions()
+    }, 100)
+
+    window.addEventListener('resize', updateSlideTransitions)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('resize', updateSlideTransitions)
+    }
+  }, [updateSlideTransitions])
 
   const scrollToSection = useCallback((idx: number) => {
     const el = containerRef.current?.querySelector(`[data-section-idx="${idx}"]`)
@@ -115,7 +147,7 @@ export function SectionViewerClient({ sections, courseTitle, onSectionChange }: 
           <div
             key={i}
             data-section-idx={i}
-            className={`section-page ${visibleSections.has(i) ? 'visible' : ''} layout-${section.layout} anim-${section.animation || 'fade-up'}`}
+            className={`section-page layout-${section.layout}`}
             style={{ backgroundColor: section.bgColor }}
           >
             {/* Styled Content Container Card */}
