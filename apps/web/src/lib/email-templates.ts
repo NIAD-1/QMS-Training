@@ -106,9 +106,17 @@ export function courseAssignmentTemplate(userName: string, courseTitle: string, 
     <div style="background-color: #f8fafc; border-left: 4px solid ${NAFDAC_GOLD}; padding: 16px; margin: 24px 0; border-radius: 0 4px 4px 0;">
       <h3 style="margin: 0; color: #0f172a; font-size: 18px;">${courseTitle}</h3>
     </div>
+    
+    <div style="background-color: #e0f2fe; border: 1px solid #bae6fd; padding: 16px; border-radius: 6px; margin: 24px 0;">
+      <h4 style="margin: 0 0 12px 0; color: #0369a1; font-size: 15px;">Login Instructions</h4>
+      <p style="margin: 0 0 8px 0; font-size: 14px; color: #0f172a;"><strong>Portal URL:</strong> <a href="https://qlms.netlify.app" style="color: #0284c7; text-decoration: none;">qlms.netlify.app</a></p>
+      <p style="margin: 0; font-size: 14px; color: #0f172a;"><strong>Default Password:</strong> <code>Nafdac@2024</code></p>
+      <p style="margin: 8px 0 0 0; font-size: 12px; color: #64748b;">(If you have already changed your password, please use your personalized password instead).</p>
+    </div>
+
     <p>Please log in to the portal to review the course materials and complete any required assessments to ensure continuous compliance with QMS standards.</p>
   `
-  return getBaseTemplate(`New Training Assignment: ${courseTitle}`, content, { text: 'Go to Course', url: courseUrl })
+  return getBaseTemplate(`New Training Assignment: ${courseTitle}`, content, { text: 'Log In & Go to Course', url: courseUrl })
 }
 
 export function certificateIssuedTemplate(userName: string, courseTitle: string, certNumber: string, verifyUrl: string) {
