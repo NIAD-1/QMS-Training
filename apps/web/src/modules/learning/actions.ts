@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache'
 
 import { adminDb } from '@/lib/firebase-admin'
+import { queueEmailNotification } from '@/lib/email-sender'
+import { certificateIssuedTemplate } from '@/lib/email-templates'
 import { requireUser } from '@/modules/auth/authorization'
 import { logAuditAction } from '@/modules/audit/actions'
 import type { AssessmentQuestion, LessonProgressState } from '@/modules/courses/types'
@@ -300,6 +302,17 @@ async function autoIssueCertificate(userId: string, courseId: string) {
     actorUserId: userId,
     metadata: { courseId }
   })
+
+  // Queue email notification
+  const userDoc = await adminDb.collection('users').doc(userId).get()
+  const u = userDoc.data()
+  if (u?.email) {
+    const verifyUrl = process.env.NEXT_PUBLIC_APP_URL
+      ? `${process.env.NEXT_PUBLIC_APP_URL}/verify/${verificationToken}`
+      : `https://qlms.netlify.app/verify/${verificationToken}`
+    const emailBody = certificateIssuedTemplate(u.name || 'Learner', courseData?.title ?? 'QMS Course', certNumber, verifyUrl)
+    await queueEmailNotification(adminDb, userId, u.email, `Certificate Issued: ${courseData?.title ?? 'QMS Course'}`, emailBody, { certificateId: certNumber })
+  }
 }
 
 export async function updateWatchProgressAction(

@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { adminDb } from '@/lib/firebase-admin'
+import { queueEmailNotification } from '@/lib/email-sender'
+import { courseAssignmentTemplate } from '@/lib/email-templates'
 import { requireRole } from '@/modules/auth/authorization'
 import { getCourseById } from '@/modules/courses/repository'
 import type { AssessmentStage, CourseStatus, CourseVisibility, LessonType } from '@/modules/courses/types'
@@ -527,6 +529,18 @@ export async function assignCourseAction(formData: FormData) {
         metadata: { type: 'course_assignment', courseId },
         idempotencyKey: `assignment_${courseId}_${userId}`,
       })
+      
+      const userDoc = await adminDb.collection('users').doc(userId).get()
+      if (userDoc.exists) {
+        const u = userDoc.data()
+        if (u?.email) {
+          const courseUrl = process.env.NEXT_PUBLIC_APP_URL 
+            ? `${process.env.NEXT_PUBLIC_APP_URL}${courseHref}` 
+            : `https://qlms.netlify.app${courseHref}`
+          const emailBody = courseAssignmentTemplate(u.name || 'Learner', course?.title ?? 'A training course', courseUrl)
+          await queueEmailNotification(adminDb, userId, u.email, `New Training Assignment: ${course?.title ?? 'QMS Course'}`, emailBody, { courseId })
+        }
+      }
     }
   }
 
@@ -610,6 +624,15 @@ export async function assignCourseToDepartmentAction(formData: FormData) {
         metadata: { type: 'department_course_assignment', courseId, department },
         idempotencyKey: `assignment_${courseId}_${userDoc.id}`,
       })
+
+      const u = userDoc.data()
+      if (u?.email) {
+        const courseUrl = process.env.NEXT_PUBLIC_APP_URL 
+          ? `${process.env.NEXT_PUBLIC_APP_URL}${courseHref}` 
+          : `https://qlms.netlify.app${courseHref}`
+        const emailBody = courseAssignmentTemplate(u.name || 'Learner', course?.title ?? 'A training course', courseUrl)
+        await queueEmailNotification(adminDb, userDoc.id, u.email, `New Training Assignment: ${course?.title ?? 'QMS Course'}`, emailBody, { courseId })
+      }
     }
   }
 
