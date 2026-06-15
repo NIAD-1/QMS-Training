@@ -187,8 +187,10 @@ export function CourseReaderClient({ courseId, courseTitle, modules, progress, c
       }, 1000)
     } else if (activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT') {
       // Scroll tracking handled by scroll handler
+    } else if (activeLesson.lessonType === 'SLIDE_DECK') {
+      // Completion is handled by onSectionChange callback when user reaches the last slide
     } else {
-      // Slide decks etc — allow completion after 10 seconds with a countdown
+      // Other lesson types — allow completion after 10 seconds
       let elapsed = 0
       watchIntervalRef.current = setInterval(() => {
         elapsed += 1
@@ -399,22 +401,26 @@ export function CourseReaderClient({ courseId, courseTitle, modules, progress, c
           </div>
         </div>
 
-        <div className="modern-hero-banner" style={{ backgroundImage: 'linear-gradient(135deg, #0d83c2 0%, #064e3b 100%)' }}>
-           <div className="hero-overlay">
-             <span className="hero-lesson-meta">Lesson {Math.max(activeIndex + 1, 1)} of {lessons.length}</span>
-             <h1>{activeLesson.moduleTitle}</h1>
-           </div>
-        </div>
+        {activeLesson.lessonType !== 'SLIDE_DECK' && (
+          <div className="modern-hero-banner" style={{ backgroundImage: 'linear-gradient(135deg, #0d83c2 0%, #064e3b 100%)' }}>
+             <div className="hero-overlay">
+               <span className="hero-lesson-meta">Lesson {Math.max(activeIndex + 1, 1)} of {lessons.length}</span>
+               <h1>{activeLesson.moduleTitle}</h1>
+             </div>
+          </div>
+        )}
 
-        <div className="modern-module-banner">
-          <h2>{activeLesson.title}</h2>
-          {activeLesson.lessonType === 'VIDEO' && !isAlreadyComplete && (
-            <div className="anti-skip-indicator">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              <span>{Math.floor(watchedSeconds / 60)}:{String(watchedSeconds % 60).padStart(2, '0')} / {activeLesson.durationMinutes ?? 1}:00</span>
-            </div>
-          )}
-        </div>
+        {activeLesson.lessonType !== 'SLIDE_DECK' && (
+          <div className="modern-module-banner">
+            <h2>{activeLesson.title}</h2>
+            {activeLesson.lessonType === 'VIDEO' && !isAlreadyComplete && (
+              <div className="anti-skip-indicator">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>{Math.floor(watchedSeconds / 60)}:{String(watchedSeconds % 60).padStart(2, '0')} / {activeLesson.durationMinutes ?? 1}:00</span>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className={activeLesson.lessonType === 'SLIDE_DECK' ? "modern-lesson-content-full" : "modern-lesson-content"}>
           {activeLesson.lessonType === 'SMART_DECK' ? (
@@ -490,20 +496,21 @@ export function CourseReaderClient({ courseId, courseTitle, modules, progress, c
                 )}
               </div>
 
-              <div className="modern-lesson-actions">
-                <button type="button" className="button-complete-continue"
-                  disabled={isPending || (!canComplete && !isAlreadyComplete)}
-                  onClick={() => completeLesson()}
-                >
-                  {isPending ? 'Saving...' : !canComplete && !isAlreadyComplete
-                    ? (activeLesson.lessonType === 'VIDEO'
-                        ? `Watch to continue (${Math.round((watchedSeconds / requiredDuration) * 100)}%)`
-                        : activeLesson.lessonType === 'SLIDE_DECK'
-                          ? `Review slides to continue (${Math.max(0, 10 - watchedSeconds)}s)`
+              {/* For SLIDE_DECK: only show button once they reach the last slide */}
+              {(activeLesson.lessonType !== 'SLIDE_DECK' || canComplete || isAlreadyComplete) && (
+                <div className="modern-lesson-actions">
+                  <button type="button" className="button-complete-continue"
+                    disabled={isPending || (!canComplete && !isAlreadyComplete)}
+                    onClick={() => completeLesson()}
+                  >
+                    {isPending ? 'Saving...' : !canComplete && !isAlreadyComplete
+                      ? (activeLesson.lessonType === 'VIDEO'
+                          ? `Watch to continue (${Math.round((watchedSeconds / requiredDuration) * 100)}%)`
                           : 'Complete the content to continue')
-                    : nextLesson ? 'Complete & Continue' : 'Finish Course'}
-                </button>
-              </div>
+                      : nextLesson ? 'Complete & Continue' : 'Finish Course'}
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>
