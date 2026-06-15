@@ -76,7 +76,7 @@ export function getBaseTemplate(title: string, content: string, callToAction?: {
     <body>
       <div class="container">
         <div class="header">
-          <h1>NAFDAC QMS Academy</h1>
+          <h1>NAFDAC QMS Training Portal</h1>
         </div>
         <div class="content">
           ${content}
@@ -100,9 +100,9 @@ export function getBaseTemplate(title: string, content: string, callToAction?: {
 
 export function courseAssignmentTemplate(userName: string, courseTitle: string, courseUrl: string) {
   const content = `
-    <h2 style="color: ${NAFDAC_BLUE}; margin-top: 0; font-size: 20px;">New Training Assignment</h2>
+    <h2 style="color: ${NAFDAC_BLUE}; margin-top: 0; font-size: 20px;">New Training Assigned</h2>
     <p>Dear <strong>${userName}</strong>,</p>
-    <p>You have been assigned a new mandatory training course on the NAFDAC QMS Academy portal:</p>
+    <p>You have been assigned a new mandatory training course on the NAFDAC QMS Training portal:</p>
     <div style="background-color: #f8fafc; border-left: 4px solid ${NAFDAC_GOLD}; padding: 16px; margin: 24px 0; border-radius: 0 4px 4px 0;">
       <h3 style="margin: 0; color: #0f172a; font-size: 18px;">${courseTitle}</h3>
     </div>
