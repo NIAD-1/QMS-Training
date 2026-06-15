@@ -47,16 +47,22 @@ export async function queueEmailNotification(
   metadata: Record<string, unknown> = {},
 ) {
   const now = new Date().toISOString()
+  
+  // Try sending the email immediately via Power Automate Webhook
+  const sent = await sendEmailViaWebhook(recipientEmail, subject, body)
+  
   const payload = {
     userId,
     recipientEmail,
     subject,
     body,
-    status: 'QUEUED',
+    status: sent ? 'SENT' : 'FAILED',
     metadata,
     createdAt: now,
     updatedAt: now,
+    processedAt: sent ? now : null
   }
 
+  // Save the result to Firestore for record-keeping
   await adminDb.collection('email_notifications').add(payload)
 }
