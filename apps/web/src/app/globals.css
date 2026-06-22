@@ -5316,32 +5316,10 @@ iframe {
   box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
   max-width: 900px;
   width: 100%;
-  opacity: 0;
-  transform: translateY(60px);
-  transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-              transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .section-scroll-container .section-page .section-inner {
   transition: none !important;
-}
-
-.section-page.visible .section-inner {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Stagger the body content slightly */
-.section-page .section-body {
-  opacity: 0;
-  transform: translateY(30px);
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.2s,
-              transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
-}
-
-.section-page.visible .section-body {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 /* Section badge (page number) */
