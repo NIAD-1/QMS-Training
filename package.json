@@ -1,0 +1,24 @@
+{
+  "name": "nafdac-qms-academy",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "npm@10.9.2",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "workspaces": [
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "npm --workspace apps/web run dev",
+    "dev:3001": "npm --workspace apps/web run dev:3001",
+    "build": "npm --workspace apps/web run build",
+    "start": "npm --workspace apps/web run start",
+    "lint": "npm --workspace apps/web run lint",
+    "typecheck": "npm --workspace apps/web run typecheck",
+    "db:generate": "npm --workspace apps/web run db:generate",
+    "db:migrate": "npm --workspace apps/web run db:migrate",
+    "db:studio": "npm --workspace apps/web run db:studio",
+    "db:seed": "npm --workspace apps/web run db:seed"
+  }
+}

@@ -1,0 +1,80 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useState } from 'react'
+import { updateUserRoleAction, deactivateUserAction, activateUserAction } from '@/modules/admin/actions'
+
+type Props = {
+  userId: string
+  status: string
+  currentRole: string
+}
+
+export function UserAdminActions({ userId, status, currentRole }: Props) {
+  const router = useRouter()
+  const [loading, setLoading] = useState('')
+  const [showRoleSelect, setShowRoleSelect] = useState(false)
+
+  async function handleRoleChange(newRole: string) {
+    setLoading('role')
+    try {
+      await updateUserRoleAction(userId, newRole)
+      setShowRoleSelect(false)
+      router.refresh()
+    } finally {
+      setLoading('')
+    }
+  }
+
+  async function handleToggleStatus() {
+    const action = status === 'ACTIVE' ? 'deactivate' : 'activate'
+    setLoading(action)
+    try {
+      if (action === 'deactivate') {
+        await deactivateUserAction(userId)
+      } else {
+        await activateUserAction(userId)
+      }
+      router.refresh()
+    } finally {
+      setLoading('')
+    }
+  }
+
+  return (
+    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+      {showRoleSelect ? (
+        <select
+          defaultValue={currentRole}
+          onChange={(e) => handleRoleChange(e.target.value)}
+          disabled={loading === 'role'}
+          style={{ minWidth: '9rem', padding: '0.4rem', borderRadius: '8px' }}
+        >
+          <option value="LEARNER">Staff</option>
+          <option value="SUPERVISOR">Training Officer</option>
+          <option value="ADMIN">Administrator</option>
+          <option value="AUDITOR">Auditor</option>
+        </select>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setShowRoleSelect(true)}
+          className="button-secondary"
+          style={{ minHeight: '2.4rem', padding: '0.4rem 0.9rem', fontSize: '0.85rem' }}
+        >
+          Change Role
+        </button>
+      )}
+
+      <button
+        type="button"
+        onClick={handleToggleStatus}
+        disabled={loading === 'deactivate' || loading === 'activate'}
+        className={status === 'ACTIVE' ? 'button-danger' : 'button-primary'}
+        style={{ minHeight: '2.4rem', padding: '0.4rem 0.9rem', fontSize: '0.85rem' }}
+      >
+        {loading ? 'Saving…' : status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+      </button>
+    </div>
+  )
+}

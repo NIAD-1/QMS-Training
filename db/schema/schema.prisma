@@ -1,0 +1,346 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  LEARNER
+  SUPERVISOR
+  ADMIN
+  AUDITOR
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum LessonType {
+  VIDEO
+  DOCUMENT
+}
+
+enum ResourceType {
+  LINK
+  DOCUMENT_REFERENCE
+}
+
+enum AssignmentStatus {
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  OVERDUE
+  EXPIRED
+}
+
+enum LessonProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum EmailNotificationStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+model User {
+  id                 String             @id @default(uuid()) @db.Uuid
+  employeeId         String?            @unique
+  name               String
+  email              String             @unique
+  role               UserRole
+  department         String?
+  managerId          String?            @db.Uuid
+  status             UserStatus         @default(ACTIVE)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  manager            User?              @relation("UserManager", fields: [managerId], references: [id])
+  reports            User[]             @relation("UserManager")
+  createdCourses     Course[]           @relation("CourseCreator")
+  assignedCourses    CourseAssignment[] @relation("AssignmentCreator")
+  courseAssignments  CourseAssignment[] @relation("AssignmentLearner")
+  lessonProgress     LessonProgress[]
+  assessmentAttempts AssessmentAttempt[]
+  certificates       Certificate[]      @relation("CertificateOwner")
+  revokedCertificates Certificate[]     @relation("CertificateRevoker")
+  learningStreak     LearningStreak?
+  emailNotifications EmailNotification[]
+  auditEvents        AuditLog[]         @relation("AuditActor")
+
+  @@index([managerId])
+  @@index([department])
+  @@map("users")
+}
+
+model Course {
+  id           String             @id @default(uuid()) @db.Uuid
+  code         String             @unique
+  title        String
+  description  String
+  category     String?
+  status       CourseStatus       @default(DRAFT)
+  createdById  String             @db.Uuid
+  publishedAt  DateTime?
+  archivedAt   DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  createdBy    User               @relation("CourseCreator", fields: [createdById], references: [id])
+  modules      CourseModule[]
+  resources    CourseResource[]
+  assignments  CourseAssignment[]
+  assessments  Assessment[]
+  attempts     AssessmentAttempt[]
+  certificates Certificate[]
+
+  @@map("courses")
+}
+
+model CourseModule {
+  id          String    @id @default(uuid()) @db.Uuid
+  courseId    String    @db.Uuid
+  title       String
+  description String?
+  sortOrder   Int
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  course      Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons     Lesson[]
+
+  @@index([courseId, sortOrder])
+  @@map("course_modules")
+}
+
+model Lesson {
+  id             String           @id @default(uuid()) @db.Uuid
+  moduleId       String           @db.Uuid
+  title          String
+  lessonType     LessonType
+  description    String?
+  summary        String?
+  thumbnailUrl   String?
+  transcript     String?
+  streamVideoUrl String?
+  streamEmbedUrl String?
+  streamVideoId  String?
+  durationMinutes Int?
+  sortOrder      Int
+  isRequired     Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  module         CourseModule     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  resources      CourseResource[]
+  progressRecords LessonProgress[]
+
+  @@index([moduleId, sortOrder])
+  @@map("lessons")
+}
+
+model CourseResource {
+  id           String       @id @default(uuid()) @db.Uuid
+  courseId     String?      @db.Uuid
+  lessonId     String?      @db.Uuid
+  title        String
+  resourceType ResourceType
+  url          String
+  createdAt    DateTime     @default(now())
+  course       Course?      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson       Lesson?      @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([courseId])
+  @@index([lessonId])
+  @@map("course_resources")
+}
+
+model CourseAssignment {
+  id           String           @id @default(uuid()) @db.Uuid
+  courseId     String           @db.Uuid
+  userId       String           @db.Uuid
+  assignedById String           @db.Uuid
+  mandatory    Boolean          @default(true)
+  dueAt        DateTime?
+  assignedAt   DateTime         @default(now())
+  completedAt  DateTime?
+  status       AssignmentStatus @default(ASSIGNED)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  course       Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user         User             @relation("AssignmentLearner", fields: [userId], references: [id], onDelete: Cascade)
+  assignedBy   User             @relation("AssignmentCreator", fields: [assignedById], references: [id])
+
+  @@unique([courseId, userId])
+  @@index([dueAt])
+  @@index([status])
+  @@index([userId, status])
+  @@map("course_assignments")
+}
+
+model LessonProgress {
+  id           String               @id @default(uuid()) @db.Uuid
+  userId       String               @db.Uuid
+  lessonId     String               @db.Uuid
+  status       LessonProgressStatus @default(NOT_STARTED)
+  watchSeconds Int?
+  lastViewedAt DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson       Lesson               @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([status])
+  @@map("lesson_progress")
+}
+
+model Assessment {
+  id           String               @id @default(uuid()) @db.Uuid
+  courseId     String               @db.Uuid
+  title        String
+  instructions String?
+  passScore    Int
+  maxAttempts  Int?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  course       Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  questions    AssessmentQuestion[]
+  attempts     AssessmentAttempt[]
+
+  @@index([courseId])
+  @@map("assessments")
+}
+
+model AssessmentQuestion {
+  id            String                    @id @default(uuid()) @db.Uuid
+  assessmentId  String                    @db.Uuid
+  questionText  String
+  questionType  String                    @default("multiple_choice")
+  answerOptions Json
+  correctAnswer String
+  explanation   String?
+  sortOrder     Int
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+  assessment    Assessment                @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  answers       AssessmentAttemptAnswer[]
+
+  @@index([assessmentId, sortOrder])
+  @@map("assessment_questions")
+}
+
+model AssessmentAttempt {
+  id            String                    @id @default(uuid()) @db.Uuid
+  assessmentId  String                    @db.Uuid
+  courseId      String                    @db.Uuid
+  userId        String                    @db.Uuid
+  attemptNumber Int
+  score         Int
+  passed        Boolean
+  submittedAt   DateTime
+  createdAt     DateTime                  @default(now())
+  assessment    Assessment                @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  course        Course                    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user          User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers       AssessmentAttemptAnswer[]
+
+  @@unique([assessmentId, userId, attemptNumber])
+  @@index([userId, submittedAt])
+  @@map("assessment_attempts")
+}
+
+model AssessmentAttemptAnswer {
+  id             String             @id @default(uuid()) @db.Uuid
+  attemptId      String             @db.Uuid
+  questionId     String             @db.Uuid
+  selectedAnswer String
+  isCorrect      Boolean
+  createdAt      DateTime           @default(now())
+  attempt        AssessmentAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question       AssessmentQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([attemptId])
+  @@index([questionId])
+  @@map("assessment_attempt_answers")
+}
+
+model Certificate {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @db.Uuid
+  courseId          String   @db.Uuid
+  certificateNumber String   @unique
+  verificationToken String   @unique
+  issuedAt          DateTime @default(now())
+  expiresAt         DateTime?
+  revokedAt         DateTime?
+  revokedById       String?  @db.Uuid
+  fileUrl           String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation("CertificateOwner", fields: [userId], references: [id], onDelete: Cascade)
+  course            Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  revokedBy         User?    @relation("CertificateRevoker", fields: [revokedById], references: [id])
+
+  @@index([userId, courseId])
+  @@map("certificates")
+}
+
+model LearningStreak {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @unique @db.Uuid
+  currentStreak   Int       @default(0)
+  longestStreak   Int       @default(0)
+  lastActivityDate DateTime?
+  lastEmailQueuedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([lastActivityDate])
+  @@map("learning_streaks")
+}
+
+model EmailNotification {
+  id             String                  @id @default(uuid()) @db.Uuid
+  userId         String                  @db.Uuid
+  recipientEmail String
+  subject        String
+  body           String
+  status         EmailNotificationStatus @default(QUEUED)
+  metadata       Json?
+  queuedAt       DateTime                @default(now())
+  sentAt         DateTime?
+  failedAt       DateTime?
+  failureReason  String?
+  user           User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, queuedAt])
+  @@index([userId, queuedAt])
+  @@map("email_notifications")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @db.Uuid
+  action      String
+  entityType  String
+  entityId    String
+  metadata    Json?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+  actor       User?    @relation("AuditActor", fields: [actorUserId], references: [id])
+
+  @@index([action])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

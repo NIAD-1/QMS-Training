@@ -1,0 +1,14 @@
+import type { ReactNode } from 'react'
+
+import { AppShell } from '@/components/app-shell'
+import { requireUser } from '@/modules/auth/authorization'
+
+export default async function PortalLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const user = await requireUser()
+
+  return (
+    <AppShell user={user}>
+      {children}
+    </AppShell>
+  )
+}
