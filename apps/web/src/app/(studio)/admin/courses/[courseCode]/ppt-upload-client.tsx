@@ -152,15 +152,23 @@ export function PPTUploadClient({ courseId, moduleId }: { courseId: string, modu
               <div key={i} style={{
                 padding: '0.5rem 0.75rem',
                 borderBottom: i < parsedSections.length - 1 ? '1px solid #e2e8f0' : 'none',
-                display: 'flex', alignItems: 'center', gap: '0.5rem'
               }}>
-                <span style={{
-                  fontSize: '0.7rem', fontWeight: 700, color: '#0d83c2',
-                  background: 'rgba(13,131,194,0.08)', padding: '0.15rem 0.4rem',
-                  borderRadius: '8px', minWidth: '24px', textAlign: 'center'
-                }}>{i + 1}</span>
-                <span style={{ fontSize: '0.85rem', color: '#334155', fontWeight: 500 }}>{s.title}</span>
-                <span style={{ fontSize: '0.7rem', color: '#94a3b8', marginLeft: 'auto' }}>{s.layout}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <span style={{
+                    fontSize: '0.7rem', fontWeight: 700, color: '#0d83c2',
+                    background: 'rgba(13,131,194,0.08)', padding: '0.15rem 0.4rem',
+                    borderRadius: '8px', minWidth: '24px', textAlign: 'center'
+                  }}>{i + 1}</span>
+                  <span style={{ fontSize: '0.85rem', color: '#334155', fontWeight: 500 }}>{s.title}</span>
+                  <span style={{ fontSize: '0.7rem', color: s.body ? '#059669' : '#ef4444', marginLeft: 'auto', fontWeight: 600 }}>
+                    {s.body ? '✓ has content' : '○ title only'}
+                  </span>
+                </div>
+                {s.body && (
+                  <p style={{ fontSize: '0.75rem', color: '#64748b', margin: '0.25rem 0 0 2rem', lineHeight: 1.4 }}>
+                    {s.body.replace(/<[^>]*>/g, ' ').substring(0, 120)}{s.body.length > 120 ? '…' : ''}
+                  </p>
+                )}
               </div>
             ))}
           </div>

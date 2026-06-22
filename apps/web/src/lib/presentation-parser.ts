@@ -39,6 +39,62 @@ function pickColor(index: number): string {
 }
 
 // ── PPTX Parser ──────────────────────────────────────────────
+
+/**
+ * Recursively collects all text content from a node by finding <a:t> elements.
+ */
+function collectAllText(node: Element): string[] {
+  const texts: string[] = []
+  const tNodes = node.getElementsByTagName('a:t')
+  
+  // Group by parent <a:p> paragraphs
+  const paragraphs = node.getElementsByTagName('a:p')
+  for (let p = 0; p < paragraphs.length; p++) {
+    const para = paragraphs[p]
+    let paraText = ''
+    const runs = para.getElementsByTagName('a:t')
+    for (let r = 0; r < runs.length; r++) {
+      // Only count direct descendant <a:t> nodes (not nested in sub-shapes)
+      // Check if this a:t's closest a:p ancestor is the current paragraph
+      let parentP = runs[r].parentElement
+      while (parentP && parentP.tagName !== 'a:p' && parentP.localName !== 'p') {
+        parentP = parentP.parentElement
+      }
+      if (parentP === para) {
+        paraText += runs[r].textContent || ''
+      }
+    }
+    if (paraText.trim()) {
+      texts.push(paraText.trim())
+    }
+  }
+
+  // Fallback: if no paragraphs found but there are raw a:t nodes
+  if (texts.length === 0 && tNodes.length > 0) {
+    let raw = ''
+    for (let t = 0; t < tNodes.length; t++) {
+      raw += tNodes[t].textContent || ''
+    }
+    if (raw.trim()) texts.push(raw.trim())
+  }
+
+  return texts
+}
+
+/**
+ * Find the placeholder type of a shape or its ancestors.
+ */
+function getPlaceholderInfo(shape: Element): { type: string; idx: number } {
+  const phNodes = shape.getElementsByTagName('p:ph')
+  if (phNodes.length > 0) {
+    return {
+      type: (phNodes[0].getAttribute('type') || '').toLowerCase(),
+      idx: parseInt(phNodes[0].getAttribute('idx') || '-1'),
+    }
+  }
+  return { type: '', idx: -1 }
+}
+
 async function parsePPTX(file: File): Promise<ContentSection[]> {
   const JSZip = (await import('jszip')).default
   const arrayBuffer = await file.arrayBuffer()
@@ -64,119 +120,73 @@ async function parsePPTX(file: File): Promise<ContentSection[]> {
     const parser = new DOMParser()
     const doc = parser.parseFromString(xmlText, 'application/xml')
 
-    // Extract all shape trees
-    const spTreeNodes = doc.getElementsByTagName('p:spTree')
-    if (spTreeNodes.length === 0) continue
-
-    const spTree = spTreeNodes[0]
-    const shapes = spTree.getElementsByTagName('p:sp')
-
-    // Classify each shape as title, subtitle, or body
+    // Classify text from ALL shape types anywhere in the slide
     const titleTexts: string[] = []
-    const subtitleTexts: string[] = []
     const bodyTexts: string[] = []
 
-    for (let s = 0; s < shapes.length; s++) {
-      const shape = shapes[s]
+    // Find all shapes (p:sp) anywhere in the document - covers group shapes too
+    const allShapes = doc.getElementsByTagName('p:sp')
+    
+    for (let s = 0; s < allShapes.length; s++) {
+      const shape = allShapes[s]
+      const ph = getPlaceholderInfo(shape)
+      const texts = collectAllText(shape)
 
-      // Detect placeholder type from <p:ph> element
-      const phNodes = shape.getElementsByTagName('p:ph')
-      let phType = ''
-      let phIdx = -1
-      if (phNodes.length > 0) {
-        phType = (phNodes[0].getAttribute('type') || '').toLowerCase()
-        phIdx = parseInt(phNodes[0].getAttribute('idx') || '-1')
-      }
+      if (texts.length === 0) continue
 
-      // Extract ALL text from this shape (handles <a:r>, <a:fld>, <a:br>, etc.)
-      const paragraphs = shape.getElementsByTagName('a:p')
-      const shapeLines: string[] = []
-
-      for (let p = 0; p < paragraphs.length; p++) {
-        const para = paragraphs[p]
-        let paraText = ''
-
-        // Walk all child nodes to capture <a:r> runs and <a:fld> fields
-        for (let c = 0; c < para.childNodes.length; c++) {
-          const child = para.childNodes[c]
-          if (child.nodeType !== 1) continue // Only element nodes
-          const el = child as Element
-          const tag = el.tagName || el.localName || ''
-
-          if (tag === 'a:r' || tag === 'a:fld') {
-            // Get text from <a:t> inside the run/field
-            const tNodes = el.getElementsByTagName('a:t')
-            for (let t = 0; t < tNodes.length; t++) {
-              paraText += tNodes[t].textContent || ''
-            }
-          } else if (tag === 'a:br') {
-            // Line break inside paragraph
-            if (paraText.trim()) {
-              shapeLines.push(paraText.trim())
-              paraText = ''
-            }
-          }
-        }
-
-        if (paraText.trim()) {
-          shapeLines.push(paraText.trim())
-        }
-      }
-
-      if (shapeLines.length === 0) continue
-
-      // Route text to the right bucket based on placeholder type
-      const isTitle = phType === 'title' || phType === 'ctrtitle'
-      const isSubtitle = phType === 'subtitle' || phType === 'subtl'
-      // Body placeholders: type="body", or idx=1 with no type, or idx >= 1 with type "body"
-      const isBody = phType === 'body' || phType === 'obj' || phType === 'txbody'
-        || (phType === '' && phIdx >= 1)
+      const isTitle = ph.type === 'title' || ph.type === 'ctrtitle'
+      const isSubtitle = ph.type === 'subtitle' || ph.type === 'subtl'
 
       if (isTitle) {
-        titleTexts.push(...shapeLines)
+        titleTexts.push(...texts)
       } else if (isSubtitle) {
-        subtitleTexts.push(...shapeLines)
-      } else if (isBody || phIdx >= 1) {
-        bodyTexts.push(...shapeLines)
-      } else if (phType === '' && phIdx === -1) {
-        // Free-form text box (no placeholder at all) — treat as body
-        bodyTexts.push(...shapeLines)
+        bodyTexts.push(...texts)
       } else {
-        // Any other placeholder type — treat as body
-        bodyTexts.push(...shapeLines)
+        // Everything else is body content
+        bodyTexts.push(...texts)
+      }
+    }
+
+    // Also extract text from tables inside graphicFrame elements
+    const graphicFrames = doc.getElementsByTagName('p:graphicFrame')
+    for (let g = 0; g < graphicFrames.length; g++) {
+      const texts = collectAllText(graphicFrames[g])
+      if (texts.length > 0) {
+        bodyTexts.push(...texts)
       }
     }
 
     // If no explicit title was found, promote the first body line
     let titleText = titleTexts.join(' ').trim()
-    const allBodyParagraphs = [...subtitleTexts, ...bodyTexts]
-
-    if (!titleText && allBodyParagraphs.length > 0) {
-      titleText = allBodyParagraphs.shift()!
+    if (!titleText && bodyTexts.length > 0) {
+      titleText = bodyTexts.shift()!
     }
 
     // Build HTML body
     let bodyHtml = ''
-    if (allBodyParagraphs.length > 0) {
-      const hasBullets = allBodyParagraphs.some(p => /^\d+[\.)\]]\s|^[-•·▪▸►]\s/.test(p))
-      if (hasBullets || allBodyParagraphs.length > 2) {
-        bodyHtml = '<ul>' + allBodyParagraphs.map(p => {
+    if (bodyTexts.length > 0) {
+      const hasBullets = bodyTexts.some(p => /^\d+[\.)\]]\s|^[-•·▪▸►]\s/.test(p))
+      if (hasBullets || bodyTexts.length > 2) {
+        bodyHtml = '<ul>' + bodyTexts.map(p => {
           const cleaned = p.replace(/^\d+[\.)\]]\s*|^[-•·▪▸►]\s*/, '')
           return `<li>${cleaned}</li>`
         }).join('') + '</ul>'
       } else {
-        bodyHtml = allBodyParagraphs.map(p => `<p>${p}</p>`).join('')
+        bodyHtml = bodyTexts.map(p => `<p>${p}</p>`).join('')
       }
     }
 
     const isOnlyTitle = !bodyHtml.trim()
+
+    // Debug logging (visible in browser console during upload)
+    console.log(`[PPTX Parser] Slide ${i+1}: title="${titleText}", bodyLines=${bodyTexts.length}, bodyPreview="${bodyTexts.slice(0,2).join(' | ')}"`)
 
     sections.push({
       order: i,
       title: titleText || `Slide ${i + 1}`,
       body: bodyHtml,
       bgColor: pickColor(i),
-      layout: isOnlyTitle ? 'title-only' : allBodyParagraphs.length <= 2 ? 'centered' : 'default',
+      layout: isOnlyTitle ? 'title-only' : bodyTexts.length <= 2 ? 'centered' : 'default',
       animation: pickAnimation(i),
     })
   }
