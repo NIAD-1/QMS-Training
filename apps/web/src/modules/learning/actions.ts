@@ -214,6 +214,7 @@ async function checkAndUpdateCourseCompletion(userId: string, courseId: string) 
 
   const allLessonsCompleted = totalRequired === 0 || completedRequired >= totalRequired
   const allAssessmentsCompleted = moduleQuizzesPassed && postTestPassed
+  const courseIsComplete = allLessonsCompleted && allAssessmentsCompleted && (totalRequired > 0 || hasPostTest)
 
   // Update assignment status
   const assignmentSnapshot = await adminDb
@@ -227,7 +228,7 @@ async function checkAndUpdateCourseCompletion(userId: string, courseId: string) 
     const assignmentDoc = assignmentSnapshot.docs[0]
     const now = new Date().toISOString()
 
-    if (allLessonsCompleted && allAssessmentsCompleted && (totalRequired > 0 || hasPostTest)) {
+    if (courseIsComplete) {
       const currentStatus = assignmentDoc.data().status
       if (currentStatus !== 'COMPLETED') {
         await assignmentDoc.ref.update({
@@ -242,9 +243,6 @@ async function checkAndUpdateCourseCompletion(userId: string, courseId: string) 
           entityId: courseId,
           actorUserId: userId
         })
-
-        // Auto-issue certificate
-        await autoIssueCertificate(userId, courseId)
       }
     } else if (completedRequired > 0) {
       const currentStatus = assignmentDoc.data().status
@@ -255,6 +253,12 @@ async function checkAndUpdateCourseCompletion(userId: string, courseId: string) 
         })
       }
     }
+  }
+
+  // Always attempt certificate issuance when course is complete
+  // (autoIssueCertificate checks for duplicates internally)
+  if (courseIsComplete) {
+    await autoIssueCertificate(userId, courseId)
   }
 }
 

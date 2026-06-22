@@ -71,67 +71,101 @@ async function parsePPTX(file: File): Promise<ContentSection[]> {
     const spTree = spTreeNodes[0]
     const shapes = spTree.getElementsByTagName('p:sp')
 
-    let titleText = ''
-    const bodyParagraphs: string[] = []
+    // Classify each shape as title, subtitle, or body
+    const titleTexts: string[] = []
+    const subtitleTexts: string[] = []
+    const bodyTexts: string[] = []
 
     for (let s = 0; s < shapes.length; s++) {
       const shape = shapes[s]
 
-      // Detect placeholder type
+      // Detect placeholder type from <p:ph> element
       const phNodes = shape.getElementsByTagName('p:ph')
       let phType = ''
+      let phIdx = -1
       if (phNodes.length > 0) {
-        phType = phNodes[0].getAttribute('type') || ''
+        phType = (phNodes[0].getAttribute('type') || '').toLowerCase()
+        phIdx = parseInt(phNodes[0].getAttribute('idx') || '-1')
       }
 
-      // Extract text from this shape
+      // Extract ALL text from this shape (handles <a:r>, <a:fld>, <a:br>, etc.)
       const paragraphs = shape.getElementsByTagName('a:p')
-      const shapeText: string[] = []
+      const shapeLines: string[] = []
 
       for (let p = 0; p < paragraphs.length; p++) {
-        const runs = paragraphs[p].getElementsByTagName('a:t')
+        const para = paragraphs[p]
         let paraText = ''
-        for (let r = 0; r < runs.length; r++) {
-          paraText += runs[r].textContent || ''
+
+        // Walk all child nodes to capture <a:r> runs and <a:fld> fields
+        for (let c = 0; c < para.childNodes.length; c++) {
+          const child = para.childNodes[c]
+          if (child.nodeType !== 1) continue // Only element nodes
+          const el = child as Element
+          const tag = el.tagName || el.localName || ''
+
+          if (tag === 'a:r' || tag === 'a:fld') {
+            // Get text from <a:t> inside the run/field
+            const tNodes = el.getElementsByTagName('a:t')
+            for (let t = 0; t < tNodes.length; t++) {
+              paraText += tNodes[t].textContent || ''
+            }
+          } else if (tag === 'a:br') {
+            // Line break inside paragraph
+            if (paraText.trim()) {
+              shapeLines.push(paraText.trim())
+              paraText = ''
+            }
+          }
         }
+
         if (paraText.trim()) {
-          shapeText.push(paraText.trim())
+          shapeLines.push(paraText.trim())
         }
       }
 
-      if (shapeText.length === 0) continue
+      if (shapeLines.length === 0) continue
 
-      // Title placeholders
-      if (phType === 'title' || phType === 'ctrTitle') {
-        titleText = shapeText.join(' ')
-      } else if (phType === 'subTitle') {
-        // Subtitle goes into body
-        bodyParagraphs.push(...shapeText)
+      // Route text to the right bucket based on placeholder type
+      const isTitle = phType === 'title' || phType === 'ctrtitle'
+      const isSubtitle = phType === 'subtitle' || phType === 'subtl'
+      // Body placeholders: type="body", or idx=1 with no type, or idx >= 1 with type "body"
+      const isBody = phType === 'body' || phType === 'obj' || phType === 'txbody'
+        || (phType === '' && phIdx >= 1)
+
+      if (isTitle) {
+        titleTexts.push(...shapeLines)
+      } else if (isSubtitle) {
+        subtitleTexts.push(...shapeLines)
+      } else if (isBody || phIdx >= 1) {
+        bodyTexts.push(...shapeLines)
+      } else if (phType === '' && phIdx === -1) {
+        // Free-form text box (no placeholder at all) — treat as body
+        bodyTexts.push(...shapeLines)
       } else {
-        // Body/content placeholder or any other text
-        if (!titleText && shapeText.length > 0) {
-          // If no title found yet, treat the first text as title
-          titleText = shapeText[0]
-          bodyParagraphs.push(...shapeText.slice(1))
-        } else {
-          bodyParagraphs.push(...shapeText)
-        }
+        // Any other placeholder type — treat as body
+        bodyTexts.push(...shapeLines)
       }
+    }
+
+    // If no explicit title was found, promote the first body line
+    let titleText = titleTexts.join(' ').trim()
+    const allBodyParagraphs = [...subtitleTexts, ...bodyTexts]
+
+    if (!titleText && allBodyParagraphs.length > 0) {
+      titleText = allBodyParagraphs.shift()!
     }
 
     // Build HTML body
     let bodyHtml = ''
-    if (bodyParagraphs.length > 0) {
-      // Check if content looks like bullet points
-      const hasBullets = bodyParagraphs.some(p => /^\d+[\.\)]\s|^[-•·]\s/.test(p))
-      if (hasBullets || bodyParagraphs.length > 2) {
-        bodyHtml = '<ul>' + bodyParagraphs.map(p => {
-          // Clean leading bullet characters
-          const cleaned = p.replace(/^\d+[\.\)]\s*|^[-•·]\s*/, '')
+    if (allBodyParagraphs.length > 0) {
+      const hasBullets = allBodyParagraphs.some(p => /^\d+[\.)\]]\s|^[-•·▪▸►]\s/.test(p))
+      if (hasBullets || allBodyParagraphs.length > 2) {
+        bodyHtml = '<ul>' + allBodyParagraphs.map(p => {
+          const cleaned = p.replace(/^\d+[\.)\]]\s*|^[-•·▪▸►]\s*/, '')
           return `<li>${cleaned}</li>`
         }).join('') + '</ul>'
       } else {
-        bodyHtml = bodyParagraphs.map(p => `<p>${p}</p>`).join('')
+        bodyHtml = allBodyParagraphs.map(p => `<p>${p}</p>`).join('')
       }
     }
 
@@ -142,7 +176,7 @@ async function parsePPTX(file: File): Promise<ContentSection[]> {
       title: titleText || `Slide ${i + 1}`,
       body: bodyHtml,
       bgColor: pickColor(i),
-      layout: isOnlyTitle ? 'title-only' : bodyParagraphs.length <= 2 ? 'centered' : 'default',
+      layout: isOnlyTitle ? 'title-only' : allBodyParagraphs.length <= 2 ? 'centered' : 'default',
       animation: pickAnimation(i),
     })
   }
