@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import crypto from 'crypto'
 
 import { adminDb } from '@/lib/firebase-admin'
 import { queueEmailNotification } from '@/lib/email-sender'
@@ -10,95 +11,104 @@ import { requireRole } from '@/modules/auth/authorization'
 import { getCourseById } from '@/modules/courses/repository'
 import type { AssessmentStage, CourseStatus, CourseVisibility, LessonType } from '@/modules/courses/types'
 import { createNotification } from '@/modules/notifications/repository'
+import { validateInput, CreateCourseSchema, UpdateCourseSchema, CreateModuleSchema, CreateLessonSchema, CreateAssessmentSchema, AssignCourseToUserSchema, BulkAssignCoursesSchema } from '@/lib/validators'
 
 // ── Course Actions ───────────────────────────────────────────
 
 export async function createCourseAction(formData: FormData) {
   const user = await requireRole(['ADMIN', 'SUPERVISOR'])
 
-  const code = (formData.get('code') as string)?.trim().toUpperCase()
-  const title = (formData.get('title') as string)?.trim()
-  const description = (formData.get('description') as string)?.trim()
-  const category = (formData.get('category') as string)?.trim() || null
-  const initialModuleTitle = (formData.get('initialModuleTitle') as string)?.trim()
-  const initialLessonTitle = (formData.get('initialLessonTitle') as string)?.trim()
-  const initialLessonDescription = (formData.get('initialLessonDescription') as string)?.trim() || null
-  const initialLessonType = normalizeLessonType(formData.get('initialLessonType') as string)
-  const initialLessonBody = (formData.get('initialLessonBody') as string)?.trim() || null
-  const initialSlideDeckUrl = (formData.get('initialSlideDeckUrl') as string)?.trim() || null
-  const initialResourceUrl = (formData.get('initialResourceUrl') as string)?.trim() || null
-  const initialStreamEmbedUrl = (formData.get('initialStreamEmbedUrl') as string)?.trim() || null
-  const initialStreamVideoUrl = (formData.get('initialStreamVideoUrl') as string)?.trim() || null
-  const initialDurationMinutes = parseInt(formData.get('initialDurationMinutes') as string) || null
+  try {
+    const input = validateInput(CreateCourseSchema, {
+      code: (formData.get('code') as string)?.trim().toUpperCase(),
+      title: (formData.get('title') as string)?.trim(),
+      description: (formData.get('description') as string)?.trim(),
+      category: (formData.get('category') as string)?.trim() || undefined,
+      isMandatory: false,
+      visibility: 'PRIVATE',
+      defaultDeadlineDays: undefined,
+      certificateExpiryDays: undefined,
+    })
 
-  if (!code || !title || !description) {
-    return
-  }
+    // Check for duplicate code
+    const existing = await adminDb.collection('courses').where('code', '==', input.code).get()
+    if (!existing.empty) {
+      throw new Error('A course with this code already exists')
+    }
 
-  // Check for duplicate code
-  const existing = await adminDb.collection('courses').where('code', '==', code).get()
-  if (!existing.empty) {
-    return
-  }
-
-  const now = new Date().toISOString()
-  const ref = await adminDb.collection('courses').add({
-    code,
-    title,
-    description,
-    category,
-    status: 'DRAFT' as CourseStatus,
-    isMandatory: false,
-    visibility: 'PRIVATE' as CourseVisibility,
-    defaultDeadlineDays: null,
-    certificateExpiryDays: null,
-    createdById: user.id,
-    publishedAt: null,
-    archivedAt: null,
-    createdAt: now,
-    updatedAt: now,
-  })
-
-  if (initialLessonTitle || initialLessonBody || initialSlideDeckUrl || initialResourceUrl || initialStreamEmbedUrl || initialStreamVideoUrl) {
-    const moduleRef = await adminDb
-      .collection('courses')
-      .doc(ref.id)
-      .collection('modules')
-      .add({
-        courseId: ref.id,
-        title: initialModuleTitle || 'Course introduction',
-        description: null,
-        sortOrder: 0,
-        createdAt: now,
-        updatedAt: now,
-      })
-
-    await moduleRef.collection('lessons').add({
-      moduleId: moduleRef.id,
-      title: initialLessonTitle || `${title} overview`,
-      lessonType: initialLessonType,
-      description: initialLessonDescription,
-      summary: null,
-      thumbnailUrl: null,
-      contentBody: initialLessonBody,
-      slideDeckUrl: initialSlideDeckUrl,
-      resourceUrl: initialResourceUrl,
-      streamEmbedUrl: initialStreamEmbedUrl,
-      streamVideoUrl: initialStreamVideoUrl,
-      streamVideoId: null,
-      durationMinutes: initialDurationMinutes,
-      sortOrder: 0,
-      isRequired: true,
+    const now = new Date().toISOString()
+    const ref = await adminDb.collection('courses').add({
+      code: input.code,
+      title: input.title,
+      description: input.description,
+      category: input.category ?? null,
+      status: 'DRAFT' as CourseStatus,
+      isMandatory: input.isMandatory,
+      visibility: input.visibility as CourseVisibility,
+      defaultDeadlineDays: input.defaultDeadlineDays ?? null,
+      certificateExpiryDays: input.certificateExpiryDays ?? null,
+      createdById: user.id,
+      publishedAt: null,
+      archivedAt: null,
       createdAt: now,
       updatedAt: now,
     })
+
+    const initialModuleTitle = (formData.get('initialModuleTitle') as string)?.trim()
+    const initialLessonTitle = (formData.get('initialLessonTitle') as string)?.trim()
+    const initialLessonDescription = (formData.get('initialLessonDescription') as string)?.trim() || null
+    const initialLessonType = normalizeLessonType(formData.get('initialLessonType') as string)
+    const initialLessonBody = (formData.get('initialLessonBody') as string)?.trim() || null
+    const initialSlideDeckUrl = (formData.get('initialSlideDeckUrl') as string)?.trim() || null
+    const initialResourceUrl = (formData.get('initialResourceUrl') as string)?.trim() || null
+    const initialStreamEmbedUrl = (formData.get('initialStreamEmbedUrl') as string)?.trim() || null
+    const initialStreamVideoUrl = (formData.get('initialStreamVideoUrl') as string)?.trim() || null
+    const initialDurationMinutes = parseInt(formData.get('initialDurationMinutes') as string) || null
+
+    if (initialLessonTitle || initialLessonBody || initialSlideDeckUrl || initialResourceUrl || initialStreamEmbedUrl || initialStreamVideoUrl) {
+      const moduleRef = await adminDb
+        .collection('courses')
+        .doc(ref.id)
+        .collection('modules')
+        .add({
+          courseId: ref.id,
+          title: initialModuleTitle || 'Course introduction',
+          description: null,
+          sortOrder: 0,
+          createdAt: now,
+          updatedAt: now,
+        })
+
+      await moduleRef.collection('lessons').add({
+        moduleId: moduleRef.id,
+        title: initialLessonTitle || `${input.title} overview`,
+        lessonType: initialLessonType,
+        description: initialLessonDescription,
+        summary: null,
+        thumbnailUrl: null,
+        contentBody: initialLessonBody,
+        slideDeckUrl: initialSlideDeckUrl,
+        resourceUrl: initialResourceUrl,
+        streamEmbedUrl: initialStreamEmbedUrl,
+        streamVideoUrl: initialStreamVideoUrl,
+        streamVideoId: null,
+        durationMinutes: initialDurationMinutes,
+        sortOrder: 0,
+        isRequired: true,
+        createdAt: now,
+        updatedAt: now,
+      })
+    }
+
+    await logAuditEvent(user.id, 'course.created', 'course', ref.id, { code: input.code, title: input.title })
+
+    revalidatePath('/admin/courses')
+    revalidatePath('/courses')
+    redirect(`/admin/courses/${encodeURIComponent(input.code)}`)
+  } catch (error) {
+    console.error('[createCourseAction] Error:', error)
+    throw error
   }
-
-  await logAuditEvent(user.id, 'course.created', 'course', ref.id, { code, title })
-
-  revalidatePath('/admin/courses')
-  revalidatePath('/courses')
-  redirect(`/admin/courses/${encodeURIComponent(code)}`)
 }
 
 export async function updateCourseAction(courseId: string, formData: FormData) {

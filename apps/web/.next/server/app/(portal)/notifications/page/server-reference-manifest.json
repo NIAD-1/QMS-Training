@@ -1,0 +1,65 @@
+{
+  "node": {
+    "0014e48332d02c2d06f0dcc5a3deeb3fac44ee13fe": {
+      "workers": {
+        "app/(portal)/notifications/page": {
+          "moduleId": 80315,
+          "async": true,
+          "exportedName": "logoutAction",
+          "filename": "apps/web/src/modules/auth/actions.ts"
+        }
+      },
+      "exportedName": "logoutAction",
+      "filename": "apps/web/src/modules/auth/actions.ts"
+    },
+    "0051f3e2b3bfc5d6a4a8639b1031ea5fc7d84ead31": {
+      "workers": {
+        "app/(portal)/notifications/page": {
+          "moduleId": 80315,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        }
+      },
+      "exportedName": "$$RSC_SERVER_ACTION_1",
+      "filename": "apps/web/src/modules/auth/session.ts"
+    },
+    "4014bae2ff9759aa2e4401db61cf8ea04911c94f6d": {
+      "workers": {
+        "app/(portal)/notifications/page": {
+          "moduleId": 80315,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        }
+      },
+      "exportedName": "$$RSC_SERVER_ACTION_0",
+      "filename": "apps/web/src/modules/auth/session.ts"
+    },
+    "00e6eba37256ad81c543376c38b70bf2ad5113a96a": {
+      "workers": {
+        "app/(portal)/notifications/page": {
+          "moduleId": 80315,
+          "async": true,
+          "exportedName": "markAllNotificationsReadAction",
+          "filename": "apps/web/src/modules/notifications/actions.ts"
+        }
+      },
+      "exportedName": "markAllNotificationsReadAction",
+      "filename": "apps/web/src/modules/notifications/actions.ts"
+    },
+    "403c5ebc617f961c0dcdb0333f7dec0ea8eea16834": {
+      "workers": {
+        "app/(portal)/notifications/page": {
+          "moduleId": 80315,
+          "async": true,
+          "exportedName": "markNotificationReadAction",
+          "filename": "apps/web/src/modules/notifications/actions.ts"
+        }
+      },
+      "exportedName": "markNotificationReadAction",
+      "filename": "apps/web/src/modules/notifications/actions.ts"
+    }
+  },
+  "edge": {}
+}

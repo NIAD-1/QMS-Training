@@ -32,6 +32,7 @@ export function QuizBuilderClient({ courseId, stage, existingTitle, existingQues
   const [isOpen, setIsOpen] = useState(false)
   const [questions, setQuestions] = useState<QuestionDraft[]>([{ ...emptyQuestion }])
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({})
 
   const label = stage === 'PRE_TEST' ? 'Pre-Test' : 'Post-Test'
   const hasExisting = !!existingTitle
@@ -47,15 +48,53 @@ export function QuizBuilderClient({ courseId, stage, existingTitle, existingQues
 
   function updateQuestion(index: number, field: keyof QuestionDraft, value: string) {
     setQuestions(prev => prev.map((q, i) => i === index ? { ...q, [field]: value } : q))
+    // Clear error when user starts editing
+    if (field === 'questionText') {
+      setFormErrors(prev => ({ ...prev, [`question_${index}`]: '' }))
+    }
+  }
+
+  function validateForm(): boolean {
+    const errors: Record<string, string> = {}
+    questions.forEach((q, i) => {
+      if (!q.questionText.trim()) {
+        errors[`question_${i}`] = 'Question text is required'
+      }
+      if (!q.correctAnswer) {
+        errors[`answer_${i}`] = 'Please select a correct answer'
+      }
+      if (!q.optionA.trim() || !q.optionB.trim()) {
+        errors[`options_${i}`] = 'At least two options are required'
+      }
+    })
+    setFormErrors(errors)
+    return Object.keys(errors).length === 0
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    
+    if (!validateForm()) {
+      const firstError = Object.values(formErrors)[0]
+      if (firstError) {
+        alert(firstError)
+      }
+      return
+    }
+
     setIsSubmitting(true)
-    const formData = new FormData(e.currentTarget)
-    await createAction(courseId, stage, formData)
-    setIsSubmitting(false)
-    setIsOpen(false)
+    try {
+      const formData = new FormData(e.currentTarget)
+      await createAction(courseId, stage, formData)
+      setIsOpen(false)
+      setQuestions([{ ...emptyQuestion }])
+      setFormErrors({})
+    } catch (err) {
+      console.error('Failed to save quiz:', err)
+      alert('Failed to save quiz. Please try again.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -88,52 +127,132 @@ export function QuizBuilderClient({ courseId, stage, existingTitle, existingQues
       </div>
 
       {isOpen && (
-        <form onSubmit={handleSubmit} className="quiz-builder-form">
+        <form onSubmit={handleSubmit} className="quiz-builder-form" noValidate>
           <div className="form-grid-2">
             <div className="premium-input-wrap">
-              <label>{label} Title</label>
-              <input name="title" required defaultValue={existingTitle || `${label} Assessment`} placeholder={`${label} Assessment`} />
+              <label htmlFor={`quiz-title-${stage}`}>{label} Title *</label>
+              <input 
+                id={`quiz-title-${stage}`}
+                name="title" 
+                required 
+                aria-required="true"
+                defaultValue={existingTitle || `${label} Assessment`} 
+                placeholder={`${label} Assessment`} 
+              />
             </div>
             <div className="premium-input-wrap">
-              <label>Pass Score (%)</label>
-              <input name="passScore" type="number" min="0" max="100" defaultValue={stage === 'POST_TEST' ? 70 : 0} />
-              {stage === 'PRE_TEST' && <small style={{ color: '#64748b', marginTop: '0.25rem', display: 'block' }}>Pre-test only requires completion, not passing</small>}
+              <label htmlFor={`quiz-pass-${stage}`}>Pass Score (%)</label>
+              <input 
+                id={`quiz-pass-${stage}`}
+                name="passScore" 
+                type="number" 
+                min="0" 
+                max="100" 
+                defaultValue={stage === 'POST_TEST' ? 70 : 0} 
+                aria-describedby="pass-score-help"
+              />
+              <p id="pass-score-help" style={{ color: '#64748b', marginTop: '0.25rem', fontSize: '0.75rem' }}>
+                {stage === 'PRE_TEST' ? 'Pre-test only requires completion, not passing' : 'Learners must achieve this score to pass'}
+              </p>
             </div>
           </div>
 
           <div className="form-grid-2" style={{ marginTop: '1rem' }}>
             <div className="premium-input-wrap">
-              <label>Max Attempts</label>
-              <input name="maxAttempts" type="number" min="1" placeholder="Unlimited" />
+              <label htmlFor={`quiz-attempts-${stage}`}>Max Attempts</label>
+              <input 
+                id={`quiz-attempts-${stage}`}
+                name="maxAttempts" 
+                type="number" 
+                min="1" 
+                placeholder="Unlimited" 
+                aria-describedby="attempts-help"
+              />
+              <p id="attempts-help" style={{ color: '#64748b', marginTop: '0.25rem', fontSize: '0.75rem' }}>Leave empty for unlimited attempts</p>
             </div>
             <div className="premium-input-wrap">
-              <label>Instructions (optional)</label>
-              <input name="instructions" placeholder="Read each question carefully..." />
+              <label htmlFor={`quiz-instructions-${stage}`}>Instructions (optional)</label>
+              <input 
+                id={`quiz-instructions-${stage}`}
+                name="instructions" 
+                placeholder="Read each question carefully..." 
+              />
             </div>
           </div>
 
           <div className="quiz-questions-list">
-            <h4>Questions</h4>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <h4 style={{ margin: 0 }}>Questions <span style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 400 }}>({questions.length})</span></h4>
+              <button 
+                type="button" 
+                onClick={addQuestion}
+                className="premium-btn-secondary"
+                style={{ fontSize: '0.8rem', padding: '0.4rem 0.8rem' }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ marginRight: '0.3rem' }}>
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Add Question
+              </button>
+            </div>
             {questions.map((q, i) => (
-              <div key={i} className="quiz-question-card">
+              <div key={i} className="quiz-question-card" style={{ 
+                borderColor: formErrors[`question_${i}`] || formErrors[`answer_${i}`] || formErrors[`options_${i}`] ? '#ef4444' : undefined,
+                backgroundColor: formErrors[`question_${i}`] || formErrors[`answer_${i}`] || formErrors[`options_${i}`] ? '#fef2f2' : undefined
+              }}>
                 <div className="quiz-question-header">
-                  <span className="question-number">Q{i + 1}</span>
+                  <span className="question-number">
+                    <span style={{ fontSize: '0.7rem', color: '#64748b', marginRight: '0.25rem' }}>QUESTION</span>
+                    {i + 1}
+                  </span>
                   {questions.length > 1 && (
-                    <button type="button" className="quiz-remove-btn" onClick={() => removeQuestion(i)}>
+                    <button 
+                      type="button" 
+                      className="quiz-remove-btn" 
+                      onClick={() => removeQuestion(i)}
+                      aria-label={`Remove question ${i + 1}`}
+                      title="Remove question"
+                    >
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                     </button>
                   )}
                 </div>
 
+                {formErrors[`question_${i}`] && (
+                  <div role="alert" style={{ 
+                    fontSize: '0.75rem', 
+                    color: '#ef4444', 
+                    marginBottom: '0.5rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.25rem'
+                  }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="12" y1="8" x2="12" y2="12"></line>
+                      <polyline points="12 16 12.01 16"></polyline>
+                    </svg>
+                    {formErrors[`question_${i}`]}
+                  </div>
+                )}
+
                 <div className="premium-input-wrap">
-                  <label>Question</label>
+                  <label htmlFor={`question-${i}`}>Question Text *</label>
                   <textarea
+                    id={`question-${i}`}
                     name={`questionText_${i}`}
                     required
+                    aria-required="true"
+                    aria-invalid={!!formErrors[`question_${i}`]}
                     rows={2}
                     value={q.questionText}
                     onChange={e => updateQuestion(i, 'questionText', e.target.value)}
-                    placeholder="What is the primary purpose of...?"
+                    placeholder="What is the primary purpose of quality management in regulatory affairs?"
+                    style={{
+                      borderColor: formErrors[`question_${i}`] ? '#ef4444' : undefined,
+                      backgroundColor: formErrors[`question_${i}`] ? '#fef2f2' : undefined
+                    }}
                   />
                 </div>
 

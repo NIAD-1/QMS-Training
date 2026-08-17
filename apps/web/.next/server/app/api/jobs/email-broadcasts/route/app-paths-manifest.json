@@ -1,0 +1,3 @@
+{
+  "/api/jobs/email-broadcasts/route": "app/api/jobs/email-broadcasts/route.js"
+}

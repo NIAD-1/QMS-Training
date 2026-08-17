@@ -1,0 +1,756 @@
+{
+  "node": {
+    "0014e48332d02c2d06f0dcc5a3deeb3fac44ee13fe": {
+      "workers": {
+        "app/(home)/dashboard/catalogue/page": {
+          "moduleId": 68809,
+          "async": true,
+          "exportedName": "logoutAction",
+          "filename": "apps/web/src/modules/auth/actions.ts"
+        },
+        "app/(home)/dashboard/mandatory/page": {
+          "moduleId": 30836,
+          "async": true,
+          "exportedName": "logoutAction",
+          "filename": "apps/web/src/modules/auth/actions.ts"
+        },
+        "app/(home)/dashboard/page": {
+          "moduleId": 7289,
+          "async": true,
+          "exportedName": "logoutAction",
+          "filename": "apps/web/src/modules/auth/actions.ts"
+        },
+        "app/(home)/dashboard/progress/page": {
+          "moduleId": 26147,
+          "async": true,
+          "exportedName": "logoutAction",
+          "filename": "apps/web/src/modules/auth/actions.ts"
+        },
+        "app/(portal)/admin/page": {
+          "moduleId": 32334,
+          "async": true,
+          "exportedName": "logoutAction",
+          "filename": "apps/web/src/modules/auth/actions.ts"
+        },
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "logoutAction",
+          "filename": "apps/web/src/modules/auth/actions.ts"
+        },
+        "app/(portal)/audit/assessments/page": {
+          "moduleId": 47828,
+          "async": true,
+          "exportedName": "logoutAction",
+          "filename": "apps/web/src/modules/auth/actions.ts"
+        },
+        "app/(portal)/audit/page": {
+          "moduleId": 31966,
+          "async": true,
+          "exportedName": "logoutAction",
+          "filename": "apps/web/src/modules/auth/actions.ts"
+        },
+        "app/(portal)/certificates/page": {
+          "moduleId": 27635,
+          "async": true,
+          "exportedName": "logoutAction",
+          "filename": "apps/web/src/modules/auth/actions.ts"
+        },
+        "app/(portal)/courses/page": {
+          "moduleId": 86141,
+          "async": true,
+          "exportedName": "logoutAction",
+          "filename": "apps/web/src/modules/auth/actions.ts"
+        },
+        "app/(portal)/notifications/page": {
+          "moduleId": 80315,
+          "async": true,
+          "exportedName": "logoutAction",
+          "filename": "apps/web/src/modules/auth/actions.ts"
+        },
+        "app/(portal)/reporting/page": {
+          "moduleId": 58110,
+          "async": true,
+          "exportedName": "logoutAction",
+          "filename": "apps/web/src/modules/auth/actions.ts"
+        },
+        "app/(portal)/team/page": {
+          "moduleId": 40624,
+          "async": true,
+          "exportedName": "logoutAction",
+          "filename": "apps/web/src/modules/auth/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/auth/actions.ts",
+      "exportedName": "logoutAction"
+    },
+    "0051f3e2b3bfc5d6a4a8639b1031ea5fc7d84ead31": {
+      "workers": {
+        "app/(home)/dashboard/catalogue/page": {
+          "moduleId": 68809,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(home)/dashboard/mandatory/page": {
+          "moduleId": 30836,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(home)/dashboard/page": {
+          "moduleId": 7289,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(home)/dashboard/progress/page": {
+          "moduleId": 26147,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(player)/courses/[courseCode]/page": {
+          "moduleId": 51428,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/admin/page": {
+          "moduleId": 32334,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/audit/assessments/page": {
+          "moduleId": 47828,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/audit/page": {
+          "moduleId": 31966,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/certificates/page": {
+          "moduleId": 27635,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/courses/page": {
+          "moduleId": 86141,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/notifications/page": {
+          "moduleId": 80315,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/reporting/page": {
+          "moduleId": 58110,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/team/page": {
+          "moduleId": 40624,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(studio)/admin/courses/new/page": {
+          "moduleId": 51585,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(studio)/admin/courses/page": {
+          "moduleId": 9535,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/login/page": {
+          "moduleId": 48161,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/auth/session.ts",
+      "exportedName": "$$RSC_SERVER_ACTION_1"
+    },
+    "4014bae2ff9759aa2e4401db61cf8ea04911c94f6d": {
+      "workers": {
+        "app/(home)/dashboard/catalogue/page": {
+          "moduleId": 68809,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(home)/dashboard/mandatory/page": {
+          "moduleId": 30836,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(home)/dashboard/page": {
+          "moduleId": 7289,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(home)/dashboard/progress/page": {
+          "moduleId": 26147,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(player)/courses/[courseCode]/page": {
+          "moduleId": 51428,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/admin/page": {
+          "moduleId": 32334,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/audit/assessments/page": {
+          "moduleId": 47828,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/audit/page": {
+          "moduleId": 31966,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/certificates/page": {
+          "moduleId": 27635,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/courses/page": {
+          "moduleId": 86141,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/notifications/page": {
+          "moduleId": 80315,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/reporting/page": {
+          "moduleId": 58110,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(portal)/team/page": {
+          "moduleId": 40624,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(studio)/admin/courses/new/page": {
+          "moduleId": 51585,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/(studio)/admin/courses/page": {
+          "moduleId": 9535,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        },
+        "app/login/page": {
+          "moduleId": 48161,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/auth/session.ts",
+      "exportedName": "$$RSC_SERVER_ACTION_0"
+    },
+    "78333b71c3bc4f5dd06c94cacaf1991e9d433b75c1": {
+      "workers": {
+        "app/(player)/courses/[courseCode]/page": {
+          "moduleId": 51428,
+          "async": true,
+          "exportedName": "markLessonProgressAction",
+          "filename": "apps/web/src/modules/learning/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/learning/actions.ts",
+      "exportedName": "markLessonProgressAction"
+    },
+    "7000de887e372ce93badb04df26b28bd996d367392": {
+      "workers": {
+        "app/(player)/courses/[courseCode]/page": {
+          "moduleId": 51428,
+          "async": true,
+          "exportedName": "submitAssessmentAction",
+          "filename": "apps/web/src/modules/learning/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/learning/actions.ts",
+      "exportedName": "submitAssessmentAction"
+    },
+    "70e86d519121cbed2d44d0bc19d9e57b58e87d1b87": {
+      "workers": {
+        "app/(player)/courses/[courseCode]/page": {
+          "moduleId": 51428,
+          "async": true,
+          "exportedName": "updateWatchProgressAction",
+          "filename": "apps/web/src/modules/learning/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/learning/actions.ts",
+      "exportedName": "updateWatchProgressAction"
+    },
+    "40346e0e01e82288d254e3456ffaa23227c74d9ad5": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "deactivateUserAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "deactivateUserAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "deactivateUserAction"
+    },
+    "4057e135c2520a180b13fd2ba1e607a008f8ed5a68": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "activateUserAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "activateUserAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "activateUserAction"
+    },
+    "406235bffce7dc419d66a67f43a9509c4ec6e1df80": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "assignCourseToDepartmentAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "assignCourseToDepartmentAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "assignCourseToDepartmentAction"
+    },
+    "4069639273826a9e12646f2499097bb639c93418e2": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "createCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "createCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/new/page": {
+          "moduleId": 51585,
+          "async": true,
+          "exportedName": "createCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "createCourseAction"
+    },
+    "4083ed49b76bf68a79a3eff334a7b74ae22b8152d1": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "publishCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "publishCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/page": {
+          "moduleId": 9535,
+          "async": true,
+          "exportedName": "publishCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "publishCourseAction"
+    },
+    "409f373c34693860b294936fec91780e3a595ed0b0": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "bulkCreateUsersAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "bulkCreateUsersAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "bulkCreateUsersAction"
+    },
+    "40c9bd869d93c3a64924ecd3adbd2009a293c0f8ed": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "archiveCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "archiveCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/page": {
+          "moduleId": 9535,
+          "async": true,
+          "exportedName": "archiveCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "archiveCourseAction"
+    },
+    "40dae4b66bfd4e2d147efa2887c9c8ca7d83f9f348": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "createUserAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "createUserAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "createUserAction"
+    },
+    "40dfa3a9b8bb5bd5c24788e042e05ceb0f424ebf94": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "assignCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "assignCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "assignCourseAction"
+    },
+    "40fd1fad69352f75a955f94d072e92c536c54ccd52": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "deleteCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "deleteCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/page": {
+          "moduleId": 9535,
+          "async": true,
+          "exportedName": "deleteCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "deleteCourseAction"
+    },
+    "600cec9861a7e5cb31da570965dd119e1b50c5942d": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "createModuleAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "createModuleAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "createModuleAction"
+    },
+    "6024663da0c6487a78146e8cfc4b1c5d52e011a2f5": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "updateCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "updateCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "updateCourseAction"
+    },
+    "60721157cc49d16a0284264dff9036b792cb5165a0": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "updateUserRoleAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "updateUserRoleAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "updateUserRoleAction"
+    },
+    "60fb35cbd55637626c1fa5b34ba0d36f5ef7e1caf5": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "updateCourseSettingsAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "updateCourseSettingsAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "updateCourseSettingsAction"
+    },
+    "70255897fbcbdf5dbd8b2a83867ccc59578b479e3e": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "createPrePostTestAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "createPrePostTestAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "createPrePostTestAction"
+    },
+    "70c25f2d655f3587db469fa703bbc7cda1b704bcfd": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "createLessonAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "createLessonAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "createLessonAction"
+    },
+    "70cc77dedeb8c6598b174b2831c8161d5255c56e1e": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "deleteLessonAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "deleteLessonAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "deleteLessonAction"
+    },
+    "70fc8769a3195b58a4ed6fbcdd291f3ef7b2f4a92a": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "createAssessmentAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "createAssessmentAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "createAssessmentAction"
+    },
+    "78242e20e12b7a985d394bc45b6dff2e6e2a861248": {
+      "workers": {
+        "app/(portal)/admin/users/page": {
+          "moduleId": 11141,
+          "async": true,
+          "exportedName": "updateLessonAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        },
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "updateLessonAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/admin/actions.ts",
+      "exportedName": "updateLessonAction"
+    },
+    "00e6eba37256ad81c543376c38b70bf2ad5113a96a": {
+      "workers": {
+        "app/(portal)/notifications/page": {
+          "moduleId": 80315,
+          "async": true,
+          "exportedName": "markAllNotificationsReadAction",
+          "filename": "apps/web/src/modules/notifications/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/notifications/actions.ts",
+      "exportedName": "markAllNotificationsReadAction"
+    },
+    "403c5ebc617f961c0dcdb0333f7dec0ea8eea16834": {
+      "workers": {
+        "app/(portal)/notifications/page": {
+          "moduleId": 80315,
+          "async": true,
+          "exportedName": "markNotificationReadAction",
+          "filename": "apps/web/src/modules/notifications/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/notifications/actions.ts",
+      "exportedName": "markNotificationReadAction"
+    },
+    "40c5aaf3718a70d6466c664fb41fcc927a6bfe4198": {
+      "workers": {
+        "app/login/page": {
+          "moduleId": 48161,
+          "async": true,
+          "exportedName": "loginAction",
+          "filename": "apps/web/src/modules/auth/actions.ts"
+        }
+      },
+      "filename": "apps/web/src/modules/auth/actions.ts",
+      "exportedName": "loginAction"
+    }
+  },
+  "edge": {},
+  "encryptionKey": "LmV8sfTcXvBWzcM6HmlTFg1rijcFJiMYLjNnugqkgD4="
+}

@@ -1,0 +1,65 @@
+{
+  "node": {
+    "0051f3e2b3bfc5d6a4a8639b1031ea5fc7d84ead31": {
+      "workers": {
+        "app/(studio)/admin/courses/page": {
+          "moduleId": 9535,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        }
+      },
+      "exportedName": "$$RSC_SERVER_ACTION_1",
+      "filename": "apps/web/src/modules/auth/session.ts"
+    },
+    "4014bae2ff9759aa2e4401db61cf8ea04911c94f6d": {
+      "workers": {
+        "app/(studio)/admin/courses/page": {
+          "moduleId": 9535,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        }
+      },
+      "exportedName": "$$RSC_SERVER_ACTION_0",
+      "filename": "apps/web/src/modules/auth/session.ts"
+    },
+    "4083ed49b76bf68a79a3eff334a7b74ae22b8152d1": {
+      "workers": {
+        "app/(studio)/admin/courses/page": {
+          "moduleId": 9535,
+          "async": true,
+          "exportedName": "publishCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "publishCourseAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "40c9bd869d93c3a64924ecd3adbd2009a293c0f8ed": {
+      "workers": {
+        "app/(studio)/admin/courses/page": {
+          "moduleId": 9535,
+          "async": true,
+          "exportedName": "archiveCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "archiveCourseAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "40fd1fad69352f75a955f94d072e92c536c54ccd52": {
+      "workers": {
+        "app/(studio)/admin/courses/page": {
+          "moduleId": 9535,
+          "async": true,
+          "exportedName": "deleteCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "deleteCourseAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    }
+  },
+  "edge": {}
+}
