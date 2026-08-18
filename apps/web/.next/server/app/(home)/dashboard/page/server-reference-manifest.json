@@ -1,0 +1,41 @@
+{
+  "node": {
+    "0014e48332d02c2d06f0dcc5a3deeb3fac44ee13fe": {
+      "workers": {
+        "app/(home)/dashboard/page": {
+          "moduleId": 7289,
+          "async": true,
+          "exportedName": "logoutAction",
+          "filename": "apps/web/src/modules/auth/actions.ts"
+        }
+      },
+      "exportedName": "logoutAction",
+      "filename": "apps/web/src/modules/auth/actions.ts"
+    },
+    "0051f3e2b3bfc5d6a4a8639b1031ea5fc7d84ead31": {
+      "workers": {
+        "app/(home)/dashboard/page": {
+          "moduleId": 7289,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        }
+      },
+      "exportedName": "$$RSC_SERVER_ACTION_1",
+      "filename": "apps/web/src/modules/auth/session.ts"
+    },
+    "4014bae2ff9759aa2e4401db61cf8ea04911c94f6d": {
+      "workers": {
+        "app/(home)/dashboard/page": {
+          "moduleId": 7289,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        }
+      },
+      "exportedName": "$$RSC_SERVER_ACTION_0",
+      "filename": "apps/web/src/modules/auth/session.ts"
+    }
+  },
+  "edge": {}
+}

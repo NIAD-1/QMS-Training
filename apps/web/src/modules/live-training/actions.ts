@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 
 import { adminDb } from '@/lib/firebase-admin'
+import { queueEmailNotification as queueEmail } from '@/lib/email-sender'
 import { requireRole, requireUser } from '@/modules/auth/authorization'
 import { getCourseById } from '@/modules/courses/repository'
 import { createNotification } from '@/modules/notifications/repository'
@@ -22,34 +23,6 @@ function parseRating(value: FormDataEntryValue | null) {
   const rating = Number.parseInt(typeof value === 'string' ? value : '', 10)
   if (Number.isNaN(rating)) return null
   return Math.min(5, Math.max(1, rating))
-}
-
-async function queueEmailNotification(
-  userId: string,
-  recipientEmail: string,
-  subject: string,
-  body: string,
-  metadata: Record<string, unknown>,
-  notificationId?: string,
-) {
-  const now = new Date().toISOString()
-  const payload = {
-    userId,
-    recipientEmail,
-    subject,
-    body,
-    status: 'QUEUED',
-    metadata,
-    createdAt: now,
-    updatedAt: now,
-  }
-
-  if (notificationId) {
-    await adminDb.collection('email_notifications').doc(notificationId).set(payload, { merge: true })
-    return
-  }
-
-  await adminDb.collection('email_notifications').add(payload)
 }
 
 export async function createTrainingSessionAction(courseId: string, formData: FormData): Promise<void> {
@@ -183,7 +156,7 @@ export async function registerForTrainingSessionAction(sessionId: string, course
     updatedAt: now,
   }, { merge: true })
 
-  await queueEmailNotification(
+  await queueEmail(
     user.id,
     user.email,
     `Training registration confirmed: ${session.title}`,

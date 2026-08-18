@@ -121,7 +121,7 @@ export default async function DashboardPage() {
   return (
     <div className="home-page-simple">
       {/* ── Hero Banner ─────────────────────────────── */}
-      <section className="home-banner" aria-label="Welcome banner">
+      <section className="home-banner" aria-label="Welcome banner" role="banner">
         <div className="home-banner-art" aria-hidden="true">
           <span />
           <span />
@@ -140,20 +140,30 @@ export default async function DashboardPage() {
       </section>
 
       {/* ── Greeting Strip ──────────────────────────── */}
-      <section className="home-greeting-strip">
+      <section className="home-greeting-strip" aria-label="Personalized greeting">
         Hello {firstName}, what sparks your curiosity today?
         {unreadNotifications > 0 && (
-          <Link href="/notifications" className="home-greeting-badge">
+          <Link 
+            href="/notifications" 
+            className="home-greeting-badge"
+            aria-label={`${unreadNotifications} new notifications`}
+          >
             {unreadNotifications} new
           </Link>
         )}
       </section>
 
       {/* ── Module Icon Grid ────────────────────────── */}
-      <section className="home-icon-grid" aria-label="Available modules">
+      <section className="home-icon-grid" aria-label="Available modules" role="navigation">
         {visibleModules.map((module) => (
-          <Link key={module.label} href={module.href} className="home-icon-tile">
-            <span className="home-icon-circle">
+          <Link 
+            key={module.label} 
+            href={module.href} 
+            className="home-icon-tile"
+            aria-label={`Go to ${module.label}`}
+            tabIndex={0}
+          >
+            <span className="home-icon-circle" aria-hidden="true">
               <ModuleIcon icon={module.icon} />
             </span>
             <span className="home-icon-label">{module.label}</span>
@@ -162,17 +172,17 @@ export default async function DashboardPage() {
       </section>
 
       {/* ── Quick-access footer ─────────────────────── */}
-      <footer className="home-quick-footer">
-        <Link href="/certificates" className="home-footer-link" aria-label="Certificates">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" /></svg>
+      <footer className="home-quick-footer" role="contentinfo" aria-label="Quick links">
+        <Link href="/certificates" className="home-footer-link" aria-label="View your certificates">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" /></svg>
           <span>Certificates</span>
         </Link>
-        <Link href="/notifications" className="home-footer-link" aria-label="FAQ">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z" /></svg>
+        <Link href="/help" className="home-footer-link" aria-label="Help and Frequently Asked Questions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z" /></svg>
           <span>Help &amp; FAQ</span>
         </Link>
-        <Link href="/courses" className="home-footer-link" aria-label="All courses">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z" /></svg>
+        <Link href="/courses" className="home-footer-link" aria-label="Browse all available courses">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z" /></svg>
           <span>All Courses</span>
         </Link>
       </footer>

@@ -1,16 +1,133 @@
+```
+# Dependencies
 node_modules/
+
+# Build artifacts
 .next/
-out/
+dist/
 build/
 coverage/
-.turbo/
-.DS_Store
+.nyc_output/
+
+# Environment variables
 .env
 .env.local
-.env.development.local
-.env.test.local
-.env.production.local
-apps/web/.next/
-apps/web/node_modules/
-apps/web/.turbo/
-apps/web/tsconfig.tsbuildinfo
+.env.*
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*.tmp
+
+# Logs
+*.log
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Compressed files
+*.zip
+*.gz
+*.tar
+*.tgz
+*.bz2
+*.xz
+*.7z
+*.rar
+*.zst
+*.lz4
+*.lzh
+*.cab
+*.arj
+*.rpm
+*.deb
+*.Z
+*.lz
+*.lzo
+*.tar.gz
+*.tar.bz2
+*.tar.xz
+*.tar.zst
+
+# Python specific
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.git/
+.mypy_cache/
+.pytest_cache/
+.hypothesis/
+
+# Node.js specific
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+node_modules/
+dist/
+logs/
+*.log
+.env
+.env.local
+.env.*
+.next/
+out/
+
+# Next.js specific
+.next/
+out/
+
+# TypeScript specific
+*.tsbuildinfo
+.next/
+dist/
+build/
+
+# Coverage directory used by tools like istanbul
+coverage/
+.lib/
+.eslintcache
+
+# Unit test reports
+junit.xml
+coverage.xml
+
+# Dependency directories
+node_modules/
+julia-*/
+zig*/
+
+# Production
+*.min.js
+*.min.css
+
+# Development
+.vscode/
+.idea/
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+```

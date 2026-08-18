@@ -1,0 +1,3 @@
+{
+  "/api/jobs/expire-assignments/route": "app/api/jobs/expire-assignments/route.js"
+}

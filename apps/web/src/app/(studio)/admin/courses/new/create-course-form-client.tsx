@@ -1,6 +1,24 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, useCallback } from 'react'
+
+// Constants for validation
+const MAX_FILE_SIZE_MB = 50
+const ALLOWED_FILE_TYPES = [
+  'application/pdf',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+]
+
+const FILE_TYPE_LABELS: Record<string, string> = {
+  'application/pdf': 'PDF',
+  'application/vnd.ms-powerpoint': 'PowerPoint (Legacy)',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'PowerPoint',
+  'application/msword': 'Word (Legacy)',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'Word'
+}
 import { createCourseAction } from '@/modules/admin/actions'
 import { parsePresentation } from '@/lib/presentation-parser'
 import { getStorage, ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage'
@@ -27,6 +45,8 @@ export function CreateCourseFormClient() {
   const [isUploading, setIsUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [successMsg, setSuccessMsg] = useState<string | null>(null)
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({})
   const [parsedSections, setParsedSections] = useState<any[] | null>(null)
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -138,7 +158,54 @@ export function CreateCourseFormClient() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="premium-glass-form">
+    <form onSubmit={handleSubmit} className="premium-glass-form" noValidate>
+      {/* Success Message */}
+      {successMsg && (
+        <div role="alert" aria-live="polite" className="alert-success" style={{
+          padding: '1rem',
+          marginBottom: '1.5rem',
+          borderRadius: '8px',
+          background: 'rgba(5,150,105,0.08)',
+          border: '1px solid rgba(5,150,105,0.2)',
+          color: '#059669',
+          fontSize: '0.9rem',
+          fontWeight: 500,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.5rem'
+        }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M22 11.08V12a10 10 0 11-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          {successMsg}
+        </div>
+      )}
+
+      {/* Error Message */}
+      {errorMsg && (
+        <div role="alert" aria-live="assertive" className="alert-error" style={{
+          padding: '1rem',
+          marginBottom: '1.5rem',
+          borderRadius: '8px',
+          background: 'rgba(239,68,68,0.08)',
+          border: '1px solid rgba(239,68,68,0.2)',
+          color: '#dc2626',
+          fontSize: '0.9rem',
+          fontWeight: 500,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.5rem'
+        }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <polyline points="12 16 12.01 16"></polyline>
+          </svg>
+          {errorMsg}
+        </div>
+      )}
+
       {/* Step 1: Course Identity */}
       <div style={{ marginBottom: '2rem', paddingBottom: '2rem', borderBottom: '1px solid #eaeaea' }}>
         <h3 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: '#0f172a', fontWeight: 600 }}>
@@ -146,19 +213,38 @@ export function CreateCourseFormClient() {
         </h3>
         <div className="form-grid-2">
           <div className="premium-input-wrap">
-            <label>Course Code</label>
+            <label htmlFor="course-code">Course Code *</label>
             <input 
+              id="course-code"
               name="code" 
               required 
+              aria-required="true"
+              aria-invalid={!!formErrors.code}
+              aria-describedby={formErrors.code ? 'code-error' : undefined}
               placeholder="e.g. QMS-101" 
               value={code} 
               onChange={e => setCode(e.target.value.toUpperCase())}
-              style={{ textTransform: 'uppercase' }} 
+              style={{ 
+                textTransform: 'uppercase',
+                borderColor: formErrors.code ? '#ef4444' : undefined,
+                backgroundColor: formErrors.code ? '#fef2f2' : undefined
+              }} 
             />
+            {formErrors.code && (
+              <span id="code-error" role="alert" style={{
+                fontSize: '0.75rem',
+                color: '#ef4444',
+                marginTop: '0.25rem',
+                display: 'block'
+              }}>
+                {formErrors.code}
+              </span>
+            )}
           </div>
           <div className="premium-input-wrap">
-            <label>Category</label>
+            <label htmlFor="course-category">Category</label>
             <input 
+              id="course-category"
               name="category" 
               placeholder="Quality Management" 
               value={category}
@@ -167,25 +253,61 @@ export function CreateCourseFormClient() {
           </div>
         </div>
         <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-          <label>Course Title</label>
+          <label htmlFor="course-title">Course Title *</label>
           <input 
+            id="course-title"
             name="title" 
             required 
+            aria-required="true"
+            aria-invalid={!!formErrors.title}
+            aria-describedby={formErrors.title ? 'title-error' : undefined}
             placeholder="Regulatory Affairs SOP Training" 
             value={title}
             onChange={e => setTitle(e.target.value)}
+            style={{
+              borderColor: formErrors.title ? '#ef4444' : undefined,
+              backgroundColor: formErrors.title ? '#fef2f2' : undefined
+            }}
           />
+          {formErrors.title && (
+            <span id="title-error" role="alert" style={{
+              fontSize: '0.75rem',
+              color: '#ef4444',
+              marginTop: '0.25rem',
+              display: 'block'
+            }}>
+              {formErrors.title}
+            </span>
+          )}
         </div>
         <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-          <label>Description</label>
+          <label htmlFor="course-description">Description *</label>
           <textarea 
+            id="course-description"
             name="description" 
             required 
+            aria-required="true"
+            aria-invalid={!!formErrors.description}
+            aria-describedby={formErrors.description ? 'description-error' : undefined}
             rows={3} 
-            placeholder="Explain the course objective..."
+            placeholder="Explain the course objective and learning outcomes..."
             value={description}
             onChange={e => setDescription(e.target.value)}
+            style={{
+              borderColor: formErrors.description ? '#ef4444' : undefined,
+              backgroundColor: formErrors.description ? '#fef2f2' : undefined
+            }}
           />
+          {formErrors.description && (
+            <span id="description-error" role="alert" style={{
+              fontSize: '0.75rem',
+              color: '#ef4444',
+              marginTop: '0.25rem',
+              display: 'block'
+            }}>
+              {formErrors.description}
+            </span>
+          )}
         </div>
       </div>
 
@@ -197,8 +319,9 @@ export function CreateCourseFormClient() {
         
         <div className="form-grid-2">
           <div className="premium-input-wrap">
-            <label>First Module Title</label>
+            <label htmlFor="module-title">First Module Title</label>
             <input 
+              id="module-title"
               name="initialModuleTitle" 
               placeholder="Course Introduction" 
               value={initialModuleTitle}
@@ -206,8 +329,9 @@ export function CreateCourseFormClient() {
             />
           </div>
           <div className="premium-input-wrap">
-            <label>First Lesson Title</label>
+            <label htmlFor="lesson-title">First Lesson Title</label>
             <input 
+              id="lesson-title"
               name="initialLessonTitle" 
               placeholder="Introduction & Objectives" 
               value={initialLessonTitle}
@@ -217,32 +341,40 @@ export function CreateCourseFormClient() {
         </div>
 
         <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-          <label>Content Format</label>
+          <label htmlFor="content-format">Content Format</label>
           <select 
+            id="content-format"
             name="initialLessonType" 
             value={initialLessonType}
             onChange={e => {
               setInitialLessonType(e.target.value)
               setErrorMsg(null)
+              setFormErrors(prev => ({ ...prev, streamEmbedUrl: '', resourceUrl: '' }))
             }}
+            aria-describedby="format-help"
           >
-            <option value="READING">Reading text section</option>
-            <option value="VIDEO">Microsoft Stream video</option>
-            <option value="SLIDE_DECK">PowerPoint or PDF Web Sections (Recommended)</option>
-            <option value="DOCUMENT">Reference document link</option>
+            <option value="READING">📄 Reading text section</option>
+            <option value="VIDEO">🎥 Microsoft Stream video</option>
+            <option value="SLIDE_DECK">📊 PowerPoint or PDF Web Sections (Recommended)</option>
+            <option value="DOCUMENT">📎 Reference document link</option>
           </select>
+          <p id="format-help" style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.5rem' }}>
+            Choose how you want to deliver your course content. Slide decks are automatically converted to interactive web sections.
+          </p>
         </div>
 
         {/* Dynamic fields based on format selection */}
         {initialLessonType === 'READING' && (
           <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-            <label>Reading Content</label>
+            <label htmlFor="reading-content">Reading Content</label>
             <textarea 
+              id="reading-content"
               name="initialLessonBody" 
               rows={4} 
-              placeholder="Paste the reading content here..."
+              placeholder="Paste the reading content here. You can use basic HTML tags for formatting."
               value={initialLessonBody}
               onChange={e => setInitialLessonBody(e.target.value)}
+              aria-required="true"
             />
           </div>
         )}
@@ -251,60 +383,71 @@ export function CreateCourseFormClient() {
           <div style={{ marginTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             {/* File Upload Selector */}
             <div className="premium-input-wrap">
-              <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <label htmlFor="slide-deck-file" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                 <span>Upload Presentation File (.PPTX, .PDF, or .DOCX)</span>
-                <span style={{ fontSize: '0.75rem', color: '#0d83c2', fontWeight: 600 }}>Web-native Snap Slides</span>
+                <span style={{ fontSize: '0.75rem', color: '#0d83c2', fontWeight: 600 }}>🚀 Web-native Snap Slides</span>
               </label>
               <input 
+                id="slide-deck-file"
                 type="file" 
                 accept=".ppt,.pptx,.pdf,.doc,.docx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 onChange={handleFileChange}
-                disabled={isPending || isUploading}
+                disabled={isPending || isUploading || isParsing}
+                aria-required="true"
+                aria-describedby="file-help"
                 style={{
                   padding: '0.6rem',
                   border: '1px dashed #cbd5e1',
                   background: '#f8fafc',
                   borderRadius: '8px',
                   width: '100%',
-                  cursor: 'pointer'
+                  cursor: isPending || isUploading || isParsing ? 'not-allowed' : 'pointer',
+                  opacity: isPending || isUploading || isParsing ? 0.6 : 1
                 }}
               />
+              <p id="file-help" style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.5rem' }}>
+                Maximum file size: {MAX_FILE_SIZE_MB}MB. Your presentation will be converted into interactive web sections.
+              </p>
               {isParsing && (
-                <p style={{ fontSize: '0.8rem', color: '#0d83c2', marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span style={{ display: 'inline-block', width: '12px', height: '12px', border: '2px solid #e2e8f0', borderTopColor: '#0d83c2', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
-                  Extracting slides & generating web sections...
-                </p>
+                <div role="status" aria-live="polite" style={{ fontSize: '0.8rem', color: '#0d83c2', marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ display: 'inline-block', width: '12px', height: '12px', border: '2px solid #e2e8f0', borderTopColor: '#0d83c2', borderRadius: '50%', animation: 'spin 1s linear infinite' }} aria-hidden="true" />
+                  <span>Extracting slides & generating web sections...</span>
+                </div>
               )}
               {parsedSections && (
-                <p style={{ fontSize: '0.8rem', color: '#059669', fontWeight: 600, marginTop: '0.5rem' }}>
-                  ✓ Successfully parsed {parsedSections.length} sections from file!
-                </p>
-              )}
-              {errorMsg && (
-                <p style={{ fontSize: '0.8rem', color: '#ef4444', marginTop: '0.5rem' }}>
-                  {errorMsg}
-                </p>
+                <div role="status" aria-live="polite" style={{ fontSize: '0.8rem', color: '#059669', fontWeight: 600, marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  <span>Successfully parsed {parsedSections.length} sections from your presentation!</span>
+                </div>
               )}
             </div>
 
             {/* Embed URL box as fallback */}
             <div className="premium-input-wrap">
-              <label>Or Paste Slide Deck / SharePoint URL</label>
+              <label htmlFor="slide-deck-url">Or Paste Slide Deck / SharePoint URL</label>
               <input 
+                id="slide-deck-url"
                 name="initialStreamEmbedUrl" 
-                placeholder="https://..." 
+                type="url"
+                placeholder="https://sharepoint.microsoft.com/..." 
                 value={initialStreamEmbedUrl}
                 onChange={e => setInitialStreamEmbedUrl(e.target.value)}
+                aria-describedby="url-help"
               />
+              <p id="url-help" style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.5rem' }}>
+                Use this field if you prefer to link to an existing online presentation instead of uploading.
+              </p>
             </div>
 
             {isUploading && (
-              <div style={{ marginTop: '0.5rem' }}>
-                <div style={{ height: '6px', background: '#e2e8f0', borderRadius: '3px', overflow: 'hidden' }}>
+              <div role="status" aria-live="polite" style={{ marginTop: '0.5rem' }}>
+                <div style={{ height: '6px', background: '#e2e8f0', borderRadius: '3px', overflow: 'hidden' }} aria-hidden="true">
                   <div style={{ height: '100%', background: '#10b981', width: `${uploadProgress}%`, transition: 'width 0.2s' }} />
                 </div>
                 <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem', margin: 0 }}>
-                  Uploading file: {uploadProgress}%
+                  Uploading presentation: {uploadProgress}% complete
                 </p>
               </div>
             )}
@@ -313,41 +456,101 @@ export function CreateCourseFormClient() {
 
         {(initialLessonType === 'VIDEO' || initialLessonType === 'DOCUMENT') && (
           <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-            <label>{initialLessonType === 'VIDEO' ? 'Microsoft Stream Embed URL' : 'Document Reference URL'}</label>
+            <label htmlFor="resource-url">
+              {initialLessonType === 'VIDEO' ? '🎥 Microsoft Stream Embed URL' : '📎 Document Reference URL'} *
+            </label>
             <input 
+              id="resource-url"
               name="initialStreamEmbedUrl" 
+              type="url"
               required
-              placeholder="Paste link or embed code here..." 
+              aria-required="true"
+              aria-invalid={!!formErrors.streamEmbedUrl || !!formErrors.resourceUrl}
+              aria-describedby={(formErrors.streamEmbedUrl || formErrors.resourceUrl) ? 'url-error' : 'resource-help'}
+              placeholder={initialLessonType === 'VIDEO' ? "https://stream.microsoft.com/embed/..." : "https://sharepoint.microsoft.com/document/..."}
               value={initialStreamEmbedUrl}
               onChange={e => setInitialStreamEmbedUrl(e.target.value)}
+              style={{
+                borderColor: (formErrors.streamEmbedUrl || formErrors.resourceUrl) ? '#ef4444' : undefined,
+                backgroundColor: (formErrors.streamEmbedUrl || formErrors.resourceUrl) ? '#fef2f2' : undefined
+              }}
             />
+            <p id="resource-help" style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.5rem' }}>
+              {initialLessonType === 'VIDEO' 
+                ? 'Get the embed URL from Microsoft Stream for your training video.' 
+                : 'Provide a link to a reference document stored in SharePoint or OneDrive.'}
+            </p>
+            {(formErrors.streamEmbedUrl || formErrors.resourceUrl) && (
+              <span id="url-error" role="alert" style={{
+                fontSize: '0.75rem',
+                color: '#ef4444',
+                marginTop: '0.25rem',
+                display: 'block'
+              }}>
+                {formErrors.streamEmbedUrl || formErrors.resourceUrl}
+              </span>
+            )}
           </div>
         )}
 
         <div className="form-grid-2" style={{ marginTop: '1.25rem' }}>
           <div className="premium-input-wrap">
-            <label>Duration (Minutes)</label>
+            <label htmlFor="duration">Estimated Duration (Minutes)</label>
             <input 
+              id="duration"
               name="initialDurationMinutes" 
               type="number" 
-              min="0" 
+              min="1"
+              max="480"
               placeholder="15" 
               value={initialDurationMinutes}
               onChange={e => setInitialDurationMinutes(e.target.value)}
+              aria-describedby="duration-help"
             />
+            <p id="duration-help" style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.5rem' }}>
+              Estimated time to complete this lesson. Helps learners plan their study time.
+            </p>
           </div>
         </div>
       </div>
 
       {/* Submit Section */}
-      <div style={{ marginTop: '2.5rem', display: 'flex', justifyContent: 'flex-end' }}>
+      <div style={{ marginTop: '2.5rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem', alignItems: 'center' }}>
+        <button 
+          type="button"
+          onClick={() => window.history.back()}
+          disabled={isPending || isUploading || isParsing}
+          className="premium-btn-secondary"
+          style={{ padding: '0.8rem 2rem', fontSize: '1rem' }}
+        >
+          Cancel
+        </button>
         <button 
           type="submit" 
           disabled={isPending || isUploading || isParsing}
           className="premium-btn-primary" 
-          style={{ padding: '0.8rem 2.5rem', fontSize: '1.05rem', justifyContent: 'center' }}
+          aria-busy={isPending || isUploading || isParsing}
+          style={{ 
+            padding: '0.8rem 2.5rem', 
+            fontSize: '1.05rem', 
+            justifyContent: 'center',
+            opacity: (isPending || isUploading || isParsing) ? 0.7 : 1,
+            cursor: (isPending || isUploading || isParsing) ? 'not-allowed' : 'pointer'
+          }}
         >
-          {isUploading ? 'Uploading Deck...' : isPending ? 'Creating Course...' : 'Create Course Draft'}
+          {(isUploading || isParsing) && (
+            <span style={{ 
+              display: 'inline-block', 
+              width: '16px', 
+              height: '16px', 
+              border: '2px solid rgba(255,255,255,0.3)', 
+              borderTopColor: '#fff', 
+              borderRadius: '50%', 
+              animation: 'spin 1s linear infinite',
+              marginRight: '0.5rem'
+            }} aria-hidden="true" />
+          )}
+          {isUploading ? 'Uploading Presentation...' : isParsing ? 'Processing File...' : isPending ? 'Creating Course...' : '✨ Create Course Draft'}
         </button>
       </div>
     </form>

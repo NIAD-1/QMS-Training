@@ -1,0 +1,3 @@
+{
+  "/(studio)/admin/courses/[courseCode]/page": "app/(studio)/admin/courses/[courseCode]/page.js"
+}

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 
 import './globals.css'
+import { SkipLink } from '@/components/skip-link'
 
 export const metadata: Metadata = {
   title: 'Quality Management System Learning System',
@@ -17,7 +18,15 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {/* Accessibility: Skip link for keyboard navigation */}
+        <SkipLink />
+        
+        {/* Main content wrapper with tabindex for skip link target */}
+        <main id="main-content" tabIndex={-1}>
+          {children}
+        </main>
+      </body>
     </html>
   )
 }
