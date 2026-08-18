@@ -1,18 +1,14 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import crypto from 'crypto'
 
-import { adminDb } from '@/lib/firebase-admin'
-import { queueEmailNotification } from '@/lib/email-sender'
+import { prisma } from '@/lib/prisma'
+import { queueEmailNotification } from '@/modules/notifications/email-queue'
 import { certificateIssuedTemplate } from '@/lib/email-templates'
 import { requireUser } from '@/modules/auth/authorization'
 import { logAuditAction } from '@/modules/audit/actions'
-import type { AssessmentQuestion, LessonProgressState } from '@/modules/courses/types'
-
-type AssessmentForGrading = {
-  questions: AssessmentQuestion[]
-  passScore: number
-}
+import type { LessonProgressState } from '@/modules/courses/types'
 
 export async function markLessonProgressAction(
   courseId: string,
@@ -22,45 +18,44 @@ export async function markLessonProgressAction(
 ) {
   const user = await requireUser()
 
-  const docId = `${user.id}_${lessonId}`
-  const now = new Date().toISOString()
-  const ref = adminDb.collection('lesson_progress').doc(docId)
-  const existing = await ref.get()
+  const existing = await prisma.lessonProgress.findUnique({
+    where: {
+      userId_lessonId: {
+        userId: user.id,
+        lessonId,
+      },
+    },
+  })
 
-  const updateData: Record<string, unknown> = {
-    status,
-    lastViewedAt: now,
-    updatedAt: now,
+  if (existing?.status === 'COMPLETED' && status !== 'COMPLETED') {
+    return { success: true, message: 'Already completed' }
   }
 
-  if (watchSeconds !== undefined) {
-    updateData.watchSeconds = watchSeconds
-  }
+  const now = new Date()
 
-  if (status === 'COMPLETED') {
-    updateData.completedAt = now
-  }
-
-  if (existing.exists) {
-    // Don't regress from COMPLETED
-    const currentStatus = existing.data()?.status
-    if (currentStatus === 'COMPLETED' && status !== 'COMPLETED') {
-      return { success: true, message: 'Already completed' }
-    }
-    await ref.update(updateData)
-  } else {
-    await ref.set({
+  await prisma.lessonProgress.upsert({
+    where: {
+      userId_lessonId: {
+        userId: user.id,
+        lessonId,
+      },
+    },
+    create: {
       userId: user.id,
       lessonId,
-      courseId,
+      status,
       watchSeconds: watchSeconds ?? null,
+      lastViewedAt: now,
       completedAt: status === 'COMPLETED' ? now : null,
-      createdAt: now,
-      ...updateData,
-    })
-  }
+    },
+    update: {
+      status,
+      lastViewedAt: now,
+      ...(watchSeconds !== undefined && { watchSeconds }),
+      ...(status === 'COMPLETED' && { completedAt: now }),
+    },
+  })
 
-  // Check if course is fully complete → update assignment
   await checkAndUpdateCourseCompletion(user.id, courseId)
 
   if (status === 'COMPLETED') {
@@ -69,24 +64,25 @@ export async function markLessonProgressAction(
       entityType: 'LESSON',
       entityId: lessonId,
       actorUserId: user.id,
-      metadata: { courseId, watchSeconds }
+      metadata: { courseId, watchSeconds },
     })
   }
 
-  revalidatePath(`/courses`)
+  revalidatePath('/courses')
   return { success: true }
 }
 
 export async function submitAssessmentAction(courseId: string, assessmentId: string, answers: Record<string, string>) {
   const user = await requireUser()
-  const now = new Date().toISOString()
+  const now = new Date()
 
-  // 1. Fetch the assessment to grade it
-  const assessmentDoc = await adminDb.collection('assessments').doc(assessmentId).get()
-  if (!assessmentDoc.exists) return { error: 'Assessment not found' }
-  const assessment = assessmentDoc.data() as AssessmentForGrading
+  const assessment = await prisma.assessment.findUnique({
+    where: { id: assessmentId },
+    include: { questions: { orderBy: { sortOrder: 'asc' } } },
+  })
 
-  // 2. Grade the answers
+  if (!assessment) return { error: 'Assessment not found' }
+
   let correctCount = 0
   const gradedAnswers = assessment.questions.map((q) => {
     const selectedAnswer = answers[q.id] || ''
@@ -95,37 +91,35 @@ export async function submitAssessmentAction(courseId: string, assessmentId: str
     return {
       questionId: q.id,
       selectedAnswer,
-      isCorrect
+      isCorrect,
     }
   })
 
-  const score = assessment.questions.length > 0 
-    ? Math.round((correctCount / assessment.questions.length) * 100) 
+  const score = assessment.questions.length > 0
+    ? Math.round((correctCount / assessment.questions.length) * 100)
     : 0
   const passed = score >= assessment.passScore
 
-  // 3. Determine attempt number
-  const prevAttempts = await adminDb
-    .collection('assessment_attempts')
-    .where('userId', '==', user.id)
-    .where('assessmentId', '==', assessmentId)
-    .get()
-  const attemptNumber = prevAttempts.size + 1
+  const prevAttemptsCount = await prisma.assessmentAttempt.count({
+    where: { userId: user.id, assessmentId },
+  })
+  const attemptNumber = prevAttemptsCount + 1
 
-  // 4. Save the attempt
-  const attemptRef = await adminDb.collection('assessment_attempts').add({
-    assessmentId,
-    courseId,
-    userId: user.id,
-    attemptNumber,
-    score,
-    passed,
-    answers: gradedAnswers,
-    submittedAt: now,
-    createdAt: now
+  const attempt = await prisma.assessmentAttempt.create({
+    data: {
+      assessmentId,
+      courseId,
+      userId: user.id,
+      attemptNumber,
+      score,
+      passed,
+      submittedAt: now,
+      answers: {
+        create: gradedAnswers,
+      },
+    },
   })
 
-  // 5. Update course completion if passed
   if (passed) {
     await checkAndUpdateCourseCompletion(user.id, courseId)
   }
@@ -135,73 +129,57 @@ export async function submitAssessmentAction(courseId: string, assessmentId: str
     entityType: 'ASSESSMENT',
     entityId: assessmentId,
     actorUserId: user.id,
-    metadata: { courseId, score, attemptNumber }
+    metadata: { courseId, score, attemptNumber },
   })
 
-  revalidatePath(`/courses`)
+  revalidatePath('/courses')
   revalidatePath(`/courses/${courseId}`)
-  
-  return { success: true, passed, score, attemptId: attemptRef.id }
+
+  return { success: true, passed, score, attemptId: attempt.id }
 }
 
 async function checkAndUpdateCourseCompletion(userId: string, courseId: string) {
-  // Get all lessons for the course
-  const modulesSnapshot = await adminDb
-    .collection('courses')
-    .doc(courseId)
-    .collection('modules')
-    .get()
+  const requiredLessons = await prisma.lesson.findMany({
+    where: {
+      module: { courseId },
+      isRequired: true,
+    },
+    select: { id: true },
+  })
 
-  let totalRequired = 0
+  const totalRequired = requiredLessons.length
   let completedRequired = 0
 
-  for (const modDoc of modulesSnapshot.docs) {
-    const lessonsSnapshot = await adminDb
-      .collection('courses')
-      .doc(courseId)
-      .collection('modules')
-      .doc(modDoc.id)
-      .collection('lessons')
-      .where('isRequired', '==', true)
-      .get()
-
-    totalRequired += lessonsSnapshot.size
-
-    for (const lessonDoc of lessonsSnapshot.docs) {
-      const progressDoc = await adminDb
-        .collection('lesson_progress')
-        .doc(`${userId}_${lessonDoc.id}`)
-        .get()
-
-      if (progressDoc.exists && progressDoc.data()?.status === 'COMPLETED') {
-        completedRequired++
-      }
-    }
+  if (totalRequired > 0) {
+    const completedProgress = await prisma.lessonProgress.count({
+      where: {
+        userId,
+        lessonId: { in: requiredLessons.map((l) => l.id) },
+        status: 'COMPLETED',
+      },
+    })
+    completedRequired = completedProgress
   }
 
-  // Check Assessments — separate post-test from module quizzes
-  const assessmentsSnapshot = await adminDb
-    .collection('assessments')
-    .where('courseId', '==', courseId)
-    .get()
-  
-  let postTestPassed = true  // default true if no post-test exists
+  const assessments = await prisma.assessment.findMany({
+    where: { courseId },
+  })
+
+  let postTestPassed = true
   let moduleQuizzesPassed = true
   let hasPostTest = false
 
-  for (const assessmentDoc of assessmentsSnapshot.docs) {
-    const assessmentData = assessmentDoc.data()
-    const stage = assessmentData.stage || 'MODULE_QUIZ'
+  for (const assessment of assessments) {
+    const stage = assessment.stage || 'MODULE_QUIZ'
+    const passedAttempt = await prisma.assessmentAttempt.findFirst({
+      where: {
+        userId,
+        assessmentId: assessment.id,
+        passed: true,
+      },
+    })
 
-    const attemptsSnapshot = await adminDb
-      .collection('assessment_attempts')
-      .where('userId', '==', userId)
-      .where('assessmentId', '==', assessmentDoc.id)
-      .where('passed', '==', true)
-      .limit(1)
-      .get()
-    
-    const passed = !attemptsSnapshot.empty
+    const passed = Boolean(passedAttempt)
 
     if (stage === 'POST_TEST') {
       hasPostTest = true
@@ -209,94 +187,80 @@ async function checkAndUpdateCourseCompletion(userId: string, courseId: string) 
     } else if (stage === 'MODULE_QUIZ') {
       if (!passed) moduleQuizzesPassed = false
     }
-    // PRE_TEST only requires completion, not passing — skip
   }
 
   const allLessonsCompleted = totalRequired === 0 || completedRequired >= totalRequired
   const allAssessmentsCompleted = moduleQuizzesPassed && postTestPassed
   const courseIsComplete = allLessonsCompleted && allAssessmentsCompleted && (totalRequired > 0 || hasPostTest)
 
-  // Update assignment status
-  const assignmentSnapshot = await adminDb
-    .collection('assignments')
-    .where('userId', '==', userId)
-    .where('courseId', '==', courseId)
-    .limit(1)
-    .get()
+  const assignment = await prisma.courseAssignment.findUnique({
+    where: {
+      courseId_userId: { courseId, userId },
+    },
+  })
 
-  if (!assignmentSnapshot.empty) {
-    const assignmentDoc = assignmentSnapshot.docs[0]
-    const now = new Date().toISOString()
+  const now = new Date()
 
+  if (assignment) {
     if (courseIsComplete) {
-      const currentStatus = assignmentDoc.data().status
-      if (currentStatus !== 'COMPLETED') {
-        await assignmentDoc.ref.update({
-          status: 'COMPLETED',
-          completedAt: now,
-          updatedAt: now,
+      if (assignment.status !== 'COMPLETED') {
+        await prisma.courseAssignment.update({
+          where: { id: assignment.id },
+          data: {
+            status: 'COMPLETED',
+            completedAt: now,
+          },
         })
 
         await logAuditAction({
           action: 'COURSE_COMPLETED',
           entityType: 'COURSE',
           entityId: courseId,
-          actorUserId: userId
+          actorUserId: userId,
         })
       }
-    } else if (completedRequired > 0) {
-      const currentStatus = assignmentDoc.data().status
-      if (currentStatus === 'ASSIGNED') {
-        await assignmentDoc.ref.update({
-          status: 'IN_PROGRESS',
-          updatedAt: now,
-        })
-      }
+    } else if (completedRequired > 0 && assignment.status === 'ASSIGNED') {
+      await prisma.courseAssignment.update({
+        where: { id: assignment.id },
+        data: { status: 'IN_PROGRESS' },
+      })
     }
   }
 
-  // Always attempt certificate issuance when course is complete
-  // (autoIssueCertificate checks for duplicates internally)
   if (courseIsComplete) {
     await autoIssueCertificate(userId, courseId)
   }
 }
 
 async function autoIssueCertificate(userId: string, courseId: string) {
-  // Check if certificate already exists
-  const existingCert = await adminDb
-    .collection('certificates')
-    .where('userId', '==', userId)
-    .where('courseId', '==', courseId)
-    .limit(1)
-    .get()
+  const existingCert = await prisma.certificate.findFirst({
+    where: { userId, courseId },
+  })
 
-  if (!existingCert.empty) return
+  if (existingCert) return
 
-  // Get course for expiry settings
-  const courseDoc = await adminDb.collection('courses').doc(courseId).get()
-  const courseData = courseDoc.data()
-  const certificateExpiryDays = courseData?.certificateExpiryDays as number | null
+  const course = await prisma.course.findUnique({
+    where: { id: courseId },
+  })
 
+  const certificateExpiryDays = course?.certificateExpiryDays ?? null
   const now = new Date()
   const expiresAt = certificateExpiryDays
-    ? new Date(now.getTime() + certificateExpiryDays * 24 * 60 * 60 * 1000).toISOString()
+    ? new Date(now.getTime() + certificateExpiryDays * 24 * 60 * 60 * 1000)
     : null
 
-  const certNumber = `NAFDAC-${courseData?.code || 'QMS'}-${Date.now().toString(36).toUpperCase()}`
+  const certNumber = `NAFDAC-${course?.code || 'QMS'}-${Date.now().toString(36).toUpperCase()}`
   const verificationToken = crypto.randomUUID()
 
-  await adminDb.collection('certificates').add({
-    userId,
-    courseId,
-    certificateNumber: certNumber,
-    verificationToken,
-    issuedAt: now.toISOString(),
-    expiresAt,
-    revokedAt: null,
-    revokedById: null,
-    createdAt: now.toISOString(),
-    updatedAt: now.toISOString(),
+  await prisma.certificate.create({
+    data: {
+      userId,
+      courseId,
+      certificateNumber: certNumber,
+      verificationToken,
+      issuedAt: now,
+      expiresAt,
+    },
   })
 
   await logAuditAction({
@@ -304,18 +268,25 @@ async function autoIssueCertificate(userId: string, courseId: string) {
     entityType: 'CERTIFICATE',
     entityId: certNumber,
     actorUserId: userId,
-    metadata: { courseId }
+    metadata: { courseId },
   })
 
-  // Queue email notification
-  const userDoc = await adminDb.collection('users').doc(userId).get()
-  const u = userDoc.data()
-  if (u?.email) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+  })
+
+  if (user?.email) {
     const verifyUrl = process.env.NEXT_PUBLIC_APP_URL
       ? `${process.env.NEXT_PUBLIC_APP_URL}/verify/${verificationToken}`
       : `https://qlms.netlify.app/verify/${verificationToken}`
-    const emailBody = certificateIssuedTemplate(u.name || 'Learner', courseData?.title ?? 'QMS Course', certNumber, verifyUrl)
-    await queueEmailNotification(adminDb, userId, u.email, `Certificate Issued: ${courseData?.title ?? 'QMS Course'}`, emailBody, { certificateId: certNumber })
+    const emailBody = certificateIssuedTemplate(user.name || 'Learner', course?.title ?? 'QMS Course', certNumber, verifyUrl)
+    await queueEmailNotification({
+      recipientEmail: user.email,
+      subject: `Certificate Issued: ${course?.title ?? 'QMS Course'}`,
+      body: emailBody,
+      userId,
+      metadata: { certificateId: certNumber },
+    })
   }
 }
 
@@ -325,33 +296,37 @@ export async function updateWatchProgressAction(
   watchSeconds: number,
 ) {
   const user = await requireUser()
+  const now = new Date()
 
-  const docId = `${user.id}_${lessonId}`
-  const now = new Date().toISOString()
-  const ref = adminDb.collection('lesson_progress').doc(docId)
-  const existing = await ref.get()
+  const existing = await prisma.lessonProgress.findUnique({
+    where: {
+      userId_lessonId: {
+        userId: user.id,
+        lessonId,
+      },
+    },
+  })
 
-  if (existing.exists) {
-    const currentStatus = existing.data()?.status
-    if (currentStatus !== 'COMPLETED') {
-      await ref.update({
+  if (existing?.status !== 'COMPLETED') {
+    await prisma.lessonProgress.upsert({
+      where: {
+        userId_lessonId: {
+          userId: user.id,
+          lessonId,
+        },
+      },
+      create: {
+        userId: user.id,
+        lessonId,
+        status: 'IN_PROGRESS',
+        watchSeconds,
+        lastViewedAt: now,
+      },
+      update: {
         watchSeconds,
         lastViewedAt: now,
         status: 'IN_PROGRESS',
-        updatedAt: now,
-      })
-    }
-  } else {
-    await ref.set({
-      userId: user.id,
-      lessonId,
-      courseId,
-      status: 'IN_PROGRESS' as LessonProgressState,
-      watchSeconds,
-      lastViewedAt: now,
-      completedAt: null,
-      createdAt: now,
-      updatedAt: now,
+      },
     })
   }
 

@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 import { requireRole } from '@/modules/auth/authorization'
 import { getCourseByCode, getModulesForCourse, getLessonsForModule, getAssessmentsForCourse } from '@/modules/courses/repository'
-import { updateCourseAction, createModuleAction, createLessonAction, updateCourseSettingsAction, createPrePostTestAction, assignCourseToDepartmentAction, assignCourseAction } from '@/modules/admin/actions'
+import { updateCourseAction, createModuleAction, createLessonAction, updateCourseSettingsAction, createPrePostTestAction, assignCourseToUserAction, bulkAssignCoursesAction } from '@/modules/admin/actions'
 import { getAllUsers } from '@/modules/users/repository'
 import { QuizBuilderClient } from './quiz-builder-client'
 import { PPTUploadClient } from './ppt-upload-client'
@@ -39,7 +39,7 @@ export default async function AdminCourseStudioPage({ params }: Props) {
   const modules = await getModulesForCourse(course.id)
   const modulesWithLessons = await Promise.all(
     modules.map(async (mod) => {
-      const lessons = await getLessonsForModule(course.id, mod.id)
+      const lessons = await getLessonsForModule(mod.id)
       return { ...mod, lessons }
     })
   )
@@ -229,13 +229,14 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                 <p>Assign this course to all staff in a specific department.</p>
               </div>
 
-              <form action={assignCourseToDepartmentAction} className="premium-glass-form">
+              <form action={bulkAssignCoursesAction} className="premium-glass-form">
                 <input type="hidden" name="courseId" value={course.id} />
                 <div className="form-grid-2">
                   <div className="premium-input-wrap">
                     <label>Department</label>
                     <select name="department" required>
                       <option value="">Select a department...</option>
+                      <option value="ALL">All Departments</option>
                       <option value="Pharmacovigilance">Pharmacovigilance</option>
                       <option value="Quality Assurance">Quality Assurance</option>
                       <option value="Laboratory Services">Laboratory Services</option>
@@ -278,12 +279,12 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                 <p>Assign this course to an individual learner.</p>
               </div>
 
-              <form action={assignCourseAction} className="premium-glass-form">
+              <form action={assignCourseToUserAction} className="premium-glass-form">
                 <input type="hidden" name="courseId" value={course.id} />
                 <div className="form-grid-2">
                   <div className="premium-input-wrap">
                     <label>Select User</label>
-                    <select name="userIds" required>
+                    <select name="userId" required>
                       <option value="">Select a user...</option>
                       {allUsers.map(u => (
                         <option key={u.id} value={u.id}>{u.name} ({u.email})</option>

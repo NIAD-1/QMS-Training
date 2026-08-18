@@ -3,7 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum UserRole {
@@ -90,7 +92,12 @@ model User {
   revokedCertificates Certificate[]     @relation("CertificateRevoker")
   learningStreak     LearningStreak?
   emailNotifications EmailNotification[]
+  notifications      Notification[]
   auditEvents        AuditLog[]         @relation("AuditActor")
+  createdSessions    TrainingSession[]  @relation("SessionCreator")
+  trainingRegistrations TrainingRegistration[]
+  trainingAttendance TrainingAttendance[]
+  trainerEvaluations TrainerEvaluation[]
   
   // Passwordless Auth
   magicTokens        MagicToken[]
@@ -112,7 +119,8 @@ model MagicToken {
   expiresAt DateTime
   createdAt DateTime @default(now())
   used      Boolean  @default(false)
-  userId    String?  @db.Uuid // Link to existing user if found
+  userId    String?  @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   
   @@index([email])
   @@index([token])
@@ -159,6 +167,7 @@ model Course {
   assessments           Assessment[]
   attempts              AssessmentAttempt[]
   certificates          Certificate[]
+  trainingSessions      TrainingSession[]
 
   @@map("courses")
 }
@@ -392,6 +401,23 @@ model EmailNotification {
   @@map("email_notifications")
 }
 
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  title     String
+  body      String
+  href      String?
+  tone      String    @default("INFO")
+  readAt    DateTime?
+  metadata  Json?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
 model AuditLog {
   id          String   @id @default(uuid()) @db.Uuid
   actorUserId String?  @db.Uuid
@@ -408,3 +434,91 @@ model AuditLog {
   @@index([createdAt])
   @@map("audit_logs")
 }
+
+enum TrainingSessionStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum AttendanceSource {
+  PORTAL
+  GRAPH_ATTENDANCE_REPORT
+}
+
+model TrainingSession {
+  id                String                 @id @default(uuid()) @db.Uuid
+  courseId          String                 @db.Uuid
+  title             String
+  summary           String?
+  startsAt          DateTime
+  endsAt            DateTime?
+  timezone          String                 @default("Africa/Lagos")
+  trainerName       String?
+  teamsJoinUrl      String?
+  teamsMeetingId    String?
+  attendanceCode    String?
+  status            TrainingSessionStatus  @default(SCHEDULED)
+  recordingUrl      String?
+  recordingEmbedUrl String?
+  createdById       String                 @db.Uuid
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  course            Course                 @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy         User                   @relation("SessionCreator", fields: [createdById], references: [id])
+  registrations     TrainingRegistration[]
+  attendance        TrainingAttendance[]
+  evaluations       TrainerEvaluation[]
+
+  @@index([courseId, startsAt])
+  @@map("training_sessions")
+}
+
+model TrainingRegistration {
+  id           String          @id @default(uuid()) @db.Uuid
+  sessionId    String          @db.Uuid
+  courseId     String          @db.Uuid
+  userId       String          @db.Uuid
+  status       String          @default("REGISTERED")
+  registeredAt DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  session      TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+  @@index([userId])
+  @@map("training_registrations")
+}
+
+model TrainingAttendance {
+  id        String           @id @default(uuid()) @db.Uuid
+  sessionId String           @db.Uuid
+  courseId  String           @db.Uuid
+  userId    String           @db.Uuid
+  signedAt  DateTime         @default(now())
+  source    AttendanceSource @default(PORTAL)
+  session   TrainingSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+  @@index([sessionId])
+  @@map("training_attendance")
+}
+
+model TrainerEvaluation {
+  id               String          @id @default(uuid()) @db.Uuid
+  sessionId        String          @db.Uuid
+  courseId         String          @db.Uuid
+  userId           String          @db.Uuid
+  contentRating    Int
+  trainerRating    Int
+  usefulnessRating Int
+  comments         String?
+  submittedAt      DateTime        @default(now())
+  session          TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+  @@map("trainer_evaluations")
+}
+

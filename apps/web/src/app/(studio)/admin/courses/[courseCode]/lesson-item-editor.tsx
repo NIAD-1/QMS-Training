@@ -4,9 +4,6 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { updateLessonAction, deleteLessonAction } from '@/modules/admin/actions'
 import { SectionEditorClient } from './section-editor-client'
-import { parsePresentation } from '@/lib/presentation-parser'
-import { getStorage, ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage'
-import { app } from '@/lib/firebase'
 
 type Lesson = {
   id: string
@@ -80,25 +77,10 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
   const handleEditFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0] || null
     setEditFile(selectedFile)
-    setNewParsedSections(null)
-    setErrorMsg(null)
-
     if (selectedFile) {
-      setIsParsing(true)
-      try {
-        const sections = await parsePresentation(selectedFile)
-        setNewParsedSections(sections)
-        // Auto-update title if it's currently generic
-        if (title.startsWith('Slide') || title.startsWith('Page') || !title) {
-          if (sections.length > 0 && sections[0].title !== 'Slide 1' && sections[0].title !== 'Page 1') {
-            setTitle(sections[0].title)
-          }
-        }
-      } catch (err) {
-        console.error('File parsing in editor failed:', err)
-        setErrorMsg('Could not parse the file. It will be uploaded as a regular file embed.')
+      if (title.startsWith('Slide') || title.startsWith('Page') || !title) {
+        setTitle(selectedFile.name.replace(/\.[^/.]+$/, ""))
       }
-      setIsParsing(false)
     }
   }
 
@@ -121,42 +103,6 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
     
     let finalUrl = slideDeckUrl
     let finalContentBody = contentBody
-
-    // If a new presentation file is selected, upload it first
-    if (editFile) {
-      setIsUploading(true)
-      setErrorMsg(null)
-      try {
-        const storage = getStorage(app)
-        const storageRef = ref(storage, `courses/${courseId}/presentations/${Date.now()}_${editFile.name}`)
-        
-        const uploadPromise = new Promise<string>((resolve, reject) => {
-          const uploadTask = uploadBytesResumable(storageRef, editFile)
-          uploadTask.on('state_changed', 
-            (snapshot) => {
-              const p = (snapshot.bytesTransferred / snapshot.totalBytes) * 100
-              setUploadProgress(Math.round(p))
-            },
-            (err) => reject(err),
-            async () => {
-              const downloadURL = await getDownloadURL(uploadTask.snapshot.ref)
-              resolve(downloadURL)
-            }
-          )
-        })
-
-        finalUrl = await uploadPromise
-        if (newParsedSections) {
-          finalContentBody = JSON.stringify(newParsedSections)
-        }
-      } catch (err) {
-        console.error('File upload in editor failed:', err)
-        setErrorMsg('Upload failed. Please try again.')
-        setIsUploading(false)
-        return
-      }
-      setIsUploading(false)
-    }
 
     const formData = new FormData()
     formData.append('title', title)

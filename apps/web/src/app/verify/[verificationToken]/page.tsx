@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 
-import { adminDb } from '@/lib/firebase-admin'
+import { prisma } from '@/lib/prisma'
 import { getUserById } from '@/modules/users/repository'
 import { getCourseById } from '@/modules/courses/repository'
 import { PrintCertificateButton } from './print-button'
@@ -13,18 +13,13 @@ export default async function VerifyCertificatePage({
   const { verificationToken } = await params
   const token = decodeURIComponent(verificationToken)
 
-  const snapshot = await adminDb
-    .collection('certificates')
-    .where('verificationToken', '==', token)
-    .limit(1)
-    .get()
+  const cert = await prisma.certificate.findUnique({
+    where: { verificationToken: token },
+  })
 
-  if (snapshot.empty) {
+  if (!cert) {
     notFound()
   }
-
-  const certDoc = snapshot.docs[0]
-  const cert = certDoc.data()
 
   const user = await getUserById(cert.userId)
   const course = await getCourseById(cert.courseId)
@@ -102,7 +97,7 @@ export default async function VerifyCertificatePage({
         </div>
       </div>
 
-      {/* 2. The Certificate Card (Wraps in print wrapper so printing only captures this) */}
+      {/* 2. The Certificate Card */}
       <div className="verify-print-wrapper" style={{ width: '100%', maxWidth: '900px' }}>
         <div className="printable-certificate">
           <div className="certificate-watermark" />

@@ -1,5 +1,5 @@
 import { requireRole } from '@/modules/auth/authorization'
-import { adminDb } from '@/lib/firebase-admin'
+import { prisma } from '@/lib/prisma'
 
 type AuditEntry = {
   id: string
@@ -14,16 +14,20 @@ type AuditEntry = {
 export default async function AuditPage() {
   await requireRole(['ADMIN', 'AUDITOR'])
 
-  const snapshot = await adminDb
-    .collection('audit_logs')
-    .get()
+  const logsRaw = await prisma.auditLog.findMany({
+    orderBy: { createdAt: 'desc' },
+    take: 100,
+  })
 
-  const logs: AuditEntry[] = (snapshot.docs.map((doc) => ({
-    id: doc.id,
-    ...doc.data(),
-  })) as AuditEntry[])
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 100)
+  const logs: AuditEntry[] = logsRaw.map((log) => ({
+    id: log.id,
+    actorUserId: log.actorUserId,
+    action: log.action,
+    entityType: log.entityType,
+    entityId: log.entityId,
+    metadata: (log.metadata as Record<string, unknown>) || null,
+    createdAt: log.createdAt.toISOString(),
+  }))
 
   return (
     <div className="page-stack">

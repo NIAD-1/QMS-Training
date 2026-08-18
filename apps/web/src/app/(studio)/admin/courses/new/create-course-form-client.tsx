@@ -20,9 +20,6 @@ const FILE_TYPE_LABELS: Record<string, string> = {
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'Word'
 }
 import { createCourseAction } from '@/modules/admin/actions'
-import { parsePresentation } from '@/lib/presentation-parser'
-import { getStorage, ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage'
-import { app } from '@/lib/firebase'
 
 export function CreateCourseFormClient() {
   const [isPending, startTransition] = useTransition()
@@ -56,26 +53,9 @@ export function CreateCourseFormClient() {
     setErrorMsg(null)
 
     if (file) {
-      setIsParsing(true)
-      try {
-        const sections = await parsePresentation(file)
-        setParsedSections(sections)
-        // Auto-fill titles if they are generic
-        if (!title || title === '') {
-          setTitle(file.name.replace(/\.[^/.]+$/, ""))
-        }
-        if (!initialLessonTitle || initialLessonTitle === 'Introduction & Objectives') {
-          if (sections.length > 0 && sections[0].title !== 'Slide 1' && sections[0].title !== 'Page 1') {
-            setInitialLessonTitle(sections[0].title)
-          } else {
-            setInitialLessonTitle(file.name.replace(/\.[^/.]+$/, ""))
-          }
-        }
-      } catch (err) {
-        console.error('File parsing during initialization failed:', err)
-        setErrorMsg('Could not parse presentation into web sections. The file will be uploaded as a standard document fallback.')
+      if (!title) {
+        setTitle(file.name.replace(/\.[^/.]+$/, ""))
       }
-      setIsParsing(false)
     }
   }
 
@@ -84,46 +64,6 @@ export function CreateCourseFormClient() {
     if (!code.trim() || !title.trim() || !description.trim()) {
       alert('Please fill out all required course fields.')
       return
-    }
-
-    let finalSlideDeckUrl = initialStreamEmbedUrl
-    let finalContentBody = initialLessonBody
-
-    // If presentation is selected for slide deck parsing
-    if (initialLessonType === 'SLIDE_DECK' && presentationFile) {
-      setIsUploading(true)
-      setErrorMsg(null)
-      try {
-        const storage = getStorage(app)
-        // We use a unique course folder since we don't have the courseId yet, we can group under 'new_courses'
-        const storageRef = ref(storage, `courses/new_courses/presentations/${Date.now()}_${presentationFile.name}`)
-        
-        const uploadPromise = new Promise<string>((resolve, reject) => {
-          const uploadTask = uploadBytesResumable(storageRef, presentationFile)
-          uploadTask.on('state_changed', 
-            (snapshot) => {
-              const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100
-              setUploadProgress(Math.round(progress))
-            },
-            (err) => reject(err),
-            async () => {
-              const downloadURL = await getDownloadURL(uploadTask.snapshot.ref)
-              resolve(downloadURL)
-            }
-          )
-        })
-
-        finalSlideDeckUrl = await uploadPromise
-        if (parsedSections) {
-          finalContentBody = JSON.stringify(parsedSections)
-        }
-      } catch (err) {
-        console.error('Upload failed:', err)
-        setErrorMsg('Failed to upload presentation file. Please try again.')
-        setIsUploading(false)
-        return
-      }
-      setIsUploading(false)
     }
 
     startTransition(async () => {
@@ -139,14 +79,14 @@ export function CreateCourseFormClient() {
         formData.append('initialDurationMinutes', initialDurationMinutes)
 
         if (initialLessonType === 'READING') {
-          formData.append('initialLessonBody', finalContentBody)
+          formData.append('initialLessonBody', initialLessonBody)
         } else if (initialLessonType === 'SLIDE_DECK') {
-          formData.append('initialSlideDeckUrl', finalSlideDeckUrl)
-          formData.append('initialLessonBody', finalContentBody)
+          formData.append('initialSlideDeckUrl', initialStreamEmbedUrl)
+          formData.append('initialLessonBody', initialLessonBody)
         } else if (initialLessonType === 'VIDEO') {
-          formData.append('initialStreamEmbedUrl', finalSlideDeckUrl)
+          formData.append('initialStreamEmbedUrl', initialStreamEmbedUrl)
         } else if (initialLessonType === 'DOCUMENT') {
-          formData.append('initialResourceUrl', finalSlideDeckUrl)
+          formData.append('initialResourceUrl', initialStreamEmbedUrl)
         }
 
         await createCourseAction(formData)

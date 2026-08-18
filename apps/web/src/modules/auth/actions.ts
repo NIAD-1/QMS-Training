@@ -2,16 +2,12 @@
 
 import { z } from 'zod'
 import crypto from 'crypto'
-import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { queueEmailNotification } from '@/modules/notifications/email-queue'
 import { createSessionCookie, clearSessionCookie } from './session'
 
-// Domain restriction for NAFDAC
 const ALLOWED_DOMAIN = 'nafdac.gov.ng'
 
-// Validation schemas
 const requestMagicLinkSchema = z.object({
   email: z.string().email('Invalid email address'),
   inviteCode: z.string().optional(),
@@ -30,23 +26,14 @@ const generateInviteCodeSchema = z.object({
   }).optional(),
 })
 
-/**
- * Generate a secure random token
- */
 function generateSecureToken(): string {
   return crypto.randomBytes(32).toString('hex')
 }
 
-/**
- * Validate email domain
- */
 function isValidNafdacEmail(email: string): boolean {
   return email.toLowerCase().endsWith(`@${ALLOWED_DOMAIN}`)
 }
 
-/**
- * Request a magic link for passwordless login
- */
 export async function requestMagicLinkAction(formData: FormData) {
   try {
     const rawInput = {
@@ -57,7 +44,6 @@ export async function requestMagicLinkAction(formData: FormData) {
     const validated = requestMagicLinkSchema.parse(rawInput)
     const email = validated.email.toLowerCase().trim()
     
-    // Security: Only allow NAFDAC emails
     if (!isValidNafdacEmail(email)) {
       return {
         success: false,
@@ -65,7 +51,6 @@ export async function requestMagicLinkAction(formData: FormData) {
       }
     }
     
-    // Check invite code if provided
     let inviteCodeValid = false
     if (validated.inviteCode) {
       const inviteCode = await prisma.inviteCode.findUnique({
@@ -96,11 +81,9 @@ export async function requestMagicLinkAction(formData: FormData) {
       inviteCodeValid = true
     }
     
-    // Generate magic token
     const token = generateSecureToken()
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000) // 15 minutes
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000)
     
-    // Revoke any existing unused tokens for this email
     await prisma.magicToken.updateMany({
       where: {
         email,
@@ -109,7 +92,6 @@ export async function requestMagicLinkAction(formData: FormData) {
       data: { used: true },
     })
     
-    // Create new magic token
     await prisma.magicToken.create({
       data: {
         email,
@@ -119,10 +101,8 @@ export async function requestMagicLinkAction(formData: FormData) {
       },
     })
     
-    // Generate magic link
     const magicLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/auth/verify?token=${token}&email=${encodeURIComponent(email)}`
     
-    // Queue email notification
     await queueEmailNotification({
       recipientEmail: email,
       subject: 'NAFDAC QMS Academy - Login Link',
@@ -138,7 +118,6 @@ export async function requestMagicLinkAction(formData: FormData) {
       metadata: { type: 'MAGIC_LINK', email },
     })
     
-    // If invite code was used, increment counter
     if (inviteCodeValid && validated.inviteCode) {
       await prisma.inviteCode.update({
         where: { code: validated.inviteCode },
@@ -159,9 +138,6 @@ export async function requestMagicLinkAction(formData: FormData) {
   }
 }
 
-/**
- * Verify magic link and create session
- */
 export async function verifyMagicLinkAction(formData: FormData) {
   try {
     const rawInput = {
@@ -171,7 +147,6 @@ export async function verifyMagicLinkAction(formData: FormData) {
     const validated = verifyMagicLinkSchema.parse(rawInput)
     const token = validated.token.trim()
     
-    // Find and validate token
     const magicToken = await prisma.magicToken.findUnique({
       where: { token },
     })
@@ -191,7 +166,6 @@ export async function verifyMagicLinkAction(formData: FormData) {
     }
     
     if (magicToken.expiresAt < new Date()) {
-      // Mark as used to prevent reuse
       await prisma.magicToken.update({
         where: { id: magicToken.id },
         data: { used: true },
@@ -203,46 +177,36 @@ export async function verifyMagicLinkAction(formData: FormData) {
       }
     }
     
-    // Check if user exists
     let user = await prisma.user.findUnique({
       where: { email: magicToken.email },
     })
     
-    // If user doesn't exist, create them automatically
     if (!user) {
       const emailParts = magicToken.email.split('@')[0]
-      const displayName = emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+      const displayName = emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
       
       user = await prisma.user.create({
         data: {
           email: magicToken.email,
           name: displayName,
-          role: 'LEARNER', // Default role
+          role: 'LEARNER',
           status: 'ACTIVE',
         },
       })
       
-      // Link token to user
       await prisma.magicToken.update({
         where: { id: magicToken.id },
         data: { userId: user.id },
       })
     }
     
-    // Mark token as used
     await prisma.magicToken.update({
       where: { id: magicToken.id },
       data: { used: true },
     })
     
-    // Create Firebase custom token for session
-    const { adminAuth } = await import('@/lib/firebase-admin')
-    const firebaseToken = await adminAuth.createCustomToken(user.id)
+    await createSessionCookie(user.id)
     
-    // Create session cookie
-    await createSessionCookie(firebaseToken)
-    
-    // Log audit event
     await prisma.auditLog.create({
       data: {
         actorUserId: user.id,
@@ -267,9 +231,6 @@ export async function verifyMagicLinkAction(formData: FormData) {
   }
 }
 
-/**
- * Generate invite code (Admin only)
- */
 export async function generateInviteCodeAction(formData: FormData) {
   try {
     const rawInput = {
@@ -288,16 +249,22 @@ export async function generateInviteCodeAction(formData: FormData) {
       },
     })
     
-    // Generate unique code
     const code = crypto.randomBytes(8).toString('hex').toUpperCase()
+    
+    // Find an admin user to link createdBy, or fallback
+    const systemUser = await prisma.user.findFirst({
+      where: { role: 'ADMIN' },
+    })
+
+    const createdById = systemUser?.id || '00000000-0000-0000-0000-000000000000'
     
     const inviteCode = await prisma.inviteCode.create({
       data: {
         code,
-        createdBy: 'SYSTEM', // Should be replaced with actual admin ID from session
+        createdBy: createdById,
         maxUses: validated.maxUses,
         expiresAt: validated.expiresAt ? new Date(validated.expiresAt) : null,
-        metadata: validated.metadata,
+        metadata: validated.metadata ? (validated.metadata as any) : undefined,
       },
     })
     
@@ -307,7 +274,7 @@ export async function generateInviteCodeAction(formData: FormData) {
       message: `Invite code generated: ${code}`,
       details: {
         maxUses: inviteCode.maxUses,
-        expiresAt: inviteCode.expiresAt,
+        expiresAt: inviteCode.expiresAt ? inviteCode.expiresAt.toISOString() : null,
       },
     }
   } catch (error) {
@@ -319,17 +286,11 @@ export async function generateInviteCodeAction(formData: FormData) {
   }
 }
 
-/**
- * List active invite codes (Admin only)
- */
 export async function listInviteCodesAction() {
   try {
     const inviteCodes = await prisma.inviteCode.findMany({
       where: { isActive: true },
       orderBy: { createdAt: 'desc' },
-      include: {
-        createdByUser: true,
-      },
     })
     
     return {
@@ -345,9 +306,6 @@ export async function listInviteCodesAction() {
   }
 }
 
-/**
- * Revoke invite code (Admin only)
- */
 export async function revokeInviteCodeAction(code: string) {
   try {
     await prisma.inviteCode.update({

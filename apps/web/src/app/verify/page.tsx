@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
-import { adminDb } from '@/lib/firebase-admin'
+import { prisma } from '@/lib/prisma'
+import { getUserById } from '@/modules/users/repository'
+import { getCourseById } from '@/modules/courses/repository'
 
 export default async function VerifyCertificatePage({
   searchParams,
@@ -30,13 +32,11 @@ export default async function VerifyCertificatePage({
     )
   }
 
-  const certSnapshot = await adminDb
-    .collection('certificates')
-    .where('verificationToken', '==', token)
-    .limit(1)
-    .get()
+  const cert = await prisma.certificate.findUnique({
+    where: { verificationToken: token },
+  })
 
-  if (certSnapshot.empty) {
+  if (!cert) {
     return (
       <div className="landing-layout" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ maxWidth: '400px', width: '100%', textAlign: 'center' }}>
@@ -51,16 +51,15 @@ export default async function VerifyCertificatePage({
     )
   }
 
-  const certDoc = certSnapshot.docs[0].data()
-  const userDoc = await adminDb.collection('users').doc(certDoc.userId).get()
-  const courseDoc = await adminDb.collection('courses').doc(certDoc.courseId).get()
+  const user = await getUserById(cert.userId)
+  const course = await getCourseById(cert.courseId)
 
-  const userName = userDoc.exists ? userDoc.data()?.name : 'Unknown User'
-  const courseTitle = courseDoc.exists ? courseDoc.data()?.title : 'Unknown Course'
+  const userName = user?.name ?? 'Unknown User'
+  const courseTitle = course?.title ?? 'Unknown Course'
 
-  const issueDate = new Date(certDoc.issuedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-  const isExpired = certDoc.expiresAt && new Date() > new Date(certDoc.expiresAt)
-  const expiryDate = certDoc.expiresAt ? new Date(certDoc.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Never'
+  const issueDate = new Date(cert.issuedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  const isExpired = cert.expiresAt && new Date() > new Date(cert.expiresAt)
+  const expiryDate = cert.expiresAt ? new Date(cert.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Never'
 
   return (
     <div className="landing-layout" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc' }}>
@@ -101,7 +100,7 @@ export default async function VerifyCertificatePage({
           <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1.5rem' }}>
             <span style={{ fontSize: '0.8rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px' }}>Certificate Number</span>
             <p style={{ fontFamily: 'monospace', fontWeight: 600, color: '#475569', margin: '0.25rem 0 0', background: '#e2e8f0', padding: '0.5rem', borderRadius: '6px', width: 'fit-content' }}>
-              {certDoc.certificateNumber}
+              {cert.certificateNumber}
             </p>
           </div>
         </div>

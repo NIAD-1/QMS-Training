@@ -2,8 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 
-import { adminDb } from '@/lib/firebase-admin'
-import { queueEmailNotification as queueEmail } from '@/lib/email-sender'
+import { prisma } from '@/lib/prisma'
+import { queueEmailNotification } from '@/modules/notifications/email-queue'
 import { requireRole, requireUser } from '@/modules/auth/authorization'
 import { getCourseById } from '@/modules/courses/repository'
 import { createNotification } from '@/modules/notifications/repository'
@@ -16,7 +16,7 @@ function parseDateTime(value: FormDataEntryValue | null) {
   if (!raw) return null
   const parsed = new Date(raw)
   if (Number.isNaN(parsed.getTime())) return null
-  return parsed.toISOString()
+  return parsed
 }
 
 function parseRating(value: FormDataEntryValue | null) {
@@ -42,52 +42,49 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
     return
   }
 
-  const now = new Date().toISOString()
-
-  const sessionRef = await adminDb.collection('training_sessions').add({
-    courseId,
-    title,
-    summary,
-    startsAt,
-    endsAt,
-    timezone,
-    organizerName,
-    teamsJoinUrl,
-    teamsMeetingId,
-    attendanceCode,
-    status: 'SCHEDULED' satisfies TrainingSessionStatus,
-    recordingUrl: null,
-    recordingEmbedUrl: null,
-    createdById: user.id,
-    createdAt: now,
-    updatedAt: now,
+  const session = await prisma.trainingSession.create({
+    data: {
+      courseId,
+      title,
+      summary,
+      startsAt,
+      endsAt,
+      timezone,
+      trainerName: organizerName,
+      teamsJoinUrl,
+      teamsMeetingId,
+      attendanceCode,
+      status: 'SCHEDULED' satisfies TrainingSessionStatus,
+      createdById: user.id,
+    },
   })
 
   const course = await getCourseById(courseId)
   const courseHref = course ? `/courses/${encodeURIComponent(course.code)}#live-sessions` : '/courses'
-  const assignmentsSnapshot = await adminDb
-    .collection('assignments')
-    .where('courseId', '==', courseId)
-    .where('status', 'in', ['ASSIGNED', 'IN_PROGRESS', 'COMPLETED'])
-    .get()
 
-  for (const assignment of assignmentsSnapshot.docs) {
-    const assignedUserId = assignment.data().userId as string | undefined
+  const assignments = await prisma.courseAssignment.findMany({
+    where: {
+      courseId,
+      status: { in: ['ASSIGNED', 'IN_PROGRESS', 'COMPLETED'] },
+    },
+    select: { userId: true },
+  })
 
-    if (assignedUserId) {
+  for (const assignment of assignments) {
+    if (assignment.userId) {
       await createNotification({
-        userId: assignedUserId,
+        userId: assignment.userId,
         title: 'Live training scheduled',
-        body: `${title} has been scheduled for ${new Date(startsAt).toLocaleString('en-GB')}. The Teams link is available on your dashboard feed.`,
+        body: `${title} has been scheduled for ${startsAt.toLocaleString('en-GB')}. The Teams link is available on your dashboard feed.`,
         href: courseHref,
         tone: 'INFO',
         metadata: {
           type: 'live_training_scheduled',
           courseId,
-          sessionId: sessionRef.id,
+          sessionId: session.id,
           teamsJoinUrl,
         },
-        idempotencyKey: `live_session_${sessionRef.id}_${assignedUserId}`,
+        idempotencyKey: `live_session_${session.id}_${assignment.userId}`,
       })
     }
   }
@@ -104,30 +101,15 @@ export async function attachSessionRecordingAction(sessionId: string, formData: 
   const recordingUrl = (formData.get('recordingUrl') as string)?.trim() || null
   const recordingEmbedUrl = (formData.get('recordingEmbedUrl') as string)?.trim() || null
   const status = ((formData.get('status') as string)?.trim() || 'COMPLETED') as TrainingSessionStatus
-  const session = await getTrainingSessionById(sessionId)
 
-  await adminDb.collection('training_sessions').doc(sessionId).update({
-    recordingUrl,
-    recordingEmbedUrl,
-    status,
-    updatedAt: new Date().toISOString(),
-  })
-
-  if (session && (recordingUrl || recordingEmbedUrl)) {
-    await adminDb.collection('email_broadcast_jobs').doc(`recording_${sessionId}`).set({
-      type: 'live_training_recording',
-      audience: 'REGISTERED_USERS',
-      sessionId,
-      courseId: session.courseId,
-      subject: `Recording available: ${session.title}`,
-      bodyTemplate: `The recording for ${session.title} is now available in the LMS.`,
+  await prisma.trainingSession.update({
+    where: { id: sessionId },
+    data: {
       recordingUrl,
       recordingEmbedUrl,
-      status: 'QUEUED',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }, { merge: true })
-  }
+      status,
+    },
+  })
 
   revalidatePath('/admin/courses')
   revalidatePath('/courses')
@@ -145,24 +127,28 @@ export async function registerForTrainingSessionAction(sessionId: string, course
     return { success: false, message: 'This training session has been cancelled.' }
   }
 
-  const now = new Date().toISOString()
+  await prisma.trainingRegistration.upsert({
+    where: {
+      sessionId_userId: { sessionId, userId: user.id },
+    },
+    create: {
+      sessionId,
+      courseId,
+      userId: user.id,
+      status: 'REGISTERED',
+    },
+    update: {
+      status: 'REGISTERED',
+    },
+  })
 
-  await adminDb.collection('training_registrations').doc(`${sessionId}_${user.id}`).set({
-    sessionId,
-    courseId,
+  await queueEmailNotification({
+    recipientEmail: user.email,
+    subject: `Training registration confirmed: ${session.title}`,
+    body: `Hello ${user.name},\n\nYour registration for ${session.title} is confirmed.\nStart time: ${new Date(session.startsAt).toLocaleString('en-GB')}.\n${session.teamsJoinUrl ? `Join link: ${session.teamsJoinUrl}\n` : ''}\nPlease sign attendance from the LMS during the session.`,
     userId: user.id,
-    status: 'REGISTERED',
-    registeredAt: now,
-    updatedAt: now,
-  }, { merge: true })
-
-  await queueEmail(
-    user.id,
-    user.email,
-    `Training registration confirmed: ${session.title}`,
-    `Hello ${user.name},\n\nYour registration for ${session.title} is confirmed.\nStart time: ${new Date(session.startsAt).toLocaleString('en-GB')}.\n${session.teamsJoinUrl ? `Join link: ${session.teamsJoinUrl}\n` : ''}\nPlease sign attendance from the LMS during the session.`,
-    { type: 'live_training_registration', sessionId, courseId },
-  )
+    metadata: { type: 'live_training_registration', sessionId, courseId },
+  })
 
   await createNotification({
     userId: user.id,
@@ -174,7 +160,7 @@ export async function registerForTrainingSessionAction(sessionId: string, course
     idempotencyKey: `live_registration_${sessionId}_${user.id}`,
   })
 
-  revalidatePath(`/courses`)
+  revalidatePath('/courses')
   revalidatePath('/dashboard')
   revalidatePath('/notifications')
 
@@ -195,29 +181,37 @@ export async function submitSessionAttendanceAction(sessionId: string, courseId:
     return { success: false, message: 'Attendance code is incorrect.' }
   }
 
-  const now = new Date().toISOString()
-
-  await adminDb.collection('training_registrations').doc(`${sessionId}_${user.id}`).set({
-    sessionId,
-    courseId,
-    userId: user.id,
-    status: 'ATTENDED',
-    registeredAt: now,
-    updatedAt: now,
-  }, { merge: true })
-
-  await adminDb.collection('training_attendance').doc(`${sessionId}_${user.id}`).set({
-    sessionId,
-    courseId,
-    userId: user.id,
-    name: user.name,
-    email: user.email,
-    department: user.department,
-    signedAt: now,
-    source: 'PORTAL',
+  await prisma.trainingRegistration.upsert({
+    where: {
+      sessionId_userId: { sessionId, userId: user.id },
+    },
+    create: {
+      sessionId,
+      courseId,
+      userId: user.id,
+      status: 'ATTENDED',
+    },
+    update: {
+      status: 'ATTENDED',
+    },
   })
 
-  revalidatePath(`/courses`)
+  await prisma.trainingAttendance.upsert({
+    where: {
+      sessionId_userId: { sessionId, userId: user.id },
+    },
+    create: {
+      sessionId,
+      courseId,
+      userId: user.id,
+      source: 'PORTAL',
+    },
+    update: {
+      signedAt: new Date(),
+    },
+  })
+
+  revalidatePath('/courses')
 
   return { success: true, message: 'Attendance recorded.' }
 }
@@ -233,20 +227,29 @@ export async function submitTrainerEvaluationAction(sessionId: string, courseId:
     return { success: false, message: 'Please complete all trainer evaluation ratings.' }
   }
 
-  const now = new Date().toISOString()
-
-  await adminDb.collection('trainer_evaluations').doc(`${sessionId}_${user.id}`).set({
-    sessionId,
-    courseId,
-    userId: user.id,
-    contentRating,
-    trainerRating,
-    usefulnessRating,
-    comments,
-    submittedAt: now,
+  await prisma.trainerEvaluation.upsert({
+    where: {
+      sessionId_userId: { sessionId, userId: user.id },
+    },
+    create: {
+      sessionId,
+      courseId,
+      userId: user.id,
+      contentRating,
+      trainerRating,
+      usefulnessRating,
+      comments,
+    },
+    update: {
+      contentRating,
+      trainerRating,
+      usefulnessRating,
+      comments,
+      submittedAt: new Date(),
+    },
   })
 
-  revalidatePath(`/courses`)
+  revalidatePath('/courses')
 
   return { success: true, message: 'Trainer evaluation submitted.' }
 }

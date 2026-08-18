@@ -1,5 +1,4 @@
-import { adminDb } from '@/lib/firebase-admin'
-
+import { prisma } from '@/lib/prisma'
 import type { InAppNotification, NotificationTone } from './types'
 
 type CreateNotificationInput = {
@@ -12,6 +11,20 @@ type CreateNotificationInput = {
   idempotencyKey?: string
 }
 
+function mapNotification(n: any): InAppNotification {
+  return {
+    id: n.id,
+    userId: n.userId,
+    title: n.title,
+    body: n.body,
+    href: n.href,
+    tone: (n.tone as NotificationTone) || 'INFO',
+    readAt: n.readAt ? n.readAt.toISOString() : null,
+    createdAt: n.createdAt.toISOString(),
+    metadata: (n.metadata as Record<string, unknown>) || null,
+  }
+}
+
 export async function createNotification({
   userId,
   title,
@@ -21,77 +34,67 @@ export async function createNotification({
   metadata = null,
   idempotencyKey,
 }: CreateNotificationInput) {
-  const now = new Date().toISOString()
-  const payload = {
-    userId,
-    title,
-    body,
-    href,
-    tone,
-    metadata,
-    readAt: null,
-    createdAt: now,
-  }
-
   if (idempotencyKey) {
-    await adminDb.collection('notifications').doc(idempotencyKey).set(payload, { merge: true })
-    return idempotencyKey
+    const existing = await prisma.notification.findUnique({
+      where: { id: idempotencyKey },
+    })
+    if (existing) return existing.id
   }
 
-  const ref = await adminDb.collection('notifications').add(payload)
-  return ref.id
+  const created = await prisma.notification.create({
+    data: {
+      ...(idempotencyKey ? { id: idempotencyKey } : {}),
+      userId,
+      title,
+      body,
+      href,
+      tone,
+      metadata: metadata ? (metadata as any) : undefined,
+    },
+  })
+
+  return created.id
 }
 
 export async function getNotificationsForUser(userId: string, limit = 20): Promise<InAppNotification[]> {
-  const snapshot = await adminDb
-    .collection('notifications')
-    .where('userId', '==', userId)
-    .get()
+  const notifications = await prisma.notification.findMany({
+    where: { userId },
+    orderBy: { createdAt: 'desc' },
+    take: limit,
+  })
 
-  return snapshot.docs
-    .map((doc) => ({ id: doc.id, ...doc.data() }) as InAppNotification)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, limit)
+  return notifications.map(mapNotification)
 }
 
-export async function getUnreadNotificationCount(userId: string) {
-  const snapshot = await adminDb
-    .collection('notifications')
-    .where('userId', '==', userId)
-    .where('readAt', '==', null)
-    .get()
-
-  return snapshot.size
+export async function getUnreadNotificationCount(userId: string): Promise<number> {
+  return prisma.notification.count({
+    where: {
+      userId,
+      readAt: null,
+    },
+  })
 }
 
-export async function markNotificationRead(notificationId: string, userId: string) {
-  const doc = await adminDb.collection('notifications').doc(notificationId).get()
+export async function markNotificationRead(notificationId: string, userId: string): Promise<boolean> {
+  const existing = await prisma.notification.findFirst({
+    where: { id: notificationId, userId },
+  })
 
-  if (!doc.exists || doc.data()?.userId !== userId) {
-    return false
-  }
+  if (!existing) return false
 
-  await doc.ref.update({
-    readAt: new Date().toISOString(),
+  await prisma.notification.update({
+    where: { id: notificationId },
+    data: { readAt: new Date() },
   })
 
   return true
 }
 
-export async function markAllNotificationsRead(userId: string) {
-  const snapshot = await adminDb
-    .collection('notifications')
-    .where('userId', '==', userId)
-    .where('readAt', '==', null)
-    .get()
-
-  const now = new Date().toISOString()
-  const batch = adminDb.batch()
-
-  snapshot.docs.forEach((doc) => {
-    batch.update(doc.ref, { readAt: now })
+export async function markAllNotificationsRead(userId: string): Promise<number> {
+  const result = await prisma.notification.updateMany({
+    where: { userId, readAt: null },
+    data: { readAt: new Date() },
   })
 
-  await batch.commit()
-  return snapshot.size
+  return result.count
 }

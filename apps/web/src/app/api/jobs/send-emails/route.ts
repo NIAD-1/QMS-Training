@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminDb } from '@/lib/firebase-admin'
+import { prisma } from '@/lib/prisma'
 import { sendEmailViaWebhook } from '@/lib/email-sender'
 
 const MAX_JOBS_PER_RUN = 50
 
 function isAuthorized(request: NextRequest) {
   const secret = process.env.JOB_SECRET
-  if (!secret) return true // Allow local testing if secret not set
+  if (!secret) return true
   return request.headers.get('x-job-secret') === secret
 }
 
@@ -15,20 +15,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  // Find queued emails
-  const snapshot = await adminDb
-    .collection('email_notifications')
-    .where('status', '==', 'QUEUED')
-    .orderBy('createdAt', 'asc')
-    .limit(MAX_JOBS_PER_RUN)
-    .get()
+  const queuedEmails = await prisma.emailNotification.findMany({
+    where: { status: 'QUEUED' },
+    orderBy: { queuedAt: 'asc' },
+    take: MAX_JOBS_PER_RUN,
+  })
 
   let processed = 0
   let failed = 0
 
-  for (const doc of snapshot.docs) {
-    const emailData = doc.data()
-    
+  for (const emailData of queuedEmails) {
     try {
       const success = await sendEmailViaWebhook(
         emailData.recipientEmail,
@@ -36,25 +32,36 @@ export async function POST(request: NextRequest) {
         emailData.body
       )
 
+      const now = new Date()
+
       if (success) {
-        await doc.ref.update({
-          status: 'SENT',
-          processedAt: new Date().toISOString(),
+        await prisma.emailNotification.update({
+          where: { id: emailData.id },
+          data: {
+            status: 'SENT',
+            sentAt: now,
+          },
         })
         processed++
       } else {
-        await doc.ref.update({
-          status: 'FAILED',
-          error: 'Webhook rejected the request',
-          processedAt: new Date().toISOString(),
+        await prisma.emailNotification.update({
+          where: { id: emailData.id },
+          data: {
+            status: 'FAILED',
+            failureReason: 'Webhook rejected the request',
+            failedAt: now,
+          },
         })
         failed++
       }
     } catch (error) {
-      await doc.ref.update({
-        status: 'FAILED',
-        error: error instanceof Error ? error.message : 'Unknown error',
-        processedAt: new Date().toISOString(),
+      await prisma.emailNotification.update({
+        where: { id: emailData.id },
+        data: {
+          status: 'FAILED',
+          failureReason: error instanceof Error ? error.message : 'Unknown error',
+          failedAt: new Date(),
+        },
       })
       failed++
     }
@@ -64,6 +71,6 @@ export async function POST(request: NextRequest) {
     message: 'Email queue processed',
     processed,
     failed,
-    remainingQueueSize: snapshot.size
+    remainingQueueSize: queuedEmails.length,
   })
 }

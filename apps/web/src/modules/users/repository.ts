@@ -1,105 +1,115 @@
-import { adminDb } from '@/lib/firebase-admin'
+import { prisma } from '@/lib/prisma'
 import type { PortalUser, UserRole } from './types'
 
-export async function getUserById(userId: string): Promise<PortalUser | null> {
-  const doc = await adminDb.collection('users').doc(userId).get()
-
-  if (!doc.exists) {
-    return null
+function mapUser(u: any): PortalUser {
+  return {
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    role: u.role as UserRole,
+    title: u.department ? `${u.department} Staff` : 'Staff',
+    department: u.department || 'General',
+    status: u.status,
+    managerId: u.managerId,
+    employeeId: u.employeeId,
+    createdAt: u.createdAt.toISOString(),
+    updatedAt: u.updatedAt.toISOString(),
   }
+}
 
-  return { id: doc.id, ...doc.data() } as PortalUser
+export async function getUserById(userId: string): Promise<PortalUser | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+  })
+
+  if (!user) return null
+  return mapUser(user)
 }
 
 export async function getUserByEmail(email: string): Promise<PortalUser | null> {
-  const snapshot = await adminDb
-    .collection('users')
-    .where('email', '==', email)
-    .limit(1)
-    .get()
+  const user = await prisma.user.findUnique({
+    where: { email: email.toLowerCase().trim() },
+  })
 
-  if (snapshot.empty) {
-    return null
-  }
-
-  const doc = snapshot.docs[0]
-  return { id: doc.id, ...doc.data() } as PortalUser
+  if (!user) return null
+  return mapUser(user)
 }
 
 export async function getAllUsers(): Promise<PortalUser[]> {
-  const snapshot = await adminDb
-    .collection('users')
-    .get()
+  const users = await prisma.user.findMany({
+    orderBy: { name: 'asc' },
+  })
 
-  return snapshot.docs
-    .map((doc) => ({ id: doc.id, ...doc.data() }) as PortalUser)
-    .sort((a, b) => a.name.localeCompare(b.name))
+  return users.map(mapUser)
 }
 
 export async function getUsersByDepartment(department: string): Promise<PortalUser[]> {
-  const snapshot = await adminDb
-    .collection('users')
-    .where('department', '==', department)
-    .where('status', '==', 'ACTIVE')
-    .get()
+  const users = await prisma.user.findMany({
+    where: { department, status: 'ACTIVE' },
+    orderBy: { name: 'asc' },
+  })
 
-  return snapshot.docs
-    .map((doc) => ({ id: doc.id, ...doc.data() }) as PortalUser)
-    .sort((a, b) => a.name.localeCompare(b.name))
+  return users.map(mapUser)
 }
 
 export async function getUsersByRole(role: UserRole): Promise<PortalUser[]> {
-  const snapshot = await adminDb
-    .collection('users')
-    .where('role', '==', role)
-    .where('status', '==', 'ACTIVE')
-    .get()
+  const users = await prisma.user.findMany({
+    where: { role, status: 'ACTIVE' },
+    orderBy: { name: 'asc' },
+  })
 
-  return snapshot.docs
-    .map((doc) => ({ id: doc.id, ...doc.data() }) as PortalUser)
-    .sort((a, b) => a.name.localeCompare(b.name))
+  return users.map(mapUser)
 }
 
 export async function getTeamMembers(managerId: string): Promise<PortalUser[]> {
-  const snapshot = await adminDb
-    .collection('users')
-    .where('managerId', '==', managerId)
-    .where('status', '==', 'ACTIVE')
-    .get()
+  const users = await prisma.user.findMany({
+    where: { managerId, status: 'ACTIVE' },
+    orderBy: { name: 'asc' },
+  })
 
-  return snapshot.docs
-    .map((doc) => ({ id: doc.id, ...doc.data() }) as PortalUser)
-    .sort((a, b) => a.name.localeCompare(b.name))
+  return users.map(mapUser)
 }
 
 export async function getDepartments(): Promise<string[]> {
-  const snapshot = await adminDb
-    .collection('users')
-    .where('status', '==', 'ACTIVE')
-    .get()
-
-  const departments = new Set<string>()
-  snapshot.docs.forEach((doc) => {
-    const dept = doc.data().department
-    if (dept) departments.add(dept)
+  const departments = await prisma.user.findMany({
+    where: { status: 'ACTIVE', department: { not: null } },
+    select: { department: true },
+    distinct: ['department'],
   })
 
-  return Array.from(departments).sort()
+  return departments
+    .map((d) => d.department)
+    .filter((d): d is string => Boolean(d))
+    .sort()
 }
 
 export async function createUser(userId: string, data: Omit<PortalUser, 'id' | 'createdAt' | 'updatedAt'>) {
-  const now = new Date().toISOString()
-  await adminDb.collection('users').doc(userId).set({
-    ...data,
-    createdAt: now,
-    updatedAt: now,
+  return prisma.user.create({
+    data: {
+      id: userId,
+      name: data.name,
+      email: data.email,
+      role: data.role,
+      department: data.department,
+      status: data.status,
+      managerId: data.managerId,
+      employeeId: data.employeeId,
+    },
   })
 }
 
 export async function updateUser(userId: string, data: Partial<PortalUser>) {
-  await adminDb.collection('users').doc(userId).update({
-    ...data,
-    updatedAt: new Date().toISOString(),
+  return prisma.user.update({
+    where: { id: userId },
+    data: {
+      ...(data.name && { name: data.name }),
+      ...(data.email && { email: data.email }),
+      ...(data.role && { role: data.role }),
+      ...(data.department && { department: data.department }),
+      ...(data.status && { status: data.status }),
+      ...(data.managerId !== undefined && { managerId: data.managerId }),
+      ...(data.employeeId !== undefined && { employeeId: data.employeeId }),
+    },
   })
 }
 

@@ -2,7 +2,8 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { updateUserRoleAction, deactivateUserAction, activateUserAction } from '@/modules/admin/actions'
+import { updateUserRoleAction, deactivateUserAction, activateUserAction } from '@/modules/users/actions'
+import type { UserRole } from '@/modules/users/types'
 
 type Props = {
   userId: string
@@ -18,7 +19,7 @@ export function UserAdminActions({ userId, status, currentRole }: Props) {
   async function handleRoleChange(newRole: string) {
     setLoading('role')
     try {
-      await updateUserRoleAction(userId, newRole)
+      await updateUserRoleAction(userId, newRole as UserRole)
       setShowRoleSelect(false)
       router.refresh()
     } finally {

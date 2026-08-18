@@ -1,4 +1,4 @@
-import { adminDb } from '@/lib/firebase-admin'
+import { prisma } from '@/lib/prisma'
 import type { SessionUser } from '@/modules/users/types'
 import {
   getAssignmentsForUser,
@@ -122,26 +122,24 @@ async function getAdminDashboard() {
 }
 
 async function getSupervisorDashboard(user: SessionUser) {
-  const teamSnapshot = await adminDb
-    .collection('users')
-    .where('managerId', '==', user.id)
-    .where('status', '==', 'ACTIVE')
-    .get()
+  const teamMembers = await prisma.user.findMany({
+    where: { managerId: user.id, status: 'ACTIVE' },
+    select: { id: true },
+  })
 
-  const teamSize = teamSnapshot.size
-  const teamIds = teamSnapshot.docs.map((d) => d.id)
+  const teamSize = teamMembers.length
+  const teamIds = teamMembers.map((m) => m.id)
 
   let teamAssignments = 0
   let teamCompleted = 0
 
   if (teamIds.length > 0) {
-    const assignmentSnapshot = await adminDb
-      .collection('assignments')
-      .where('userId', 'in', teamIds.slice(0, 10))
-      .get()
-
-    teamAssignments = assignmentSnapshot.size
-    teamCompleted = assignmentSnapshot.docs.filter((d) => d.data().status === 'COMPLETED').length
+    teamAssignments = await prisma.courseAssignment.count({
+      where: { userId: { in: teamIds } },
+    })
+    teamCompleted = await prisma.courseAssignment.count({
+      where: { userId: { in: teamIds }, status: 'COMPLETED' },
+    })
   }
 
   const completionRate = teamAssignments > 0 ? Math.round((teamCompleted / teamAssignments) * 100) : 0
@@ -164,12 +162,12 @@ async function getSupervisorDashboard(user: SessionUser) {
 }
 
 async function getAuditorDashboard() {
-  const certSnapshot = await adminDb.collection('certificates').get()
+  const certCount = await prisma.certificate.count()
   const courses = await getAllCourses()
   const allAssignments = await getAllAssignments()
 
   const stats: StatCard[] = [
-    { label: 'Certificates Issued', value: String(certSnapshot.size), detail: 'Total verified completions' },
+    { label: 'Certificates Issued', value: String(certCount), detail: 'Total verified completions' },
     { label: 'Active Courses', value: String(courses.filter((c) => c.status === 'PUBLISHED').length), detail: 'Published training courses' },
     { label: 'Total Assignments', value: String(allAssignments.length), detail: 'All training records' },
     { label: 'Completion Evidence', value: String(allAssignments.filter((a) => a.status === 'COMPLETED').length), detail: 'Verified completed assignments' },
@@ -184,8 +182,6 @@ async function getAuditorDashboard() {
 
   return { stats, insights }
 }
-
-// ── Analytics (Admin) ────────────────────────────────────────
 
 export type AnalyticsData = {
   totalUsers: number
@@ -212,7 +208,6 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
     ? Math.round((completedAssignments / allAssignments.length) * 100)
     : 0
 
-  // Department breakdown
   const deptMap = new Map<string, { users: number; completed: number; total: number }>()
   for (const user of allUsers.filter((u) => u.status === 'ACTIVE')) {
     const dept = user.department || 'Unassigned'
@@ -231,7 +226,6 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
     rate: data.total > 0 ? Math.round((data.completed / data.total) * 100) : 0,
   })).sort((a, b) => b.rate - a.rate)
 
-  // Course breakdown
   const courseStats = courses
     .filter((c) => c.status === 'PUBLISHED')
     .map((course) => {

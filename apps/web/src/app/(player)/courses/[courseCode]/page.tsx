@@ -11,7 +11,7 @@ type Props = {
 export default async function CoursePlayerPage({ params }: Props) {
   const { courseCode } = await params
   const user = await requireUser()
-  const course = await getCourseDetail(courseCode, user)
+  const course = await getCourseDetail(courseCode, user.id)
 
   if (!course) {
     notFound()

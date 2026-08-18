@@ -46,7 +46,7 @@ export default function InviteCodesPage() {
       
       const result = await generateInviteCodeAction(formData)
       
-      if (result.success) {
+      if (result.success && result.inviteCode) {
         setNewCode(result.inviteCode)
         await loadInviteCodes()
       } else {

@@ -1,4 +1,4 @@
-import { adminDb } from '@/lib/firebase-admin'
+import { prisma } from '@/lib/prisma'
 
 type AuditLogParams = {
   action: string
@@ -10,13 +10,14 @@ type AuditLogParams = {
 
 export async function logAuditAction({ action, entityType, entityId, actorUserId, metadata }: AuditLogParams) {
   try {
-    await adminDb.collection('audit_logs').add({
-      action,
-      entityType,
-      entityId,
-      actorUserId,
-      metadata: metadata || null,
-      createdAt: new Date().toISOString()
+    await prisma.auditLog.create({
+      data: {
+        action,
+        entityType,
+        entityId,
+        actorUserId,
+        metadata: metadata ? (metadata as any) : undefined,
+      },
     })
   } catch (error) {
     console.error('Failed to write audit log:', error)

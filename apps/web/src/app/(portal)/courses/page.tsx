@@ -6,7 +6,7 @@ import { getCourseCatalog } from '@/modules/courses/repository'
 
 export default async function CoursesPage() {
   const user = await requireUser()
-  const courses = await getCourseCatalog(user)
+  const courses = await getCourseCatalog(user.id)
 
   return (
     <div className="page-stack">

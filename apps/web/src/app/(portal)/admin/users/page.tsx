@@ -1,6 +1,6 @@
 import { requireRole } from '@/modules/auth/authorization'
 import { getAllUsers, getDepartments } from '@/modules/users/repository'
-import { createUserAction } from '@/modules/admin/actions'
+import { createUserAction } from '@/modules/users/actions'
 import { UserAdminActions } from './user-admin-actions'
 import { CsvUploadClient } from './csv-upload-client'
 

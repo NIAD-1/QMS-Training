@@ -1,11 +1,4 @@
-/**
- * Power Automate Email Sender
- * 
- * Sends emails via a Power Automate HTTP webhook that triggers
- * an Office 365 Outlook "Send an email (V2)" action.
- * 
- * The webhook expects: { to, subject, body (HTML) }
- */
+import { prisma } from '@/lib/prisma'
 
 const WEBHOOK_URL = process.env.POWER_AUTOMATE_EMAIL_WEBHOOK_URL
 
@@ -39,30 +32,23 @@ export async function sendEmailViaWebhook(
 }
 
 export async function queueEmailNotification(
-  adminDb: FirebaseFirestore.Firestore,
   userId: string,
   recipientEmail: string,
   subject: string,
   body: string,
   metadata: Record<string, unknown> = {},
 ) {
-  const now = new Date().toISOString()
-  
-  // Try sending the email immediately via Power Automate Webhook
   const sent = await sendEmailViaWebhook(recipientEmail, subject, body)
-  
-  const payload = {
-    userId,
-    recipientEmail,
-    subject,
-    body,
-    status: sent ? 'SENT' : 'FAILED',
-    metadata,
-    createdAt: now,
-    updatedAt: now,
-    processedAt: sent ? now : null
-  }
 
-  // Save the result to Firestore for record-keeping
-  await adminDb.collection('email_notifications').add(payload)
+  await prisma.emailNotification.create({
+    data: {
+      userId,
+      recipientEmail,
+      subject,
+      body,
+      status: sent ? 'SENT' : 'QUEUED',
+      metadata: metadata ? (metadata as any) : undefined,
+      sentAt: sent ? new Date() : null,
+    },
+  })
 }

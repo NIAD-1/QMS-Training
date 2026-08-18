@@ -2,7 +2,7 @@
 
 import { useState, useRef } from 'react'
 
-import { bulkCreateUsersAction } from '@/modules/admin/actions'
+import { bulkCreateUsersAction } from '@/modules/users/actions'
 
 export function CsvUploadClient() {
   const [isUploading, setIsUploading] = useState(false)
@@ -50,7 +50,7 @@ export function CsvUploadClient() {
         usersData.push({
           name: columns[nameIdx],
           email: columns[emailIdx],
-          role: columns[roleIdx].toUpperCase(), // LEARNER, SUPERVISOR, etc
+          role: columns[roleIdx].toUpperCase() as any, // LEARNER, SUPERVISOR, etc
           department: columns[deptIdx],
           title: titleIdx !== -1 ? columns[titleIdx] : '',
         })
@@ -59,7 +59,7 @@ export function CsvUploadClient() {
       const response = await bulkCreateUsersAction(usersData)
       
       if (response.success) {
-        setSuccessMsg(`Successfully imported ${response.count} users.`)
+        setSuccessMsg(`Successfully imported ${response.createdCount} users.`)
         if (fileInputRef.current) {
           fileInputRef.current.value = ''
         }

@@ -1,59 +1,129 @@
-import { adminDb } from '@/lib/firebase-admin'
-
+import { prisma } from '@/lib/prisma'
 import type {
   AttendanceRecord,
   TrainerEvaluation,
   TrainingRegistration,
   TrainingSession,
   TrainingSessionView,
+  TrainingSessionStatus,
 } from './types'
 
-function sortByStartDate(a: TrainingSession, b: TrainingSession) {
-  return new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()
+function mapSession(s: any): TrainingSession {
+  return {
+    id: s.id,
+    courseId: s.courseId,
+    title: s.title,
+    summary: s.summary || null,
+    startsAt: s.startsAt.toISOString(),
+    endsAt: s.endsAt ? s.endsAt.toISOString() : null,
+    timezone: s.timezone || 'Africa/Lagos',
+    organizerName: s.trainerName || null,
+    teamsJoinUrl: s.teamsJoinUrl || null,
+    teamsMeetingId: s.teamsMeetingId || null,
+    attendanceCode: s.attendanceCode || null,
+    status: s.status as TrainingSessionStatus,
+    recordingUrl: s.recordingUrl || null,
+    recordingEmbedUrl: s.recordingEmbedUrl || null,
+    createdById: s.createdById,
+    createdAt: s.createdAt.toISOString(),
+    updatedAt: s.updatedAt.toISOString(),
+  }
+}
+
+function mapRegistration(r: any): TrainingRegistration {
+  return {
+    id: r.id,
+    sessionId: r.sessionId,
+    courseId: r.courseId,
+    userId: r.userId,
+    status: r.status as any,
+    registeredAt: r.registeredAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+  }
+}
+
+function mapAttendance(a: any): AttendanceRecord {
+  return {
+    id: a.id,
+    sessionId: a.sessionId,
+    courseId: a.courseId,
+    userId: a.userId,
+    name: a.user?.name || 'Learner',
+    email: a.user?.email || '',
+    department: a.user?.department || 'General',
+    signedAt: a.signedAt.toISOString(),
+    source: 'PORTAL',
+  }
+}
+
+function mapEvaluation(e: any): TrainerEvaluation {
+  return {
+    id: e.id,
+    sessionId: e.sessionId,
+    courseId: e.courseId,
+    userId: e.userId,
+    contentRating: e.contentRating,
+    trainerRating: e.trainerRating,
+    usefulnessRating: e.usefulnessRating,
+    comments: e.comments || null,
+    submittedAt: e.submittedAt.toISOString(),
+  }
 }
 
 export async function getTrainingSessionsForCourse(courseId: string): Promise<TrainingSession[]> {
-  const snapshot = await adminDb
-    .collection('training_sessions')
-    .where('courseId', '==', courseId)
-    .get()
-
-  return snapshot.docs
-    .map((doc) => ({ id: doc.id, ...doc.data() }) as TrainingSession)
-    .sort(sortByStartDate)
+  const sessions = await prisma.trainingSession.findMany({
+    where: { courseId },
+    orderBy: { startsAt: 'asc' },
+  })
+  return sessions.map(mapSession)
 }
 
 export async function getTrainingSessionById(sessionId: string): Promise<TrainingSession | null> {
-  const doc = await adminDb.collection('training_sessions').doc(sessionId).get()
-  if (!doc.exists) return null
-  return { id: doc.id, ...doc.data() } as TrainingSession
+  const session = await prisma.trainingSession.findUnique({
+    where: { id: sessionId },
+  })
+  if (!session) return null
+  return mapSession(session)
 }
 
 export async function getSessionRegistration(
   sessionId: string,
   userId: string,
 ): Promise<TrainingRegistration | null> {
-  const doc = await adminDb.collection('training_registrations').doc(`${sessionId}_${userId}`).get()
-  if (!doc.exists) return null
-  return { id: doc.id, ...doc.data() } as TrainingRegistration
+  const reg = await prisma.trainingRegistration.findUnique({
+    where: {
+      sessionId_userId: { sessionId, userId },
+    },
+  })
+  if (!reg) return null
+  return mapRegistration(reg)
 }
 
 export async function getSessionAttendance(
   sessionId: string,
   userId: string,
 ): Promise<AttendanceRecord | null> {
-  const doc = await adminDb.collection('training_attendance').doc(`${sessionId}_${userId}`).get()
-  if (!doc.exists) return null
-  return { id: doc.id, ...doc.data() } as AttendanceRecord
+  const att = await prisma.trainingAttendance.findUnique({
+    where: {
+      sessionId_userId: { sessionId, userId },
+    },
+    include: { user: true },
+  })
+  if (!att) return null
+  return mapAttendance(att)
 }
 
 export async function getTrainerEvaluation(
   sessionId: string,
   userId: string,
 ): Promise<TrainerEvaluation | null> {
-  const doc = await adminDb.collection('trainer_evaluations').doc(`${sessionId}_${userId}`).get()
-  if (!doc.exists) return null
-  return { id: doc.id, ...doc.data() } as TrainerEvaluation
+  const ev = await prisma.trainerEvaluation.findUnique({
+    where: {
+      sessionId_userId: { sessionId, userId },
+    },
+  })
+  if (!ev) return null
+  return mapEvaluation(ev)
 }
 
 export async function getTrainingSessionViewsForUser(
@@ -73,10 +143,8 @@ export async function getTrainingSessionViewsForUser(
 }
 
 export async function getRegistrationsForSession(sessionId: string): Promise<TrainingRegistration[]> {
-  const snapshot = await adminDb
-    .collection('training_registrations')
-    .where('sessionId', '==', sessionId)
-    .get()
-
-  return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }) as TrainingRegistration)
+  const regs = await prisma.trainingRegistration.findMany({
+    where: { sessionId },
+  })
+  return regs.map(mapRegistration)
 }
