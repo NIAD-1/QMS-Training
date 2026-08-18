@@ -49,26 +49,34 @@ export function CatalogueClient({ categories, totalCourses }: Props) {
     <>
       <div className="catalogue-filters" style={{ marginBottom: '2rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <div className="search-bar" style={{ position: 'relative', maxWidth: '400px' }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" style={{ position: 'absolute', left: '12px', top: '10px' }}>
+          <label htmlFor="course-search" className="sr-only">Search courses</label>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" style={{ position: 'absolute', left: '12px', top: '10px' }} aria-hidden="true">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
           <input 
+            id="course-search"
             type="text" 
             placeholder="Search by title, code or keyword..." 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Search courses by title, code, or keyword"
             style={{ width: '100%', padding: '0.6rem 1rem 0.6rem 2.5rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }}
           />
         </div>
 
-        <nav className="catalogue-nav" aria-label="Course categories" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <nav className="catalogue-nav" aria-label="Course categories" role="tablist" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
           <button 
             onClick={() => setActiveCategory(null)}
             className={`catalogue-nav-pill ${!activeCategory ? 'active' : ''}`}
+            role="tab"
+            aria-selected={!activeCategory}
+            id="tab-all-categories"
+            aria-controls="course-grid"
+            tabIndex={0}
             style={{ background: !activeCategory ? '#2563eb' : '#f1f5f9', color: !activeCategory ? 'white' : '#475569', border: 'none', padding: '0.5rem 1rem', borderRadius: '20px', cursor: 'pointer', fontWeight: 500 }}
           >
-            All Categories <span>{totalCourses}</span>
+            All Categories <span aria-label={`${totalCourses} courses`}>{totalCourses}</span>
           </button>
           
           {categories.map((cat) => (
@@ -76,25 +84,50 @@ export function CatalogueClient({ categories, totalCourses }: Props) {
               key={cat.name} 
               onClick={() => setActiveCategory(cat.name)}
               className={`catalogue-nav-pill ${activeCategory === cat.name ? 'active' : ''}`}
+              role="tab"
+              aria-selected={activeCategory === cat.name}
+              id={`tab-${cat.name.toLowerCase().replace(/\s+/g, '-')}`}
+              aria-controls="course-grid"
+              tabIndex={0}
               style={{ background: activeCategory === cat.name ? '#2563eb' : '#f1f5f9', color: activeCategory === cat.name ? 'white' : '#475569', border: 'none', padding: '0.5rem 1rem', borderRadius: '20px', cursor: 'pointer', fontWeight: 500 }}
             >
-              {cat.name} <span>{cat.courses.length}</span>
+              {cat.name} <span aria-label={`${cat.courses.length} courses`}>{cat.courses.length}</span>
             </button>
           ))}
         </nav>
+        
+        <div aria-live="polite" className="sr-only">
+          {filteredCourses.length} courses found
+        </div>
       </div>
 
       {filteredCourses.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '4rem 2rem', background: '#f8fafc', borderRadius: '12px', border: '1px dashed #cbd5e1' }}>
+        <div style={{ textAlign: 'center', padding: '4rem 2rem', background: '#f8fafc', borderRadius: '12px', border: '1px dashed #cbd5e1' }} role="status">
           <p style={{ color: '#64748b', fontSize: '1.1rem' }}>No courses match your current filters.</p>
-          <button onClick={() => { setSearchQuery(''); setActiveCategory(null); }} style={{ marginTop: '1rem', background: 'transparent', color: '#2563eb', border: 'none', cursor: 'pointer', fontWeight: 600 }}>
+          <button 
+            onClick={() => { setSearchQuery(''); setActiveCategory(null); }} 
+            style={{ marginTop: '1rem', background: 'transparent', color: '#2563eb', border: 'none', cursor: 'pointer', fontWeight: 600 }}
+            aria-label="Clear all filters and show all courses"
+          >
             Clear Filters
           </button>
         </div>
       ) : (
-        <div className="catalogue-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
+        <div 
+          id="course-grid"
+          className="catalogue-grid" 
+          role="tabpanel"
+          aria-labelledby={!activeCategory ? 'tab-all-categories' : `tab-${activeCategory.toLowerCase().replace(/\s+/g, '-')}`}
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}
+        >
           {filteredCourses.map((course) => (
-            <Link key={course.id} href={`/courses/${encodeURIComponent(course.code)}`} className="catalogue-card premium-tile-card" style={{ display: 'flex', flexDirection: 'column', textDecoration: 'none', color: 'inherit', padding: '1.5rem' }}>
+            <Link 
+              key={course.id} 
+              href={`/courses/${encodeURIComponent(course.code)}`} 
+              className="catalogue-card premium-tile-card" 
+              style={{ display: 'flex', flexDirection: 'column', textDecoration: 'none', color: 'inherit', padding: '1.5rem' }}
+              aria-label={`View ${course.title} course`}
+            >
               <div style={{ marginBottom: '1rem' }}>
                 <span className="course-code" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', background: '#f1f5f9', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>{course.code}</span>
               </div>

@@ -178,9 +178,6 @@ async function parsePPTX(file: File): Promise<ContentSection[]> {
 
     const isOnlyTitle = !bodyHtml.trim()
 
-    // Debug logging (visible in browser console during upload)
-    console.log(`[PPTX Parser] Slide ${i+1}: title="${titleText}", bodyLines=${bodyTexts.length}, bodyPreview="${bodyTexts.slice(0,2).join(' | ')}"`)
-
     sections.push({
       order: i,
       title: titleText || `Slide ${i + 1}`,

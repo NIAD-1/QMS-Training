@@ -1,10 +1,14 @@
+# Dependencies
 node_modules/
+
+# Build artifacts
 .next/
-out/
+dist/
 build/
 coverage/
-.turbo/
-.DS_Store
+.nyc_output/
+
+# Environment variables
 .env
 .env.local
 .env.development.local
@@ -14,4 +18,17 @@ apps/web/.next/
 apps/web/node_modules/
 apps/web/.turbo/
 apps/web/tsconfig.tsbuildinfo
-node_modules/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*.tmp
+
+# Logs
+*.log
+
+# System files
+.DS_Store
+Thumbs.db

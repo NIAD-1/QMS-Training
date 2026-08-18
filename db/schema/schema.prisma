@@ -24,9 +24,23 @@ enum CourseStatus {
   ARCHIVED
 }
 
+enum CourseVisibility {
+  PUBLIC
+  PRIVATE
+}
+
 enum LessonType {
   VIDEO
+  READING
+  SLIDE_DECK
   DOCUMENT
+  SMART_DECK
+}
+
+enum AssessmentStage {
+  PRE_TEST
+  POST_TEST
+  MODULE_QUIZ
 }
 
 enum ResourceType {
@@ -77,31 +91,74 @@ model User {
   learningStreak     LearningStreak?
   emailNotifications EmailNotification[]
   auditEvents        AuditLog[]         @relation("AuditActor")
+  
+  // Passwordless Auth
+  magicTokens        MagicToken[]
+  
+  // Invite System
+  invitedBy          String?            @db.Uuid // ID of user who invited
+  inviteCodeUsed     String?            // Code used to join
 
   @@index([managerId])
   @@index([department])
   @@map("users")
 }
 
+// New Model for Magic Links (Passwordless Auth)
+model MagicToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  email     String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  used      Boolean  @default(false)
+  userId    String?  @db.Uuid // Link to existing user if found
+  
+  @@index([email])
+  @@index([token])
+  @@map("magic_tokens")
+}
+
+// New Model for Invite Codes (Admin generated)
+model InviteCode {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique
+  createdBy   String   @db.Uuid // Admin ID
+  maxUses     Int      @default(1)
+  currentUses Int      @default(0)
+  isActive    Boolean  @default(true)
+  expiresAt   DateTime?
+  createdAt   DateTime @default(now())
+  metadata    Json?    // Store additional info like department, role
+  
+  @@index([code])
+  @@index([createdBy])
+  @@map("invite_codes")
+}
+
 model Course {
-  id           String             @id @default(uuid()) @db.Uuid
-  code         String             @unique
-  title        String
-  description  String
-  category     String?
-  status       CourseStatus       @default(DRAFT)
-  createdById  String             @db.Uuid
-  publishedAt  DateTime?
-  archivedAt   DateTime?
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
-  createdBy    User               @relation("CourseCreator", fields: [createdById], references: [id])
-  modules      CourseModule[]
-  resources    CourseResource[]
-  assignments  CourseAssignment[]
-  assessments  Assessment[]
-  attempts     AssessmentAttempt[]
-  certificates Certificate[]
+  id                    String           @id @default(uuid()) @db.Uuid
+  code                  String           @unique
+  title                 String
+  description           String
+  category              String?
+  status                CourseStatus     @default(DRAFT)
+  isMandatory           Boolean          @default(false)
+  visibility            CourseVisibility @default(PUBLIC)
+  defaultDeadlineDays   Int?
+  certificateExpiryDays Int?
+  createdById           String           @db.Uuid
+  publishedAt           DateTime?
+  archivedAt            DateTime?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  createdBy             User             @relation("CourseCreator", fields: [createdById], references: [id])
+  modules               CourseModule[]
+  resources             CourseResource[]
+  assignments           CourseAssignment[]
+  assessments           Assessment[]
+  attempts              AssessmentAttempt[]
+  certificates          Certificate[]
 
   @@map("courses")
 }
@@ -122,23 +179,26 @@ model CourseModule {
 }
 
 model Lesson {
-  id             String           @id @default(uuid()) @db.Uuid
-  moduleId       String           @db.Uuid
+  id             String       @id @default(uuid()) @db.Uuid
+  moduleId       String       @db.Uuid
   title          String
   lessonType     LessonType
   description    String?
   summary        String?
   thumbnailUrl   String?
+  contentBody    String?
+  slideDeckUrl   String?
+  resourceUrl    String?
   transcript     String?
   streamVideoUrl String?
   streamEmbedUrl String?
   streamVideoId  String?
   durationMinutes Int?
   sortOrder      Int
-  isRequired     Boolean          @default(true)
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
-  module         CourseModule     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  isRequired     Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  module         CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   resources      CourseResource[]
   progressRecords LessonProgress[]
 
@@ -204,19 +264,23 @@ model LessonProgress {
 }
 
 model Assessment {
-  id           String               @id @default(uuid()) @db.Uuid
-  courseId     String               @db.Uuid
+  id           String            @id @default(uuid()) @db.Uuid
+  courseId     String            @db.Uuid
+  moduleId     String?           @db.Uuid
+  stage        AssessmentStage   @default(MODULE_QUIZ)
   title        String
   instructions String?
   passScore    Int
   maxAttempts  Int?
-  createdAt    DateTime             @default(now())
-  updatedAt    DateTime             @updatedAt
-  course       Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  course       Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
   questions    AssessmentQuestion[]
   attempts     AssessmentAttempt[]
 
   @@index([courseId])
+  @@index([stage])
+  @@index([moduleId])
   @@map("assessments")
 }
 

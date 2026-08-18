@@ -1,0 +1,257 @@
+{
+  "node": {
+    "0051f3e2b3bfc5d6a4a8639b1031ea5fc7d84ead31": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_1",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        }
+      },
+      "exportedName": "$$RSC_SERVER_ACTION_1",
+      "filename": "apps/web/src/modules/auth/session.ts"
+    },
+    "4014bae2ff9759aa2e4401db61cf8ea04911c94f6d": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "$$RSC_SERVER_ACTION_0",
+          "filename": "apps/web/src/modules/auth/session.ts"
+        }
+      },
+      "exportedName": "$$RSC_SERVER_ACTION_0",
+      "filename": "apps/web/src/modules/auth/session.ts"
+    },
+    "40346e0e01e82288d254e3456ffaa23227c74d9ad5": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "deactivateUserAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "deactivateUserAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "4057e135c2520a180b13fd2ba1e607a008f8ed5a68": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "activateUserAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "activateUserAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "406235bffce7dc419d66a67f43a9509c4ec6e1df80": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "assignCourseToDepartmentAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "assignCourseToDepartmentAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "4069639273826a9e12646f2499097bb639c93418e2": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "createCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "createCourseAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "4083ed49b76bf68a79a3eff334a7b74ae22b8152d1": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "publishCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "publishCourseAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "409f373c34693860b294936fec91780e3a595ed0b0": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "bulkCreateUsersAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "bulkCreateUsersAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "40c9bd869d93c3a64924ecd3adbd2009a293c0f8ed": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "archiveCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "archiveCourseAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "40dae4b66bfd4e2d147efa2887c9c8ca7d83f9f348": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "createUserAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "createUserAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "40dfa3a9b8bb5bd5c24788e042e05ceb0f424ebf94": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "assignCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "assignCourseAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "40fd1fad69352f75a955f94d072e92c536c54ccd52": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "deleteCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "deleteCourseAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "600cec9861a7e5cb31da570965dd119e1b50c5942d": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "createModuleAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "createModuleAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "6024663da0c6487a78146e8cfc4b1c5d52e011a2f5": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "updateCourseAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "updateCourseAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "60721157cc49d16a0284264dff9036b792cb5165a0": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "updateUserRoleAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "updateUserRoleAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "60fb35cbd55637626c1fa5b34ba0d36f5ef7e1caf5": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "updateCourseSettingsAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "updateCourseSettingsAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "70255897fbcbdf5dbd8b2a83867ccc59578b479e3e": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "createPrePostTestAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "createPrePostTestAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "70c25f2d655f3587db469fa703bbc7cda1b704bcfd": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "createLessonAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "createLessonAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "70cc77dedeb8c6598b174b2831c8161d5255c56e1e": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "deleteLessonAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "deleteLessonAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "70fc8769a3195b58a4ed6fbcdd291f3ef7b2f4a92a": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "createAssessmentAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "createAssessmentAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    },
+    "78242e20e12b7a985d394bc45b6dff2e6e2a861248": {
+      "workers": {
+        "app/(studio)/admin/courses/[courseCode]/page": {
+          "moduleId": 29509,
+          "async": true,
+          "exportedName": "updateLessonAction",
+          "filename": "apps/web/src/modules/admin/actions.ts"
+        }
+      },
+      "exportedName": "updateLessonAction",
+      "filename": "apps/web/src/modules/admin/actions.ts"
+    }
+  },
+  "edge": {}
+}
