@@ -81,6 +81,24 @@ export async function requestMagicLinkAction(formData: FormData) {
       inviteCodeValid = true
     }
     
+    let user = await prisma.user.findUnique({
+      where: { email },
+    })
+
+    if (!user) {
+      const emailParts = email.split('@')[0]
+      const displayName = emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
+
+      user = await prisma.user.create({
+        data: {
+          email,
+          name: displayName,
+          role: 'LEARNER',
+          status: 'ACTIVE',
+        },
+      })
+    }
+
     const token = generateSecureToken()
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000)
     
@@ -98,25 +116,32 @@ export async function requestMagicLinkAction(formData: FormData) {
         token,
         expiresAt,
         used: false,
+        userId: user.id,
       },
     })
     
-    const magicLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/auth/verify?token=${token}&email=${encodeURIComponent(email)}`
+    const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qlms.netlify.app'
+    const magicLink = `${appBaseUrl}/auth/verify?token=${token}&email=${encodeURIComponent(email)}`
     
-    await queueEmailNotification({
-      recipientEmail: email,
-      subject: 'NAFDAC QMS Academy - Login Link',
-      body: `
-        <h2>Welcome to NAFDAC QMS Academy</h2>
-        <p>Click the link below to log in (valid for 15 minutes):</p>
-        <a href="${magicLink}" style="display: inline-block; padding: 12px 24px; background-color: #007bff; color: white; text-decoration: none; border-radius: 4px; margin: 20px 0;">Log In to NAFDAC QMS Academy</a>
-        <p>If you didn't request this link, please ignore this email.</p>
-        <p><strong>Security Note:</strong> This link can only be used once and will expire in 15 minutes.</p>
-        <hr/>
-        <p style="color: #666; font-size: 12px;">NAFDAC Quality Management System Academy</p>
-      `,
-      metadata: { type: 'MAGIC_LINK', email },
-    })
+    try {
+      await queueEmailNotification({
+        recipientEmail: email,
+        subject: 'NAFDAC QMS Academy - Login Link',
+        body: `
+          <h2>Welcome to NAFDAC QMS Academy</h2>
+          <p>Click the link below to log in (valid for 15 minutes):</p>
+          <a href="${magicLink}" style="display: inline-block; padding: 12px 24px; background-color: #059669; color: white; text-decoration: none; border-radius: 6px; margin: 20px 0; font-weight: 600;">Log In to NAFDAC QMS Academy</a>
+          <p>If you didn't request this link, please ignore this email.</p>
+          <p><strong>Security Note:</strong> This link can only be used once and will expire in 15 minutes.</p>
+          <hr/>
+          <p style="color: #666; font-size: 12px;">NAFDAC Quality Management System Academy</p>
+        `,
+        userId: user.id,
+        metadata: { type: 'MAGIC_LINK', email },
+      })
+    } catch (emailErr) {
+      console.error('[MagicLink] Non-critical email notify error:', emailErr)
+    }
     
     if (inviteCodeValid && validated.inviteCode) {
       await prisma.inviteCode.update({
