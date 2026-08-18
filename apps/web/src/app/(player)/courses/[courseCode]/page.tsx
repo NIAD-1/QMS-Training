@@ -20,8 +20,14 @@ export default async function CoursePlayerPage({ params }: Props) {
   return (
     <div className="course-player-wrapper">
       <CourseReaderClient 
-        courseId={course.id} 
-        courseTitle={course.title} 
+        courseId={course.id}
+        courseCode={course.code}
+        courseTitle={course.title}
+        courseDescription={course.description}
+        courseCategory={course.category}
+        courseObjectives={course.objectives || []}
+        isMandatory={(course as any).isMandatory ?? false}
+        defaultDeadlineDays={(course as any).defaultDeadlineDays ?? null}
         modules={course.modules} 
         progress={course.progress}
         currentPhase={course.currentPhase}

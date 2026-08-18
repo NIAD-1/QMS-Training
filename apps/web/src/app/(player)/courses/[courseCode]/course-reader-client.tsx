@@ -16,7 +16,13 @@ type ReaderModule = Pick<CourseModuleView, 'id' | 'title' | 'sortOrder' | 'progr
 
 type Props = {
   courseId: string
+  courseCode: string
   courseTitle: string
+  courseDescription: string
+  courseCategory: string | null
+  courseObjectives: string[]
+  isMandatory: boolean
+  defaultDeadlineDays: number | null
   modules: ReaderModule[]
   progress: { percent: number; label: string }
   currentPhase: CourseTrainingPhase
@@ -127,11 +133,27 @@ function AssessmentPanel({ courseId, test, label, onComplete }: {
 }
 
 // ── Main Course Reader ──
-export function CourseReaderClient({ courseId, courseTitle, modules, progress, currentPhase, preTest, postTest, certificate }: Props) {
+export function CourseReaderClient({
+  courseId,
+  courseCode,
+  courseTitle,
+  courseDescription,
+  courseCategory,
+  courseObjectives,
+  isMandatory,
+  defaultDeadlineDays,
+  modules,
+  progress,
+  currentPhase,
+  preTest,
+  postTest,
+  certificate,
+}: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [phase, setPhase] = useState(currentPhase)
+  const [viewMode, setViewMode] = useState<'OVERVIEW' | 'PLAYER'>('OVERVIEW')
 
   // Anti-skip state
   const [canComplete, setCanComplete] = useState(false)
@@ -216,6 +238,207 @@ export function CourseReaderClient({ courseId, courseTitle, modules, progress, c
     setScrollPercent(percent)
     if (percent >= 95) setCanComplete(true)
   }, [])
+
+  const totalDurationMinutes = lessons.reduce((sum, l) => sum + (l.durationMinutes || 0), 0)
+  const formattedTotalDuration = totalDurationMinutes > 0
+    ? (totalDurationMinutes < 60 ? `${totalDurationMinutes} mins` : `${Math.floor(totalDurationMinutes / 60)}h ${totalDurationMinutes % 60}m`)
+    : 'Self-Paced'
+
+  const objectivesList = courseObjectives.length > 0 ? courseObjectives : [
+    'Understand NAFDAC QMS regulatory compliance and quality assurance guidelines.',
+    'Master operational protocols through interactive readings and video demonstrations.',
+    'Pass module phase gates and final post-test assessment to earn your official NAFDAC Certificate.',
+  ]
+
+  if (viewMode === 'OVERVIEW') {
+    return (
+      <div className="subpage-shell" style={{ maxWidth: '1100px', margin: '0 auto', padding: '2rem 1.5rem' }}>
+        {/* Navigation Bar */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+          <Link href="/dashboard" className="subpage-back" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#475569', textDecoration: 'none', fontWeight: 600 }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" /></svg>
+            Dashboard
+          </Link>
+          <div style={{ display: 'flex', gap: '0.5rem', background: '#e2e8f0', padding: '0.25rem', borderRadius: '8px' }}>
+            <button
+              onClick={() => setViewMode('OVERVIEW')}
+              style={{ padding: '0.4rem 1rem', borderRadius: '6px', border: 'none', background: '#ffffff', color: '#0f172a', fontWeight: 600, cursor: 'pointer', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}
+            >
+              Overview & Objectives
+            </button>
+            <button
+              onClick={() => setViewMode('PLAYER')}
+              style={{ padding: '0.4rem 1rem', borderRadius: '6px', border: 'none', background: 'transparent', color: '#64748b', fontWeight: 600, cursor: 'pointer' }}
+            >
+              Interactive Player →
+            </button>
+          </div>
+        </div>
+
+        {/* Hero Banner */}
+        <header className="feature-panel" style={{ background: 'linear-gradient(135deg, #0f2b48 0%, #1e3a5f 100%)', color: '#ffffff', borderRadius: '16px', padding: '2.5rem 2rem', marginBottom: '2rem', boxShadow: '0 10px 25px rgba(15, 43, 72, 0.2)' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem', alignItems: 'center' }}>
+            <span className="course-code" style={{ background: 'rgba(255,255,255,0.15)', color: '#ffffff', padding: '0.25rem 0.6rem', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 700 }}>
+              {courseCode}
+            </span>
+            {courseCategory && (
+              <span style={{ background: 'rgba(255,255,255,0.1)', color: '#e2e8f0', padding: '0.25rem 0.6rem', borderRadius: '4px', fontSize: '0.8rem' }}>
+                {courseCategory}
+              </span>
+            )}
+            {isMandatory && (
+              <span className="mandatory-badge" style={{ background: '#ef4444', color: '#ffffff', padding: '0.25rem 0.6rem', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 700 }}>
+                Mandatory Training
+              </span>
+            )}
+          </div>
+
+          <h1 style={{ fontSize: '2rem', fontWeight: 800, margin: '0 0 1rem 0', color: '#ffffff', lineHeight: 1.2 }}>
+            {courseTitle}
+          </h1>
+
+          <p style={{ fontSize: '1.05rem', color: '#cbd5e1', maxWidth: '750px', margin: '0 0 2rem 0', lineHeight: 1.6 }}>
+            {courseDescription}
+          </p>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'center', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.15)' }}>
+            <button
+              onClick={() => setViewMode('PLAYER')}
+              className="button-primary"
+              style={{ padding: '0.85rem 2rem', fontSize: '1.05rem', fontWeight: 700, borderRadius: '8px', background: '#2563eb', border: 'none', color: '#ffffff', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 14px rgba(37, 99, 235, 0.4)' }}
+            >
+              <span>{progress.percent > 0 ? 'Resume Training' : 'Start Course'}</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+            </button>
+
+            <div style={{ display: 'flex', gap: '1.5rem', fontSize: '0.9rem', color: '#e2e8f0' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                Estimated Time: <strong>{formattedTotalDuration}</strong>
+              </span>
+              {defaultDeadlineDays && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                  Completion Window: <strong>{defaultDeadlineDays} days</strong>
+                </span>
+              )}
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                Progress: <strong>{progress.percent}% ({progress.label})</strong>
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '2rem' }}>
+          {/* Main Column */}
+          <div>
+            {/* Learning Objectives */}
+            <section style={{ background: '#ffffff', borderRadius: '12px', padding: '1.75rem', marginBottom: '2rem', border: '1px solid #e2e8f0', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+              <h3 style={{ fontSize: '1.25rem', margin: '0 0 1rem 0', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4l3 3"></path></svg>
+                What You Will Learn (Learning Objectives)
+              </h3>
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                {objectivesList.map((obj, i) => (
+                  <li key={i} style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', fontSize: '0.95rem', color: '#334155', lineHeight: 1.5 }}>
+                    <span style={{ background: '#dbeafe', color: '#2563eb', width: '22px', height: '22px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 700, flexShrink: 0, marginTop: '2px' }}>✓</span>
+                    <span>{obj}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            {/* Course Syllabus / Module Roadmap */}
+            <section style={{ background: '#ffffff', borderRadius: '12px', padding: '1.75rem', border: '1px solid #e2e8f0', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+                <h3 style={{ fontSize: '1.25rem', margin: 0, color: '#0f172a' }}>
+                  Course Syllabus & Module Breakdown
+                </h3>
+                <span style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 600 }}>
+                  {modules.length} Module{modules.length !== 1 ? 's' : ''} • {lessons.length} Lesson{lessons.length !== 1 ? 's' : ''}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                {modules.map((mod, index) => (
+                  <div key={mod.id} style={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflow: 'hidden' }}>
+                    <div style={{ background: '#f8fafc', padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                        <span style={{ background: mod.isLocked ? '#cbd5e1' : '#2563eb', color: '#ffffff', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.55rem', borderRadius: '4px' }}>
+                          Module {index + 1}
+                        </span>
+                        <h4 style={{ margin: 0, fontSize: '1rem', color: '#0f172a' }}>{mod.title}</h4>
+                      </div>
+                      <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 500 }}>
+                        {mod.progressLabel}
+                      </span>
+                    </div>
+
+                    <div style={{ padding: '0.75rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                      {mod.lessons.map((les) => (
+                        <div key={les.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.9rem', color: '#475569', padding: '0.4rem 0' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                            <span style={{ color: '#64748b', fontSize: '0.75rem', background: '#f1f5f9', padding: '0.15rem 0.4rem', borderRadius: '3px' }}>
+                              {les.lessonType}
+                            </span>
+                            <span>{les.title}</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                            {les.durationMinutes && <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{les.durationMinutes} min</span>}
+                            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: les.progressStatus === 'COMPLETED' ? '#16a34a' : '#64748b' }}>
+                              {les.progressStatus === 'COMPLETED' ? '✓ Completed' : 'Not Started'}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+
+                      {/* Phase Gate Indicator */}
+                      <div style={{ background: '#f0fdf4', border: '1px dashed #bbf7d0', borderRadius: '6px', padding: '0.5rem 0.75rem', fontSize: '0.8rem', color: '#166534', display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.25rem' }}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                        <span><strong>Module Phase Gate:</strong> Complete all lessons & pass Module {index + 1} Quiz to unlock Module {index + 2 <= modules.length ? index + 2 : 'Completion'}.</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          {/* Right Sidebar */}
+          <div>
+            <div style={{ background: '#ffffff', borderRadius: '12px', padding: '1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 2px 4px rgba(0,0,0,0.02)', position: 'sticky', top: '2rem' }}>
+              <h4 style={{ margin: '0 0 1rem 0', fontSize: '1rem', color: '#0f172a', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem' }}>
+                Requirements & Certificate
+              </h4>
+              <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 1.5rem 0', display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.85rem', color: '#475569' }}>
+                <li style={{ display: 'flex', gap: '0.5rem' }}>
+                  <span>📌</span>
+                  <span><strong>100% Lesson Completion</strong>: Watch videos & review SOP readings.</span>
+                </li>
+                <li style={{ display: 'flex', gap: '0.5rem' }}>
+                  <span>📝</span>
+                  <span><strong>Module Phase Gates</strong>: Pass in-training quizzes to advance.</span>
+                </li>
+                <li style={{ display: 'flex', gap: '0.5rem' }}>
+                  <span>🎓</span>
+                  <span><strong>Official Certificate</strong>: Awarded automatically upon post-test pass.</span>
+                </li>
+              </ul>
+
+              <button
+                onClick={() => setViewMode('PLAYER')}
+                className="button-primary"
+                style={{ width: '100%', padding: '0.75rem', fontSize: '0.95rem', fontWeight: 700, borderRadius: '8px', background: '#2563eb', border: 'none', color: '#ffffff', cursor: 'pointer', textAlign: 'center' }}
+              >
+                {progress.percent > 0 ? 'Resume Training' : 'Start Course Now'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   function openLesson(lesson: FlatLesson) {
     if (lesson.isLocked || phase !== 'TRAINING') return

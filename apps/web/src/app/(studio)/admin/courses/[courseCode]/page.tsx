@@ -203,6 +203,17 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                   </div>
                 </div>
 
+                <div className="premium-input-wrap" style={{ marginTop: '1.5rem' }}>
+                  <label>Course Learning Objectives</label>
+                  <textarea
+                    name="objectives"
+                    rows={4}
+                    defaultValue={(course.objectives || []).join('\n')}
+                    placeholder="Enter each objective on a new line, e.g.:&#10;Understand NAFDAC QMS compliance protocols&#10;Master fire prevention and emergency response procedures&#10;Pass the final post-test assessment to earn certification"
+                  />
+                  <small style={{ color: '#64748b', marginTop: '0.25rem', display: 'block' }}>Enter one objective per line. These will be highlighted on the Course Preview page.</small>
+                </div>
+
                 <div className="form-grid-2" style={{ marginTop: '1.5rem' }}>
                   <div className="premium-input-wrap">
                     <label>Default Deadline (days from assignment)</label>
@@ -357,6 +368,14 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                   createAction={createPrePostTestAction}
                 />
                 
+                <QuizBuilderClient
+                  courseId={course.id}
+                  stage="MODULE_QUIZ"
+                  existingTitle={assessments.find(a => a.stage === 'MODULE_QUIZ')?.title}
+                  existingQuestionCount={assessments.find(a => a.stage === 'MODULE_QUIZ')?.questions?.length}
+                  createAction={createPrePostTestAction}
+                />
+
                 <QuizBuilderClient
                   courseId={course.id}
                   stage="POST_TEST"

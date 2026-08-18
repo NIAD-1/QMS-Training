@@ -4,10 +4,11 @@ import { useState } from 'react'
 
 type Props = {
   courseId: string
-  stage: 'PRE_TEST' | 'POST_TEST'
+  stage: 'PRE_TEST' | 'POST_TEST' | 'MODULE_QUIZ'
+  moduleId?: string
   existingTitle?: string
   existingQuestionCount?: number
-  createAction: (courseId: string, stage: 'PRE_TEST' | 'POST_TEST', formData: FormData) => Promise<void>
+  createAction: (courseId: string, stage: 'PRE_TEST' | 'POST_TEST' | 'MODULE_QUIZ', formData: FormData) => Promise<void>
 }
 
 type QuestionDraft = {
@@ -34,7 +35,7 @@ export function QuizBuilderClient({ courseId, stage, existingTitle, existingQues
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
 
-  const label = stage === 'PRE_TEST' ? 'Pre-Test' : 'Post-Test'
+  const label = stage === 'PRE_TEST' ? 'Pre-Test' : stage === 'POST_TEST' ? 'Post-Test' : 'In-Training Module Quiz'
   const hasExisting = !!existingTitle
 
   function addQuestion() {

@@ -166,6 +166,7 @@ model Course {
   code                  String           @unique
   title                 String
   description           String
+  objectives            Json?
   category              String?
   status                CourseStatus     @default(DRAFT)
   isMandatory           Boolean          @default(false)

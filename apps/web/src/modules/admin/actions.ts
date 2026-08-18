@@ -368,6 +368,10 @@ export async function updateCourseSettingsAction(courseId: string, formData: For
   const visibility = (formData.get('visibility') as string) === 'PUBLIC' ? 'PUBLIC' : 'PRIVATE'
   const defaultDeadlineDays = parseInt(formData.get('defaultDeadlineDays') as string) || null
   const certificateExpiryDays = parseInt(formData.get('certificateExpiryDays') as string) || null
+  const rawObjectives = (formData.get('objectives') as string)?.trim() || ''
+  const objectives = rawObjectives
+    ? rawObjectives.split('\n').map((line) => line.trim()).filter(Boolean)
+    : []
 
   await prisma.course.update({
     where: { id: courseId },
@@ -376,6 +380,7 @@ export async function updateCourseSettingsAction(courseId: string, formData: For
       visibility,
       defaultDeadlineDays,
       certificateExpiryDays,
+      objectives: objectives as any,
     },
   })
 
@@ -384,7 +389,7 @@ export async function updateCourseSettingsAction(courseId: string, formData: For
 
 // ── Pre-Test & Post-Test Actions ─────────────────────────────
 
-export async function createPrePostTestAction(courseId: string, stage: 'PRE_TEST' | 'POST_TEST', formData: FormData) {
+export async function createPrePostTestAction(courseId: string, stage: 'PRE_TEST' | 'POST_TEST' | 'MODULE_QUIZ', formData: FormData) {
   await requireRole(['ADMIN', 'SUPERVISOR'])
 
   const title = (formData.get('title') as string)?.trim()

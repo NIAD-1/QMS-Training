@@ -46,10 +46,10 @@ export function formatM365Url(url: string | null | undefined, titleHint?: string
 
   if (isStreamVideoUrl) {
     if (lower.includes('stream.microsoft.com/embed/')) {
-      embedUrl = trimmed
+      embedUrl = trimmed.includes('?') ? `${trimmed}&showTitle=false&showComments=false` : `${trimmed}?showTitle=false&showComments=false`
     } else if (isSharePointUrl) {
       if (trimmed.includes('/_layouts/15/embed.aspx')) {
-        embedUrl = trimmed
+        embedUrl = trimmed.includes('?') ? `${trimmed}&showTitle=false&showComments=false` : `${trimmed}?showTitle=false&showComments=false`
       } else if (trimmed.includes('sourcedoc=')) {
         embedUrl = trimmed.includes('action=') ? trimmed : `${trimmed}&action=embedview`
       } else {

@@ -169,6 +169,20 @@ export function VideoPlayer({
           )}
         </div>
 
+        <div style={{
+          background: 'rgba(15, 77, 117, 0.08)',
+          borderLeft: '4px solid var(--brand-blue-500)',
+          padding: '0.6rem 1rem',
+          fontSize: '0.8rem',
+          color: '#334155',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.5rem',
+        }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          <span><strong>Fast-Forward Protection Active:</strong> Fast-forwarding the video progress bar will not unlock completion. You must watch the required time for completion to register.</span>
+        </div>
+
         <div className="video-modal-footer">
           <div className="video-controls-left">
             {onPrev && (
@@ -206,6 +220,43 @@ export function VideoPlayer({
               </button>
             )}
           </div>
+        </div>
+
+        <div style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '0.75rem',
+          padding: '0.75rem 1.25rem',
+          background: '#f8fafc',
+          borderTop: '1px solid #e2e8f0',
+          alignItems: 'center'
+        }}>
+          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>Lesson Resources & Downloads:</span>
+          {rawUrl && (
+            <a
+              href={urlInfo.directLink}
+              target="_blank"
+              rel="noreferrer"
+              download
+              className="button-secondary"
+              style={{ fontSize: '0.8rem', padding: '0.3rem 0.7rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span>Download Video File (.mp4)</span>
+            </a>
+          )}
+          {urlInfo.directLink && (
+            <a
+              href={urlInfo.directLink}
+              target="_blank"
+              rel="noreferrer"
+              className="button-secondary"
+              style={{ fontSize: '0.8rem', padding: '0.3rem 0.7rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+              <span>Download Subtitles / Transcript</span>
+            </a>
+          )}
         </div>
 
         {description && (

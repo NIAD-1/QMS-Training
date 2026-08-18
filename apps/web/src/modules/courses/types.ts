@@ -15,6 +15,7 @@ export type Course = {
   code: string
   title: string
   description: string
+  objectives: string[]
   category: string | null
   status: CourseStatus
   isMandatory: boolean
@@ -210,6 +211,7 @@ export type CourseDetail = {
   code: string
   title: string
   description: string
+  objectives: string[]
   category: string | null
   status: CourseStatus
   isMandatory: boolean
