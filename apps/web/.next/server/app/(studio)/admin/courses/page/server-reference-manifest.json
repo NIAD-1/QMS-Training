@@ -1,64 +1,64 @@
 {
   "node": {
-    "0051f3e2b3bfc5d6a4a8639b1031ea5fc7d84ead31": {
+    "00d3b5fa47018a8e5d5eb4b11cbe79248dff5f7226": {
       "workers": {
         "app/(studio)/admin/courses/page": {
-          "moduleId": 9535,
-          "async": true,
+          "moduleId": 6163,
+          "async": false,
           "exportedName": "$$RSC_SERVER_ACTION_1",
-          "filename": "apps/web/src/modules/auth/session.ts"
+          "filename": "Desktop/QMS-Training/apps/web/src/modules/auth/session.ts"
         }
       },
       "exportedName": "$$RSC_SERVER_ACTION_1",
-      "filename": "apps/web/src/modules/auth/session.ts"
+      "filename": "Desktop/QMS-Training/apps/web/src/modules/auth/session.ts"
     },
-    "4014bae2ff9759aa2e4401db61cf8ea04911c94f6d": {
+    "40ce12eb0e6c23e6eed6e1d1a40b59907fe5dc1cd4": {
       "workers": {
         "app/(studio)/admin/courses/page": {
-          "moduleId": 9535,
-          "async": true,
+          "moduleId": 6163,
+          "async": false,
           "exportedName": "$$RSC_SERVER_ACTION_0",
-          "filename": "apps/web/src/modules/auth/session.ts"
+          "filename": "Desktop/QMS-Training/apps/web/src/modules/auth/session.ts"
         }
       },
       "exportedName": "$$RSC_SERVER_ACTION_0",
-      "filename": "apps/web/src/modules/auth/session.ts"
+      "filename": "Desktop/QMS-Training/apps/web/src/modules/auth/session.ts"
     },
-    "4083ed49b76bf68a79a3eff334a7b74ae22b8152d1": {
+    "402635fdce4b59c0936adc9e4a322d081991e77b6d": {
       "workers": {
         "app/(studio)/admin/courses/page": {
-          "moduleId": 9535,
-          "async": true,
+          "moduleId": 6163,
+          "async": false,
           "exportedName": "publishCourseAction",
-          "filename": "apps/web/src/modules/admin/actions.ts"
+          "filename": "Desktop/QMS-Training/apps/web/src/modules/admin/actions.ts"
         }
       },
       "exportedName": "publishCourseAction",
-      "filename": "apps/web/src/modules/admin/actions.ts"
+      "filename": "Desktop/QMS-Training/apps/web/src/modules/admin/actions.ts"
     },
-    "40c9bd869d93c3a64924ecd3adbd2009a293c0f8ed": {
+    "40f526e9bfd4078c9800935f22bc41c2b1e8ba0fd6": {
       "workers": {
         "app/(studio)/admin/courses/page": {
-          "moduleId": 9535,
-          "async": true,
+          "moduleId": 6163,
+          "async": false,
           "exportedName": "archiveCourseAction",
-          "filename": "apps/web/src/modules/admin/actions.ts"
+          "filename": "Desktop/QMS-Training/apps/web/src/modules/admin/actions.ts"
         }
       },
       "exportedName": "archiveCourseAction",
-      "filename": "apps/web/src/modules/admin/actions.ts"
+      "filename": "Desktop/QMS-Training/apps/web/src/modules/admin/actions.ts"
     },
-    "40fd1fad69352f75a955f94d072e92c536c54ccd52": {
+    "4074e2a58263f8370a4e8b75bf08049c9db12d68fd": {
       "workers": {
         "app/(studio)/admin/courses/page": {
-          "moduleId": 9535,
-          "async": true,
+          "moduleId": 6163,
+          "async": false,
           "exportedName": "deleteCourseAction",
-          "filename": "apps/web/src/modules/admin/actions.ts"
+          "filename": "Desktop/QMS-Training/apps/web/src/modules/admin/actions.ts"
         }
       },
       "exportedName": "deleteCourseAction",
-      "filename": "apps/web/src/modules/admin/actions.ts"
+      "filename": "Desktop/QMS-Training/apps/web/src/modules/admin/actions.ts"
     }
   },
   "edge": {}

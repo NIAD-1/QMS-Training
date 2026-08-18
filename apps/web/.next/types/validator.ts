@@ -47,6 +47,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
 }
 
 
+// Validate ../../src/app/(admin)/admin/invite-codes/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/admin/invite-codes">> = Specific
+  const handler = {} as typeof import("../../src/app/(admin)/admin/invite-codes/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../src/app/(home)/dashboard/catalogue/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/dashboard/catalogue">> = Specific
@@ -195,6 +204,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
 {
   type __IsExpected<Specific extends AppPageConfig<"/admin/courses">> = Specific
   const handler = {} as typeof import("../../src/app/(studio)/admin/courses/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../src/app/auth/verify/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/auth/verify">> = Specific
+  const handler = {} as typeof import("../../src/app/auth/verify/page.js")
   type __Check = __IsExpected<typeof handler>
   // @ts-ignore
   type __Unused = __Check

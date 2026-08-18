@@ -1,40 +1,40 @@
 {
   "node": {
-    "0051f3e2b3bfc5d6a4a8639b1031ea5fc7d84ead31": {
+    "00d3b5fa47018a8e5d5eb4b11cbe79248dff5f7226": {
       "workers": {
         "app/(studio)/admin/courses/new/page": {
-          "moduleId": 51585,
-          "async": true,
+          "moduleId": 45455,
+          "async": false,
           "exportedName": "$$RSC_SERVER_ACTION_1",
-          "filename": "apps/web/src/modules/auth/session.ts"
+          "filename": "Desktop/QMS-Training/apps/web/src/modules/auth/session.ts"
         }
       },
       "exportedName": "$$RSC_SERVER_ACTION_1",
-      "filename": "apps/web/src/modules/auth/session.ts"
+      "filename": "Desktop/QMS-Training/apps/web/src/modules/auth/session.ts"
     },
-    "4014bae2ff9759aa2e4401db61cf8ea04911c94f6d": {
+    "40ce12eb0e6c23e6eed6e1d1a40b59907fe5dc1cd4": {
       "workers": {
         "app/(studio)/admin/courses/new/page": {
-          "moduleId": 51585,
-          "async": true,
+          "moduleId": 45455,
+          "async": false,
           "exportedName": "$$RSC_SERVER_ACTION_0",
-          "filename": "apps/web/src/modules/auth/session.ts"
+          "filename": "Desktop/QMS-Training/apps/web/src/modules/auth/session.ts"
         }
       },
       "exportedName": "$$RSC_SERVER_ACTION_0",
-      "filename": "apps/web/src/modules/auth/session.ts"
+      "filename": "Desktop/QMS-Training/apps/web/src/modules/auth/session.ts"
     },
-    "4069639273826a9e12646f2499097bb639c93418e2": {
+    "40e800db451f696157b1012cdcffad5ddaf04f8edf": {
       "workers": {
         "app/(studio)/admin/courses/new/page": {
-          "moduleId": 51585,
-          "async": true,
+          "moduleId": 45455,
+          "async": false,
           "exportedName": "createCourseAction",
-          "filename": "apps/web/src/modules/admin/actions.ts"
+          "filename": "Desktop/QMS-Training/apps/web/src/modules/admin/actions.ts"
         }
       },
       "exportedName": "createCourseAction",
-      "filename": "apps/web/src/modules/admin/actions.ts"
+      "filename": "Desktop/QMS-Training/apps/web/src/modules/admin/actions.ts"
     }
   },
   "edge": {}
