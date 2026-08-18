@@ -12,10 +12,21 @@ export default async function LoginPage() {
   }
 
   return (
-    <main className="login-shell-simple">
-      <div className="login-brand">
-        <Image src="/nafdac-logo.png" alt="NAFDAC Logo" width={64} height={64} priority />
-        <p className="eyebrow" style={{ marginBottom: 0 }}>NAFDAC Quality Management</p>
+    <main style={{
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: '100vh',
+      width: '100%',
+      padding: '2rem 1rem',
+      background: 'linear-gradient(135deg, #ecfdf5 0%, #ffffff 50%, #f0fdf4 100%)',
+    }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem', textAlign: 'center' }}>
+        <Image src="/nafdac-logo.png" alt="NAFDAC Logo" width={72} height={72} priority />
+        <h1 style={{ fontSize: '1rem', fontWeight: 700, color: '#047857', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>
+          NAFDAC Quality Management System
+        </h1>
       </div>
       <SignInCard />
     </main>
