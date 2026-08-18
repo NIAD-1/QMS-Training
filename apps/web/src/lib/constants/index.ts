@@ -205,10 +205,7 @@ export const FEATURE_OFFLINE_MODE = false
 
 // ── External Service Timeouts ────────────────────────────────
 
-/**
- * Timeout in milliseconds for Firebase Firestore operations.
- */
-export const FIRESTORE_TIMEOUT_MS = 5000
+
 
 /**
  * Timeout in milliseconds for email sending operations.

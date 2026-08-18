@@ -3,11 +3,13 @@ import { NextResponse } from 'next/server'
 
 const SESSION_COOKIE_NAME = process.env.AUTH_COOKIE_NAME || 'qms_session'
 
-export function proxy(request: NextRequest) {
-  const session = request.cookies.get(SESSION_COOKIE_NAME)?.value
+export function middleware(request: NextRequest) {
+  const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value
 
-  if (!session) {
-    return NextResponse.redirect(new URL('/login', request.url))
+  if (!sessionToken) {
+    const loginUrl = new URL('/login', request.url)
+    loginUrl.searchParams.set('from', request.nextUrl.pathname)
+    return NextResponse.redirect(loginUrl)
   }
 
   return NextResponse.next()

@@ -106,9 +106,26 @@ model User {
   invitedBy          String?            @db.Uuid // ID of user who invited
   inviteCodeUsed     String?            // Code used to join
 
+  // User Sessions
+  sessions           Session[]
+
   @@index([managerId])
   @@index([department])
   @@map("users")
+}
+
+model Session {
+  id           String   @id @default(uuid()) @db.Uuid
+  sessionToken String   @unique
+  userId       String   @db.Uuid
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([sessionToken])
+  @@index([userId])
+  @@map("sessions")
 }
 
 // New Model for Magic Links (Passwordless Auth)

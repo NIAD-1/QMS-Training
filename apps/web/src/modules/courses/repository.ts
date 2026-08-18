@@ -301,32 +301,48 @@ export async function getCertificateForUserCourse(userId: string, courseId: stri
 // ── Catalogue & Learning Views ───────────────────────────────
 
 export async function getCourseCatalog(userId: string): Promise<CourseCatalogItem[]> {
-  const published = await getPublishedCourses()
-  const userAssignments = await getAssignmentsForUser(userId)
+  const published = await prisma.course.findMany({
+    where: { status: 'PUBLISHED' },
+    include: {
+      modules: {
+        include: {
+          lessons: true,
+        },
+      },
+      assignments: {
+        where: { userId },
+      },
+    },
+    orderBy: { createdAt: 'desc' },
+  })
+
+  const userProgress = await prisma.lessonProgress.findMany({
+    where: { userId },
+  })
+  const completedLessonIds = new Set(userProgress.filter((p) => p.status === 'COMPLETED').map((p) => p.lessonId))
+
   const items: CourseCatalogItem[] = []
 
   for (const course of published) {
-    const modules = await getCourseModules(course.id)
     let lessonCount = 0
     let durationTotal = 0
+    let completedCount = 0
 
-    for (const mod of modules) {
-      const lessons = await getLessonsForModule(mod.id)
-      lessonCount += lessons.length
-      durationTotal += lessons.reduce((acc, l) => acc + (l.durationMinutes || 0), 0)
+    for (const mod of course.modules) {
+      lessonCount += mod.lessons.length
+      durationTotal += mod.lessons.reduce((acc, l) => acc + (l.durationMinutes || 0), 0)
+      completedCount += mod.lessons.filter((l) => completedLessonIds.has(l.id)).length
     }
 
-    const assignment = userAssignments.find((a) => a.courseId === course.id)
-    const userProgress = await getUserProgressForCourse(userId, course.id)
-    const completedCount = userProgress.filter((p) => p.status === 'COMPLETED').length
+    const assignment = course.assignments[0]
     const progressPercent = lessonCount > 0 ? Math.round((completedCount / lessonCount) * 100) : 0
 
     let statusLabel = 'Available'
     let statusTone: StatusTone = 'neutral'
 
     if (assignment) {
-      statusLabel = assignmentLabel(assignment.status)
-      statusTone = assignmentTone(assignment.status)
+      statusLabel = assignmentLabel(assignment.status as AssignmentStatus)
+      statusTone = assignmentTone(assignment.status as AssignmentStatus)
     } else if (progressPercent === 100) {
       statusLabel = 'Completed'
       statusTone = 'success'
@@ -347,7 +363,7 @@ export async function getCourseCatalog(userId: string): Promise<CourseCatalogIte
       assignmentLabel: assignment ? (assignment.mandatory ? 'Mandatory' : 'Optional') : 'Self-Enrolled',
       progressLabel: `${completedCount}/${lessonCount} lessons`,
       progressPercent,
-      moduleCount: modules.length,
+      moduleCount: course.modules.length,
       lessonCount,
     })
   }
@@ -356,18 +372,27 @@ export async function getCourseCatalog(userId: string): Promise<CourseCatalogIte
 }
 
 export async function getPublicCatalogue() {
-  const published = await getPublishedCourses()
+  const published = await prisma.course.findMany({
+    where: { status: 'PUBLISHED' },
+    include: {
+      modules: {
+        include: {
+          lessons: true,
+        },
+      },
+    },
+    orderBy: { createdAt: 'desc' },
+  })
+
   const map = new Map<string, any[]>()
 
   for (const course of published) {
-    const modules = await getCourseModules(course.id)
     let lessonCount = 0
     let durationTotal = 0
 
-    for (const mod of modules) {
-      const lessons = await getLessonsForModule(mod.id)
-      lessonCount += lessons.length
-      durationTotal += lessons.reduce((acc, l) => acc + (l.durationMinutes || 0), 0)
+    for (const mod of course.modules) {
+      lessonCount += mod.lessons.length
+      durationTotal += mod.lessons.reduce((acc, l) => acc + (l.durationMinutes || 0), 0)
     }
 
     const catName = course.category || 'General Quality Management'
@@ -379,7 +404,7 @@ export async function getPublicCatalogue() {
       summary: course.description,
       category: course.category,
       durationLabel: formatDuration(durationTotal),
-      moduleCount: modules.length,
+      moduleCount: course.modules.length,
       lessonCount,
     })
   }
@@ -391,28 +416,42 @@ export async function getPublicCatalogue() {
 }
 
 export async function getMandatoryTrainingForUser(userId: string) {
-  const assignments = await getAssignmentsForUser(userId)
-  const mandatory = assignments.filter((a) => a.mandatory)
-  
+  const assignments = await prisma.courseAssignment.findMany({
+    where: { userId, mandatory: true },
+    include: {
+      course: {
+        include: {
+          modules: {
+            include: {
+              lessons: true,
+            },
+          },
+        },
+      },
+    },
+  })
+
+  const userProgress = await prisma.lessonProgress.findMany({
+    where: { userId },
+  })
+  const completedLessonIds = new Set(userProgress.filter((p) => p.status === 'COMPLETED').map((p) => p.lessonId))
+
   const results = []
-  for (const a of mandatory) {
-    const course = await getCourseById(a.courseId)
+  for (const a of assignments) {
+    const course = a.course
     if (course) {
-      const modules = await getCourseModules(course.id)
       let lessonCount = 0
       let durationTotal = 0
+      let completedCount = 0
 
-      for (const mod of modules) {
-        const lessons = await getLessonsForModule(mod.id)
-        lessonCount += lessons.length
-        durationTotal += lessons.reduce((acc, l) => acc + (l.durationMinutes || 0), 0)
+      for (const mod of course.modules) {
+        lessonCount += mod.lessons.length
+        durationTotal += mod.lessons.reduce((acc, l) => acc + (l.durationMinutes || 0), 0)
+        completedCount += mod.lessons.filter((l) => completedLessonIds.has(l.id)).length
       }
 
-      const userProgress = await getUserProgressForCourse(userId, course.id)
-      const completedCount = userProgress.filter((p) => p.status === 'COMPLETED').length
       const progressPercent = lessonCount > 0 ? Math.round((completedCount / lessonCount) * 100) : 0
       const isExpired = a.dueAt ? new Date() > new Date(a.dueAt) : false
-
       const daysRemaining = a.dueAt ? Math.max(0, Math.ceil((new Date(a.dueAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : null
 
       results.push({
@@ -423,17 +462,17 @@ export async function getMandatoryTrainingForUser(userId: string) {
         summary: course.description,
         category: course.category,
         mandatory: a.mandatory,
-        status: a.status,
-        statusLabel: assignmentLabel(a.status),
-        statusTone: assignmentTone(a.status),
-        dueAt: a.dueAt,
+        status: a.status as AssignmentStatus,
+        statusLabel: assignmentLabel(a.status as AssignmentStatus),
+        statusTone: assignmentTone(a.status as AssignmentStatus),
+        dueAt: a.dueAt ? a.dueAt.toISOString() : null,
         dueLabel: a.dueAt ? formatDate(a.dueAt) : 'No Deadline',
         assignedLabel: `Assigned ${formatDate(a.assignedAt)}`,
         completedLabel: a.completedAt ? `Completed ${formatDate(a.completedAt)}` : null,
         progressLabel: `${completedCount}/${lessonCount} lessons`,
         durationLabel: formatDuration(durationTotal),
         progressPercent,
-        moduleCount: modules.length,
+        moduleCount: course.modules.length,
         lessonCount,
         isExpired,
         daysRemaining,
@@ -447,28 +486,42 @@ export async function getMandatoryTrainingForUser(userId: string) {
 export const getModulesForCourse = getCourseModules
 
 export async function getLearningRecord(userId: string) {
-  const assignments = await getAssignmentsForUser(userId)
+  const assignments = await prisma.courseAssignment.findMany({
+    where: { userId },
+    include: {
+      course: {
+        include: {
+          modules: {
+            include: {
+              lessons: true,
+            },
+          },
+        },
+      },
+    },
+  })
   const certs = await getCertificatesForUser(userId)
+  const userProgress = await prisma.lessonProgress.findMany({
+    where: { userId },
+  })
+  const completedLessonIds = new Set(userProgress.filter((p) => p.status === 'COMPLETED').map((p) => p.lessonId))
 
   const records = []
   for (const a of assignments) {
-    const course = await getCourseById(a.courseId)
+    const course = a.course
     if (course) {
       const cert = certs.find((c) => c.courseId === course.id) || null
-      const modules = await getCourseModules(course.id)
       let lessonCount = 0
       let durationTotal = 0
+      let completedCount = 0
 
-      for (const mod of modules) {
-        const lessons = await getLessonsForModule(mod.id)
-        lessonCount += lessons.length
-        durationTotal += lessons.reduce((acc, l) => acc + (l.durationMinutes || 0), 0)
+      for (const mod of course.modules) {
+        lessonCount += mod.lessons.length
+        durationTotal += mod.lessons.reduce((acc, l) => acc + (l.durationMinutes || 0), 0)
+        completedCount += mod.lessons.filter((l) => completedLessonIds.has(l.id)).length
       }
 
-      const userProgress = await getUserProgressForCourse(userId, course.id)
-      const completedCount = userProgress.filter((p) => p.status === 'COMPLETED').length
       const progressPercent = lessonCount > 0 ? Math.round((completedCount / lessonCount) * 100) : 0
-
       const isExpired = a.dueAt ? new Date() > new Date(a.dueAt) : false
       const daysRemaining = a.dueAt ? Math.max(0, Math.ceil((new Date(a.dueAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : null
 
@@ -478,11 +531,11 @@ export async function getLearningRecord(userId: string) {
         code: course.code,
         title: course.title,
         category: course.category,
-        status: a.status,
-        statusLabel: assignmentLabel(a.status),
-        statusTone: assignmentTone(a.status),
-        assignedAt: a.assignedAt,
-        completedAt: a.completedAt,
+        status: a.status as AssignmentStatus,
+        statusLabel: assignmentLabel(a.status as AssignmentStatus),
+        statusTone: assignmentTone(a.status as AssignmentStatus),
+        assignedAt: a.assignedAt ? a.assignedAt.toISOString() : '',
+        completedAt: a.completedAt ? a.completedAt.toISOString() : null,
         certificate: cert,
         completedLessons: completedCount,
         totalLessons: lessonCount,
@@ -492,7 +545,7 @@ export async function getLearningRecord(userId: string) {
         isExpired,
         daysRemaining,
         dueLabel: a.dueAt ? formatDate(a.dueAt) : 'No Deadline',
-        currentModuleTitle: modules[0]?.title || null,
+        currentModuleTitle: course.modules[0]?.title || null,
         currentLessonTitle: null,
       })
     }
