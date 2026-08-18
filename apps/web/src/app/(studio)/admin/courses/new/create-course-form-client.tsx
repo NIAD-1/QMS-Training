@@ -29,8 +29,12 @@ export function CreateCourseFormClient() {
   const [category, setCategory] = useState('Quality Management')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [initialModuleTitle, setInitialModuleTitle] = useState('Course Introduction')
-  const [initialLessonTitle, setInitialLessonTitle] = useState('Introduction & Objectives')
+  const [objectivesText, setObjectivesText] = useState('')
+  const [moduleTitles, setModuleTitles] = useState<string[]>([
+    'Module 1: Course Introduction & Overview',
+    'Module 2: Core Protocols & SOP Guidelines'
+  ])
+  const [initialLessonTitle, setInitialLessonTitle] = useState('Introduction & Learning Objectives')
   const [initialLessonType, setInitialLessonType] = useState('READING')
   const [initialLessonBody, setInitialLessonBody] = useState('')
   const [initialStreamEmbedUrl, setInitialStreamEmbedUrl] = useState('')
@@ -45,6 +49,19 @@ export function CreateCourseFormClient() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
   const [parsedSections, setParsedSections] = useState<any[] | null>(null)
+
+  const handleAddModule = () => {
+    setModuleTitles(prev => [...prev, `Module ${prev.length + 1}: Module Title`])
+  }
+
+  const handleRemoveModule = (index: number) => {
+    if (moduleTitles.length <= 1) return
+    setModuleTitles(prev => prev.filter((_, i) => i !== index))
+  }
+
+  const handleModuleTitleChange = (index: number, val: string) => {
+    setModuleTitles(prev => prev.map((t, i) => i === index ? val : t))
+  }
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] || null
@@ -73,7 +90,12 @@ export function CreateCourseFormClient() {
         formData.append('category', category)
         formData.append('title', title)
         formData.append('description', description)
-        formData.append('initialModuleTitle', initialModuleTitle)
+        formData.append('objectives', objectivesText)
+        
+        moduleTitles.forEach((mTitle, idx) => {
+          formData.append(`moduleTitle_${idx}`, mTitle)
+        })
+
         formData.append('initialLessonTitle', initialLessonTitle)
         formData.append('initialLessonType', initialLessonType)
         formData.append('initialDurationMinutes', initialDurationMinutes)
@@ -249,35 +271,82 @@ export function CreateCourseFormClient() {
             </span>
           )}
         </div>
+
+        <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
+          <label htmlFor="course-objectives">Learning Objectives (One per line)</label>
+          <textarea 
+            id="course-objectives"
+            name="objectives" 
+            rows={3} 
+            placeholder="e.g. Understand NAFDAC QMS compliance protocols&#10;Master SOP guidelines for regulatory affairs&#10;Pass in-training phase gates and post-test assessment"
+            value={objectivesText}
+            onChange={e => setObjectivesText(e.target.value)}
+          />
+          <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
+            Enter key learning outcomes (one per line). These will be highlighted on the Course Landing & Preview Page.
+          </p>
+        </div>
       </div>
 
-      {/* Step 2: Initial Content */}
+      {/* Step 2: Course Structure & Modules */}
       <div>
-        <h3 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: '#0f172a', fontWeight: 600 }}>
-          Step 2: Initial Content
-        </h3>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+          <h3 style={{ fontSize: '1.1rem', color: '#0f172a', fontWeight: 600, margin: 0 }}>
+            Step 2: Course Structure & Modules ({moduleTitles.length} Modules)
+          </h3>
+          <button 
+            type="button"
+            onClick={handleAddModule}
+            className="premium-btn-secondary"
+            style={{ fontSize: '0.85rem', padding: '0.35rem 0.85rem' }}
+          >
+            + Add Another Module
+          </button>
+        </div>
+        <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1.25rem' }}>
+          Define the modules in this course. Each module can contain lessons, readings, and an In-Training Quiz (Phase Gate).
+        </p>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2rem' }}>
+          {moduleTitles.map((mTitle, idx) => (
+            <div key={idx} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', background: '#f8fafc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+              <div style={{ flex: 1 }} className="premium-input-wrap">
+                <label htmlFor={`mod-title-${idx}`}>Module {idx + 1} Title *</label>
+                <input 
+                  id={`mod-title-${idx}`}
+                  name={`moduleTitle_${idx}`} 
+                  required
+                  value={mTitle}
+                  onChange={e => handleModuleTitleChange(idx, e.target.value)}
+                  placeholder={`Module ${idx + 1}: Title`} 
+                />
+              </div>
+              {moduleTitles.length > 1 && (
+                <button 
+                  type="button"
+                  onClick={() => handleRemoveModule(idx)}
+                  style={{ marginTop: '1.25rem', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', borderRadius: '6px', padding: '0.6rem 0.85rem', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <h4 style={{ fontSize: '0.95rem', color: '#0f172a', fontWeight: 600, marginBottom: '1rem', borderTop: '1px solid #e2e8f0', paddingTop: '1.5rem' }}>
+          Module 1: Initial Lesson Content
+        </h4>
         
-        <div className="form-grid-2">
-          <div className="premium-input-wrap">
-            <label htmlFor="module-title">First Module Title</label>
-            <input 
-              id="module-title"
-              name="initialModuleTitle" 
-              placeholder="Course Introduction" 
-              value={initialModuleTitle}
-              onChange={e => setInitialModuleTitle(e.target.value)}
-            />
-          </div>
-          <div className="premium-input-wrap">
-            <label htmlFor="lesson-title">First Lesson Title</label>
-            <input 
-              id="lesson-title"
-              name="initialLessonTitle" 
-              placeholder="Introduction & Objectives" 
-              value={initialLessonTitle}
-              onChange={e => setInitialLessonTitle(e.target.value)}
-            />
-          </div>
+        <div className="premium-input-wrap" style={{ marginBottom: '1.25rem' }}>
+          <label htmlFor="lesson-title">First Lesson Title</label>
+          <input 
+            id="lesson-title"
+            name="initialLessonTitle" 
+            placeholder="Introduction & Learning Objectives" 
+            value={initialLessonTitle}
+            onChange={e => setInitialLessonTitle(e.target.value)}
+          />
         </div>
 
         <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>

@@ -4,7 +4,7 @@ import { getAllCourses } from '@/modules/courses/repository'
 import { CourseAdminActions } from './course-admin-actions'
 
 export default async function AdminCoursesPage() {
-  await requireRole(['ADMIN', 'SUPERVISOR'])
+  const user = await requireRole(['ADMIN', 'SUPERVISOR'])
   const courses = await getAllCourses()
 
   return (
@@ -65,6 +65,8 @@ export default async function AdminCoursesPage() {
             <div className="premium-course-grid">
               {courses.map((course) => {
                 const isPublished = course.status === 'PUBLISHED'
+                const isOwner = course.createdById === user.id
+                const canEdit = user.role === 'ADMIN' || isOwner
 
                 return (
                   <article key={course.id} className="premium-course-card">
@@ -72,13 +74,25 @@ export default async function AdminCoursesPage() {
                     <div className="card-content">
                       <div className="card-header-row">
                         <span className="premium-course-code">{course.code}</span>
-                        <span className={`premium-status-badge ${isPublished ? 'published' : 'draft'}`}>
-                          {isPublished ? (
-                             <><span className="dot pulse-dot"></span> Published</>
-                          ) : (
-                             <><span className="dot"></span> Draft</>
+                        <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                          {isOwner && (
+                            <span style={{ background: '#dbeafe', color: '#1e40af', padding: '0.15rem 0.5rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 600 }}>
+                              Your Course
+                            </span>
                           )}
-                        </span>
+                          {!isOwner && user.role !== 'ADMIN' && (
+                            <span style={{ background: '#f1f5f9', color: '#64748b', padding: '0.15rem 0.5rem', borderRadius: '4px', fontSize: '0.75rem' }}>
+                              View Only
+                            </span>
+                          )}
+                          <span className={`premium-status-badge ${isPublished ? 'published' : 'draft'}`}>
+                            {isPublished ? (
+                               <><span className="dot pulse-dot"></span> Published</>
+                            ) : (
+                               <><span className="dot"></span> Draft</>
+                            )}
+                          </span>
+                        </div>
                       </div>
                       
                       <div className="card-title-area">
@@ -90,7 +104,7 @@ export default async function AdminCoursesPage() {
                     <div className="card-actions-footer">
                       <Link href={`/admin/courses/${course.code}`} className="premium-action-btn edit-btn">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-                        Studio Editor
+                        {canEdit ? 'Studio Editor' : 'View Curriculum'}
                       </Link>
                       
                       <div className="card-admin-actions">

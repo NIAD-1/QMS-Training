@@ -14,6 +14,17 @@ import { createNotification } from '@/modules/notifications/repository'
 import { validateInput, CreateCourseSchema } from '@/lib/validators'
 import { logAuditAction as logAuditEvent } from '@/modules/audit/actions'
 
+async function requireCourseEditPermission(courseId: string, userId: string, role: string) {
+  if (role === 'ADMIN') return
+  const course = await prisma.course.findUnique({
+    where: { id: courseId },
+    select: { createdById: true },
+  })
+  if (!course || course.createdById !== userId) {
+    throw new Error('Unauthorized: Only the course author or an Administrator can modify this course.')
+  }
+}
+
 // ── Course Actions ───────────────────────────────────────────
 
 export async function createCourseAction(formData: FormData) {
@@ -39,11 +50,17 @@ export async function createCourseAction(formData: FormData) {
       throw new Error('A course with this code already exists')
     }
 
+    const rawObjectives = (formData.get('objectives') as string)?.trim() || ''
+    const objectives = rawObjectives
+      ? rawObjectives.split('\n').map((l) => l.trim()).filter(Boolean)
+      : []
+
     const course = await prisma.course.create({
       data: {
         code: input.code,
         title: input.title,
         description: input.description,
+        objectives: objectives as any,
         category: input.category ?? null,
         status: 'DRAFT',
         isMandatory: input.isMandatory,
@@ -54,44 +71,58 @@ export async function createCourseAction(formData: FormData) {
       },
     })
 
-    const initialModuleTitle = (formData.get('initialModuleTitle') as string)?.trim()
-    const initialLessonTitle = (formData.get('initialLessonTitle') as string)?.trim()
-    const initialLessonDescription = (formData.get('initialLessonDescription') as string)?.trim() || null
-    const initialLessonType = normalizeLessonType(formData.get('initialLessonType') as string)
-    const initialLessonBody = (formData.get('initialLessonBody') as string)?.trim() || null
-    const initialSlideDeckUrl = (formData.get('initialSlideDeckUrl') as string)?.trim() || null
-    const initialResourceUrl = (formData.get('initialResourceUrl') as string)?.trim() || null
-    const initialStreamEmbedUrl = (formData.get('initialStreamEmbedUrl') as string)?.trim() || null
-    const initialStreamVideoUrl = (formData.get('initialStreamVideoUrl') as string)?.trim() || null
-    const initialDurationMinutes = parseInt(formData.get('initialDurationMinutes') as string) || null
+    // Process multi-module setup
+    const moduleTitles: string[] = []
+    let mIdx = 0
+    while (formData.has(`moduleTitle_${mIdx}`)) {
+      const mTitle = (formData.get(`moduleTitle_${mIdx}`) as string)?.trim()
+      if (mTitle) moduleTitles.push(mTitle)
+      mIdx++
+    }
 
-    if (initialLessonTitle || initialLessonBody || initialSlideDeckUrl || initialResourceUrl || initialStreamEmbedUrl || initialStreamVideoUrl) {
-      const module = await prisma.courseModule.create({
+    // Fallback if legacy initialModuleTitle was passed
+    if (moduleTitles.length === 0) {
+      const legacyTitle = (formData.get('initialModuleTitle') as string)?.trim()
+      if (legacyTitle) moduleTitles.push(legacyTitle)
+      else moduleTitles.push('Module 1: Introduction')
+    }
+
+    // Create all requested modules in order
+    for (let i = 0; i < moduleTitles.length; i++) {
+      const mod = await prisma.courseModule.create({
         data: {
           courseId: course.id,
-          title: initialModuleTitle || 'Course introduction',
+          title: moduleTitles[i],
           description: null,
-          sortOrder: 0,
+          sortOrder: i,
         },
       })
 
-      await prisma.lesson.create({
-        data: {
-          moduleId: module.id,
-          title: initialLessonTitle || `${input.title} overview`,
-          lessonType: initialLessonType,
-          description: initialLessonDescription,
-          summary: null,
-          contentBody: initialLessonBody,
-          slideDeckUrl: initialSlideDeckUrl,
-          resourceUrl: initialResourceUrl,
-          streamEmbedUrl: initialStreamEmbedUrl,
-          streamVideoUrl: initialStreamVideoUrl,
-          durationMinutes: initialDurationMinutes,
-          sortOrder: 0,
-          isRequired: true,
-        },
-      })
+      // Add initial lesson to the first module if content was provided
+      if (i === 0) {
+        const initialLessonTitle = (formData.get('initialLessonTitle') as string)?.trim() || 'Welcome & Overview'
+        const initialLessonType = normalizeLessonType(formData.get('initialLessonType') as string)
+        const initialLessonBody = (formData.get('initialLessonBody') as string)?.trim() || null
+        const initialSlideDeckUrl = (formData.get('initialSlideDeckUrl') as string)?.trim() || null
+        const initialResourceUrl = (formData.get('initialResourceUrl') as string)?.trim() || null
+        const initialStreamEmbedUrl = (formData.get('initialStreamEmbedUrl') as string)?.trim() || null
+        const initialDurationMinutes = parseInt(formData.get('initialDurationMinutes') as string) || 15
+
+        await prisma.lesson.create({
+          data: {
+            moduleId: mod.id,
+            title: initialLessonTitle,
+            lessonType: initialLessonType,
+            contentBody: initialLessonBody,
+            slideDeckUrl: initialSlideDeckUrl,
+            resourceUrl: initialResourceUrl,
+            streamEmbedUrl: initialStreamEmbedUrl,
+            durationMinutes: initialDurationMinutes,
+            sortOrder: 0,
+            isRequired: true,
+          },
+        })
+      }
     }
 
     await logAuditEvent({
@@ -362,7 +393,8 @@ export async function createAssessmentAction(courseId: string, moduleId: string,
 // ── Course Settings Actions ──────────────────────────────────
 
 export async function updateCourseSettingsAction(courseId: string, formData: FormData) {
-  await requireRole(['ADMIN', 'SUPERVISOR'])
+  const user = await requireRole(['ADMIN', 'SUPERVISOR'])
+  await requireCourseEditPermission(courseId, user.id, user.role)
 
   const isMandatory = formData.get('isMandatory') === 'on'
   const visibility = (formData.get('visibility') as string) === 'PUBLIC' ? 'PUBLIC' : 'PRIVATE'
@@ -390,7 +422,8 @@ export async function updateCourseSettingsAction(courseId: string, formData: For
 // ── Pre-Test & Post-Test Actions ─────────────────────────────
 
 export async function createPrePostTestAction(courseId: string, stage: 'PRE_TEST' | 'POST_TEST' | 'MODULE_QUIZ', formData: FormData) {
-  await requireRole(['ADMIN', 'SUPERVISOR'])
+  const user = await requireRole(['ADMIN', 'SUPERVISOR'])
+  await requireCourseEditPermission(courseId, user.id, user.role)
 
   const title = (formData.get('title') as string)?.trim()
   const instructions = (formData.get('instructions') as string)?.trim() || null

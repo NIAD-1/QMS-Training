@@ -28,13 +28,15 @@ function lessonTypeIcon(lessonType: string) {
 
 export default async function AdminCourseStudioPage({ params }: Props) {
   const { courseCode } = await params
-  await requireRole(['ADMIN', 'SUPERVISOR'])
+  const user = await requireRole(['ADMIN', 'SUPERVISOR'])
 
   const [course] = await Promise.all([
     getCourseByCode(courseCode),
   ])
   const allUsers = await getAllUsers()
   if (!course) notFound()
+
+  const canEdit = user.role === 'ADMIN' || course.createdById === user.id
 
   const modules = await getModulesForCourse(course.id)
   const modulesWithLessons = await Promise.all(
@@ -124,6 +126,13 @@ export default async function AdminCourseStudioPage({ params }: Props) {
         {/* Main Content Area: Editor */}
         <main className="premium-editor-main">
           <div className="editor-content-wrapper">
+            
+            {!canEdit && (
+              <div style={{ background: '#fefce8', border: '1px solid #fef08a', padding: '1rem 1.25rem', borderRadius: '10px', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#854d0e', fontSize: '0.9rem' }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                <span><strong>Read-Only Mode:</strong> This course was created by another author. As a Course Creator, you can view the curriculum, but only the original author or a System Administrator can modify this course.</span>
+              </div>
+            )}
             
             {/* ── Course Information ── */}
             <div className="premium-editor-section">
