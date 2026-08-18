@@ -36,7 +36,7 @@ export default async function AssessmentEvidencePage() {
         </section>
       ) : (
         <section className="admin-list">
-          {attemptsRaw.map((attempt) => (
+          {attemptsRaw.map((attempt: any) => (
             <article key={attempt.id} className="admin-list-item" style={{ display: 'grid', gap: '0.6rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                 <div>
