@@ -155,10 +155,11 @@ export async function requestMagicLinkAction(formData: FormData) {
       message: `Login link sent to ${email}. Please check your inbox.`,
     }
   } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error)
     console.error('Magic link request error:', error)
     return {
       success: false,
-      error: 'Failed to send login link. Please try again.',
+      error: errMsg || 'Failed to send login link. Please try again.',
     }
   }
 }
