@@ -10,7 +10,7 @@ const ALLOWED_DOMAIN = 'nafdac.gov.ng'
 
 const requestMagicLinkSchema = z.object({
   email: z.string().email('Invalid email address'),
-  inviteCode: z.string().optional(),
+  inviteCode: z.string().optional().nullable().transform((v) => v ?? undefined),
 })
 
 const verifyMagicLinkSchema = z.object({
@@ -38,7 +38,7 @@ export async function requestMagicLinkAction(formData: FormData) {
   try {
     const rawInput = {
       email: formData.get('email') as string,
-      inviteCode: formData.get('inviteCode') as string | undefined,
+      inviteCode: formData.get('inviteCode') || undefined,
     }
     
     const validated = requestMagicLinkSchema.parse(rawInput)
