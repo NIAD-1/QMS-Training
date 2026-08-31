@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import { useRouter } from 'next/navigation'
+import { createPrePostTestAction } from '@/modules/admin/actions'
 
 type Props = {
   courseId: string
@@ -17,7 +19,7 @@ type Props = {
     correctAnswer: string
   }>
   existingQuestionCount?: number
-  createAction: (courseId: string, stage: 'PRE_TEST' | 'POST_TEST' | 'MODULE_QUIZ', formData: FormData) => Promise<void>
+  createAction?: (courseId: string, stage: 'PRE_TEST' | 'POST_TEST' | 'MODULE_QUIZ', formData: FormData) => Promise<void>
 }
 
 type QuestionDraft = {
@@ -45,6 +47,8 @@ export function QuizBuilderClient({
   existingQuestionCount, 
   createAction 
 }: Props) {
+  const router = useRouter()
+
   function buildInitialQuestions(): QuestionDraft[] {
     if (existingQuestions && existingQuestions.length > 0) {
       return existingQuestions.map(q => {
@@ -394,16 +398,18 @@ export function QuizBuilderClient({
     setIsSubmitting(true)
     try {
       const formData = new FormData(e.currentTarget)
-      await createAction(courseId, stage, formData)
+      const actionFn = createAction || createPrePostTestAction
+      await actionFn(courseId, stage, formData)
       setIsOpen(false)
       setQuestions([{ questionText: '', options: ['', '', '', ''], correctAnswer: '' }])
       setImportText('')
       setImportFileName('')
       setParseStatusMsg(null)
       setFormErrors({})
-    } catch (err) {
+      router.refresh()
+    } catch (err: any) {
       console.error('Failed to save quiz:', err)
-      alert('Failed to save quiz. Please try again.')
+      alert(err?.message || 'Failed to save quiz. Please try again.')
     } finally {
       setIsSubmitting(false)
     }
