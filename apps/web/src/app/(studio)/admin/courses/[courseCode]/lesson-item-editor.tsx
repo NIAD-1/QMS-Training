@@ -89,10 +89,14 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
     
     startTransition(async () => {
       try {
-        await deleteLessonAction(courseId, moduleId, lesson.id)
+        const res = await deleteLessonAction(courseId, moduleId, lesson.id)
+        if (res && (res as any).success === false) {
+          alert((res as any).error || 'Failed to delete lesson.')
+          return
+        }
         router.refresh()
-      } catch (err) {
-        alert('Failed to delete lesson.')
+      } catch (err: any) {
+        alert(err?.message || 'Failed to delete lesson.')
         console.error(err)
       }
     })

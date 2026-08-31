@@ -271,6 +271,30 @@ export async function updateModuleAction(courseId: string, moduleId: string, for
 export async function deleteModuleAction(courseId: string, moduleId: string) {
   await requireRole(['ADMIN', 'SUPERVISOR'])
 
+  const lessons = await prisma.lesson.findMany({
+    where: { moduleId },
+    select: { id: true },
+  })
+
+  const lessonIds = lessons.map((l) => l.id)
+  if (lessonIds.length > 0) {
+    await prisma.lessonProgress.deleteMany({
+      where: { lessonId: { in: lessonIds } },
+    }).catch(() => {})
+
+    await prisma.courseResource.deleteMany({
+      where: { lessonId: { in: lessonIds } },
+    }).catch(() => {})
+
+    await prisma.lesson.deleteMany({
+      where: { moduleId },
+    }).catch(() => {})
+  }
+
+  await prisma.assessment.deleteMany({
+    where: { moduleId },
+  }).catch(() => {})
+
   await prisma.courseModule.delete({
     where: { id: moduleId },
   })
@@ -380,12 +404,21 @@ export async function updateLessonAction(courseId: string, moduleId: string, les
 export async function deleteLessonAction(courseId: string, moduleId: string, lessonId: string) {
   await requireRole(['ADMIN', 'SUPERVISOR'])
 
+  await prisma.lessonProgress.deleteMany({
+    where: { lessonId },
+  }).catch(() => {})
+
+  await prisma.courseResource.deleteMany({
+    where: { lessonId },
+  }).catch(() => {})
+
   await prisma.lesson.delete({
     where: { id: lessonId },
   })
 
   revalidatePath('/admin/courses')
   revalidatePath('/courses')
+  return { success: true }
 }
 
 function normalizeLessonType(value: string | null): LessonType {
