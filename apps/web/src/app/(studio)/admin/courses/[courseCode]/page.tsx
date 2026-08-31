@@ -373,6 +373,14 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                   courseId={course.id}
                   stage="PRE_TEST"
                   existingTitle={preTest?.title}
+                  existingPassScore={preTest?.passScore}
+                  existingInstructions={preTest?.instructions}
+                  existingMaxAttempts={preTest?.maxAttempts}
+                  existingQuestions={preTest?.questions?.map(q => ({
+                    questionText: q.questionText,
+                    options: Array.isArray(q.answerOptions) ? q.answerOptions as string[] : [],
+                    correctAnswer: q.correctAnswer || '',
+                  }))}
                   existingQuestionCount={preTest?.questions?.length}
                   createAction={createPrePostTestAction}
                 />
@@ -388,6 +396,14 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                         moduleId={mod.id}
                         moduleTitle={`Module ${modIdx + 1}: ${mod.title}`}
                         existingTitle={modQuiz?.title}
+                        existingPassScore={modQuiz?.passScore}
+                        existingInstructions={modQuiz?.instructions}
+                        existingMaxAttempts={modQuiz?.maxAttempts}
+                        existingQuestions={modQuiz?.questions?.map(q => ({
+                          questionText: q.questionText,
+                          options: Array.isArray(q.answerOptions) ? q.answerOptions as string[] : [],
+                          correctAnswer: q.correctAnswer || '',
+                        }))}
                         existingQuestionCount={modQuiz?.questions?.length}
                         createAction={createPrePostTestAction}
                       />
@@ -407,6 +423,14 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                   courseId={course.id}
                   stage="POST_TEST"
                   existingTitle={postTest?.title}
+                  existingPassScore={postTest?.passScore}
+                  existingInstructions={postTest?.instructions}
+                  existingMaxAttempts={postTest?.maxAttempts}
+                  existingQuestions={postTest?.questions?.map(q => ({
+                    questionText: q.questionText,
+                    options: Array.isArray(q.answerOptions) ? q.answerOptions as string[] : [],
+                    correctAnswer: q.correctAnswer || '',
+                  }))}
                   existingQuestionCount={postTest?.questions?.length}
                   createAction={createPrePostTestAction}
                 />

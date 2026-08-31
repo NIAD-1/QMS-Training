@@ -8,6 +8,14 @@ type Props = {
   moduleId?: string
   moduleTitle?: string
   existingTitle?: string
+  existingPassScore?: number
+  existingInstructions?: string | null
+  existingMaxAttempts?: number | null
+  existingQuestions?: Array<{
+    questionText: string
+    options: string[]
+    correctAnswer: string
+  }>
   existingQuestionCount?: number
   createAction: (courseId: string, stage: 'PRE_TEST' | 'POST_TEST' | 'MODULE_QUIZ', formData: FormData) => Promise<void>
 }
@@ -24,13 +32,49 @@ const emptyQuestion: QuestionDraft = {
   correctAnswer: '',
 }
 
-export function QuizBuilderClient({ courseId, stage, moduleId, moduleTitle, existingTitle, existingQuestionCount, createAction }: Props) {
+export function QuizBuilderClient({ 
+  courseId, 
+  stage, 
+  moduleId, 
+  moduleTitle, 
+  existingTitle, 
+  existingPassScore,
+  existingInstructions,
+  existingMaxAttempts,
+  existingQuestions,
+  existingQuestionCount, 
+  createAction 
+}: Props) {
+  function buildInitialQuestions(): QuestionDraft[] {
+    if (existingQuestions && existingQuestions.length > 0) {
+      return existingQuestions.map(q => {
+        const options = [...q.options]
+        while (options.length < 4) {
+          options.push('')
+        }
+        return {
+          questionText: q.questionText,
+          options,
+          correctAnswer: q.correctAnswer || options[0] || '',
+        }
+      })
+    }
+    return [{ questionText: '', options: ['', '', '', ''], correctAnswer: '' }]
+  }
+
   const [isOpen, setIsOpen] = useState(false)
-  const [questions, setQuestions] = useState<QuestionDraft[]>([
-    { questionText: '', options: ['', '', '', ''], correctAnswer: '' }
-  ])
+  const [questions, setQuestions] = useState<QuestionDraft[]>(buildInitialQuestions)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
+
+  const handleToggleOpen = () => {
+    if (!isOpen) {
+      setQuestions(buildInitialQuestions())
+      setFormErrors({})
+      setParseStatusMsg(null)
+    }
+    setIsOpen(!isOpen)
+  }
 
   // Smart Parser / Importer states
   const [importText, setImportText] = useState('')
@@ -390,7 +434,7 @@ export function QuizBuilderClient({ courseId, stage, moduleId, moduleTitle, exis
         <button 
           type="button" 
           className={hasExisting ? 'premium-btn-secondary' : 'premium-btn-primary'}
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={handleToggleOpen}
         >
           {hasExisting ? `Edit ${stage === 'MODULE_QUIZ' ? 'Quiz' : label}` : `Create ${stage === 'MODULE_QUIZ' ? 'Quiz' : label}`}
         </button>
@@ -408,7 +452,7 @@ export function QuizBuilderClient({ courseId, stage, moduleId, moduleTitle, exis
                 name="title" 
                 required 
                 aria-required="true"
-                defaultValue={defaultTitle} 
+                defaultValue={existingTitle || defaultTitle} 
                 placeholder="Assessment Title" 
               />
             </div>
@@ -420,7 +464,7 @@ export function QuizBuilderClient({ courseId, stage, moduleId, moduleTitle, exis
                 type="number" 
                 min="0" 
                 max="100" 
-                defaultValue={stage === 'PRE_TEST' ? 0 : 70} 
+                defaultValue={existingPassScore ?? (stage === 'PRE_TEST' ? 0 : 70)} 
                 aria-describedby={`pass-score-help-${stage}`}
               />
               <p id={`pass-score-help-${stage}`} style={{ color: '#64748b', marginTop: '0.25rem', fontSize: '0.75rem' }}>
@@ -437,6 +481,7 @@ export function QuizBuilderClient({ courseId, stage, moduleId, moduleTitle, exis
                 name="maxAttempts" 
                 type="number" 
                 min="1" 
+                defaultValue={existingMaxAttempts ?? ''}
                 placeholder="Unlimited" 
                 aria-describedby={`attempts-help-${stage}`}
               />
@@ -447,6 +492,7 @@ export function QuizBuilderClient({ courseId, stage, moduleId, moduleTitle, exis
               <input 
                 id={`quiz-instructions-${stage}-${moduleId || 'global'}`}
                 name="instructions" 
+                defaultValue={existingInstructions ?? ''}
                 placeholder="Read each question carefully..." 
               />
             </div>
