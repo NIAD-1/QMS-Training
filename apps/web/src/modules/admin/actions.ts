@@ -253,6 +253,9 @@ export async function createModuleAction(courseId: string, formData: FormData) {
 export async function createLessonAction(courseId: string, moduleId: string, formData: FormData) {
   await requireRole(['ADMIN', 'SUPERVISOR'])
 
+  const targetModuleId = (formData.get('moduleId') as string)?.trim() || moduleId
+  if (!targetModuleId) return
+
   const title = (formData.get('title') as string)?.trim()
   const description = (formData.get('description') as string)?.trim() || null
   const summary = (formData.get('summary') as string)?.trim() || null
@@ -270,7 +273,7 @@ export async function createLessonAction(courseId: string, moduleId: string, for
 
   await prisma.lesson.create({
     data: {
-      moduleId,
+      moduleId: targetModuleId,
       title,
       description,
       summary,

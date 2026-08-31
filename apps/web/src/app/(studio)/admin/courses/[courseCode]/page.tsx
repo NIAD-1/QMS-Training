@@ -441,7 +441,7 @@ export default async function AdminCourseStudioPage({ params }: Props) {
             <div className="premium-editor-section">
               <div className="section-header-block">
                 <h2>Add Content to Course</h2>
-                <p>Select a format to append a new lesson to the final module.</p>
+                <p>Choose a module and format to add reading materials, presentations, videos, or documents.</p>
               </div>
               
               <div className="premium-content-tiles">
@@ -454,17 +454,31 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                     </div>
                   </summary>
                   <div className="tile-form-expand">
-                    <form action={createLessonAction.bind(null, course.id, modules[modules.length - 1]?.id || '')}>
+                    <form action={createLessonAction.bind(null, course.id, modulesWithLessons[0]?.id || '')}>
                       <input type="hidden" name="lessonType" value="READING" />
+                      
+                      {modulesWithLessons.length > 0 && (
+                        <div className="premium-input-wrap" style={{ marginBottom: '0.75rem' }}>
+                          <label>Target Module *</label>
+                          <select name="moduleId" required defaultValue={modulesWithLessons[0]?.id || ''}>
+                            {modulesWithLessons.map((m, idx) => (
+                              <option key={m.id} value={m.id}>
+                                Module {idx + 1}: {m.title}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+
                       <div className="premium-input-wrap">
                         <label>Lesson Title</label>
                         <input name="title" required placeholder="e.g., Introduction to the policy" />
                       </div>
-                      <div className="premium-input-wrap">
+                      <div className="premium-input-wrap" style={{ marginTop: '0.75rem' }}>
                         <label>Content Body</label>
                         <textarea name="contentBody" rows={6} required placeholder="Start typing the lesson content..."></textarea>
                       </div>
-                      <button type="submit" className="premium-btn-primary" style={{ width: '100%', justifyContent: 'center' }}>Add Text Lesson</button>
+                      <button type="submit" className="premium-btn-primary" style={{ width: '100%', justifyContent: 'center', marginTop: '1rem' }}>Add Text Lesson</button>
                     </form>
                   </div>
                 </details>
@@ -478,22 +492,40 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                     </div>
                   </summary>
                   <div className="tile-form-expand">
-                    <PPTUploadClient courseId={course.id} moduleId={modules[modules.length - 1]?.id || ''} />
+                    <PPTUploadClient 
+                      courseId={course.id} 
+                      moduleId={modulesWithLessons[0]?.id || ''} 
+                      modules={modulesWithLessons.map(m => ({ id: m.id, title: m.title }))} 
+                    />
 
                     <hr style={{ margin: '1.5rem 0', border: 'none', borderTop: '1px solid #e2e8f0' }} />
                     <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1rem', fontWeight: 600 }}>OR: Embed via URL</p>
 
-                     <form action={createLessonAction.bind(null, course.id, modules[modules.length - 1]?.id || '')}>
+                     <form action={createLessonAction.bind(null, course.id, modulesWithLessons[0]?.id || '')}>
                       <input type="hidden" name="lessonType" value="SLIDE_DECK" />
+                      
+                      {modulesWithLessons.length > 0 && (
+                        <div className="premium-input-wrap" style={{ marginBottom: '0.75rem' }}>
+                          <label>Target Module *</label>
+                          <select name="moduleId" required defaultValue={modulesWithLessons[0]?.id || ''}>
+                            {modulesWithLessons.map((m, idx) => (
+                              <option key={m.id} value={m.id}>
+                                Module {idx + 1}: {m.title}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+
                       <div className="premium-input-wrap">
                         <label>Lesson Title</label>
                         <input name="title" required placeholder="e.g., Q1 All Hands Presentation" />
                       </div>
-                      <div className="premium-input-wrap">
+                      <div className="premium-input-wrap" style={{ marginTop: '0.75rem' }}>
                         <label>Embed URL</label>
                         <input name="slideDeckUrl" required placeholder="https://..." />
                       </div>
-                      <button type="submit" className="premium-btn-primary" style={{ width: '100%', justifyContent: 'center' }}>Add Embed URL</button>
+                      <button type="submit" className="premium-btn-primary" style={{ width: '100%', justifyContent: 'center', marginTop: '1rem' }}>Add Embed URL</button>
                     </form>
                   </div>
                 </details>
@@ -507,17 +539,31 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                     </div>
                   </summary>
                   <div className="tile-form-expand">
-                     <form action={createLessonAction.bind(null, course.id, modules[modules.length - 1]?.id || '')}>
+                     <form action={createLessonAction.bind(null, course.id, modulesWithLessons[0]?.id || '')}>
                       <input type="hidden" name="lessonType" value="VIDEO" />
+                      
+                      {modulesWithLessons.length > 0 && (
+                        <div className="premium-input-wrap" style={{ marginBottom: '0.75rem' }}>
+                          <label>Target Module *</label>
+                          <select name="moduleId" required defaultValue={modulesWithLessons[0]?.id || ''}>
+                            {modulesWithLessons.map((m, idx) => (
+                              <option key={m.id} value={m.id}>
+                                Module {idx + 1}: {m.title}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+
                       <div className="premium-input-wrap">
                         <label>Lesson Title</label>
                         <input name="title" required placeholder="e.g., Walkthrough Tutorial" />
                       </div>
-                      <div className="premium-input-wrap">
+                      <div className="premium-input-wrap" style={{ marginTop: '0.75rem' }}>
                         <label>Stream URL</label>
                         <input name="streamEmbedUrl" required placeholder="https://..." />
                       </div>
-                      <button type="submit" className="premium-btn-primary" style={{ width: '100%', justifyContent: 'center' }}>Add Video</button>
+                      <button type="submit" className="premium-btn-primary" style={{ width: '100%', justifyContent: 'center', marginTop: '1rem' }}>Add Video</button>
                     </form>
                   </div>
                 </details>
@@ -531,17 +577,31 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                     </div>
                   </summary>
                   <div className="tile-form-expand">
-                     <form action={createLessonAction.bind(null, course.id, modules[modules.length - 1]?.id || '')}>
+                     <form action={createLessonAction.bind(null, course.id, modulesWithLessons[0]?.id || '')}>
                       <input type="hidden" name="lessonType" value="DOCUMENT" />
+                      
+                      {modulesWithLessons.length > 0 && (
+                        <div className="premium-input-wrap" style={{ marginBottom: '0.75rem' }}>
+                          <label>Target Module *</label>
+                          <select name="moduleId" required defaultValue={modulesWithLessons[0]?.id || ''}>
+                            {modulesWithLessons.map((m, idx) => (
+                              <option key={m.id} value={m.id}>
+                                Module {idx + 1}: {m.title}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+
                       <div className="premium-input-wrap">
                         <label>Lesson Title</label>
                         <input name="title" required placeholder="e.g., Downloadable SOP PDF" />
                       </div>
-                      <div className="premium-input-wrap">
+                      <div className="premium-input-wrap" style={{ marginTop: '0.75rem' }}>
                         <label>Document URL</label>
                         <input name="resourceUrl" required placeholder="https://..." />
                       </div>
-                      <button type="submit" className="premium-btn-primary" style={{ width: '100%', justifyContent: 'center' }}>Add Document</button>
+                      <button type="submit" className="premium-btn-primary" style={{ width: '100%', justifyContent: 'center', marginTop: '1rem' }}>Add Document</button>
                     </form>
                   </div>
                 </details>

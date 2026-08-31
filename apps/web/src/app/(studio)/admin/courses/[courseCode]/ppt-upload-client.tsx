@@ -3,7 +3,14 @@
 import { useState } from 'react'
 import { createLessonAction } from '@/modules/admin/actions'
 
-export function PPTUploadClient({ courseId, moduleId }: { courseId: string, moduleId: string }) {
+type Props = {
+  courseId: string
+  moduleId: string
+  modules?: Array<{ id: string; title: string }>
+}
+
+export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
+  const [selectedModuleId, setSelectedModuleId] = useState(moduleId)
   const [title, setTitle] = useState('')
   const [slideDeckUrl, setSlideDeckUrl] = useState('')
   const [isPending, setIsPending] = useState(false)
@@ -18,11 +25,12 @@ export function PPTUploadClient({ courseId, moduleId }: { courseId: string, modu
 
     try {
       const formData = new FormData()
+      formData.append('moduleId', selectedModuleId)
       formData.append('title', title)
       formData.append('lessonType', 'SLIDE_DECK')
       formData.append('slideDeckUrl', slideDeckUrl)
       
-      await createLessonAction(courseId, moduleId, formData)
+      await createLessonAction(courseId, selectedModuleId, formData)
       
       setTitle('')
       setSlideDeckUrl('')
@@ -36,6 +44,23 @@ export function PPTUploadClient({ courseId, moduleId }: { courseId: string, modu
 
   return (
     <form onSubmit={handleSubmit}>
+      {modules && modules.length > 1 && (
+        <div className="premium-input-wrap" style={{ marginBottom: '1rem' }}>
+          <label>Target Module *</label>
+          <select 
+            value={selectedModuleId} 
+            onChange={e => setSelectedModuleId(e.target.value)}
+            disabled={isPending}
+          >
+            {modules.map((m, idx) => (
+              <option key={m.id} value={m.id}>
+                Module {idx + 1}: {m.title}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div className="premium-input-wrap">
         <label>Lesson Title</label>
         <input 
