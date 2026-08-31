@@ -55,24 +55,38 @@ function assignmentTone(status: AssignmentStatus): StatusTone {
 
 // ── Entity Mappers ───────────────────────────────────────────
 
+function parseJsonArray(raw: any): string[] {
+  if (Array.isArray(raw)) return raw.filter((item): item is string => typeof item === 'string')
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) return parsed.filter((item): item is string => typeof item === 'string')
+      return [raw]
+    } catch {
+      return raw.split('\n').map((s) => s.trim()).filter(Boolean)
+    }
+  }
+  return []
+}
+
 function mapCourse(c: any): Course {
   return {
     id: c.id,
     code: c.code,
     title: c.title,
     description: c.description,
-    objectives: Array.isArray(c.objectives) ? c.objectives : (typeof c.objectives === 'string' ? JSON.parse(c.objectives) : []),
+    objectives: parseJsonArray(c.objectives),
     category: c.category || null,
     status: c.status,
-    isMandatory: c.isMandatory,
-    visibility: c.visibility,
+    isMandatory: c.isMandatory ?? false,
+    visibility: c.visibility ?? 'PRIVATE',
     defaultDeadlineDays: c.defaultDeadlineDays || null,
     certificateExpiryDays: c.certificateExpiryDays || null,
     createdById: c.createdById,
     publishedAt: c.publishedAt ? c.publishedAt.toISOString() : null,
     archivedAt: c.archivedAt ? c.archivedAt.toISOString() : null,
-    createdAt: c.createdAt.toISOString(),
-    updatedAt: c.updatedAt.toISOString(),
+    createdAt: c.createdAt ? c.createdAt.toISOString() : new Date().toISOString(),
+    updatedAt: c.updatedAt ? c.updatedAt.toISOString() : new Date().toISOString(),
   }
 }
 
@@ -82,9 +96,9 @@ function mapModule(m: any): CourseModule {
     courseId: m.courseId,
     title: m.title,
     description: m.description || null,
-    sortOrder: m.sortOrder,
-    createdAt: m.createdAt.toISOString(),
-    updatedAt: m.updatedAt.toISOString(),
+    sortOrder: m.sortOrder || 0,
+    createdAt: m.createdAt ? m.createdAt.toISOString() : new Date().toISOString(),
+    updatedAt: m.updatedAt ? m.updatedAt.toISOString() : new Date().toISOString(),
   }
 }
 
@@ -93,7 +107,7 @@ function mapLesson(l: any): Lesson {
     id: l.id,
     moduleId: l.moduleId,
     title: l.title,
-    lessonType: l.lessonType,
+    lessonType: l.lessonType || 'VIDEO',
     description: l.description || null,
     summary: l.summary || null,
     thumbnailUrl: l.thumbnailUrl || null,
@@ -104,10 +118,10 @@ function mapLesson(l: any): Lesson {
     streamEmbedUrl: l.streamEmbedUrl || null,
     streamVideoId: l.streamVideoId || null,
     durationMinutes: l.durationMinutes || null,
-    sortOrder: l.sortOrder,
+    sortOrder: l.sortOrder || 0,
     isRequired: l.isRequired ?? true,
-    createdAt: l.createdAt.toISOString(),
-    updatedAt: l.updatedAt.toISOString(),
+    createdAt: l.createdAt ? l.createdAt.toISOString() : new Date().toISOString(),
+    updatedAt: l.updatedAt ? l.updatedAt.toISOString() : new Date().toISOString(),
   }
 }
 
@@ -122,8 +136,8 @@ function mapAssignment(a: any): CourseAssignment {
     assignedAt: a.assignedAt ? a.assignedAt.toISOString() : new Date().toISOString(),
     completedAt: a.completedAt ? a.completedAt.toISOString() : null,
     status: a.status as AssignmentStatus,
-    createdAt: a.createdAt.toISOString(),
-    updatedAt: a.updatedAt.toISOString(),
+    createdAt: a.createdAt ? a.createdAt.toISOString() : new Date().toISOString(),
+    updatedAt: a.updatedAt ? a.updatedAt.toISOString() : new Date().toISOString(),
   }
 }
 
@@ -136,8 +150,8 @@ function mapProgress(p: any): LessonProgress {
     watchSeconds: p.watchSeconds || null,
     lastViewedAt: p.lastViewedAt ? p.lastViewedAt.toISOString() : null,
     completedAt: p.completedAt ? p.completedAt.toISOString() : null,
-    createdAt: p.createdAt.toISOString(),
-    updatedAt: p.updatedAt.toISOString(),
+    createdAt: p.createdAt ? p.createdAt.toISOString() : new Date().toISOString(),
+    updatedAt: p.updatedAt ? p.updatedAt.toISOString() : new Date().toISOString(),
   }
 }
 
@@ -149,34 +163,46 @@ function mapAssessment(a: any): Assessment {
     stage: a.stage || 'MODULE_QUIZ',
     title: a.title,
     instructions: a.instructions || null,
-    passScore: a.passScore,
+    passScore: a.passScore ?? 70,
     maxAttempts: a.maxAttempts || null,
     questions: (a.questions || []).map((q: any) => ({
       id: q.id,
-      questionText: q.questionText,
-      questionType: q.questionType,
-      answerOptions: q.answerOptions || [],
-      correctAnswer: q.correctAnswer,
+      questionText: q.questionText || '',
+      questionType: q.questionType || 'SINGLE_CHOICE',
+      answerOptions: parseJsonArray(q.answerOptions),
+      correctAnswer: q.correctAnswer || '',
       explanation: q.explanation || null,
       sortOrder: q.sortOrder || 0,
     })),
-    createdAt: a.createdAt.toISOString(),
-    updatedAt: a.updatedAt.toISOString(),
+    createdAt: a.createdAt ? a.createdAt.toISOString() : new Date().toISOString(),
+    updatedAt: a.updatedAt ? a.updatedAt.toISOString() : new Date().toISOString(),
   }
 }
 
 function mapAttempt(a: any): AssessmentAttempt {
+  let answersList: any[] = []
+  if (Array.isArray(a.answers)) {
+    answersList = a.answers
+  } else if (typeof a.answers === 'string') {
+    try {
+      const parsed = JSON.parse(a.answers)
+      answersList = Array.isArray(parsed) ? parsed : []
+    } catch {
+      answersList = []
+    }
+  }
+
   return {
     id: a.id,
     assessmentId: a.assessmentId,
     courseId: a.courseId,
     userId: a.userId,
-    attemptNumber: a.attemptNumber,
-    score: a.score,
-    passed: a.passed,
-    answers: (a.answers || []) as any,
-    submittedAt: a.submittedAt.toISOString(),
-    createdAt: a.createdAt.toISOString(),
+    attemptNumber: a.attemptNumber || 1,
+    score: a.score || 0,
+    passed: a.passed ?? false,
+    answers: answersList,
+    submittedAt: a.submittedAt ? a.submittedAt.toISOString() : new Date().toISOString(),
+    createdAt: a.createdAt ? a.createdAt.toISOString() : new Date().toISOString(),
   }
 }
 

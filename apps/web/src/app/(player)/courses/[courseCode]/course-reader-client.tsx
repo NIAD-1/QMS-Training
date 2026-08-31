@@ -102,16 +102,16 @@ function AssessmentPanel({ courseId, test, label, onComplete }: {
         <form onSubmit={handleSubmit} className="assessment-form">
           {test.instructions && <p className="assessment-instructions">{test.instructions}</p>}
           <div className="assessment-meta-bar">
-            <span>{test.questions.length} question{test.questions.length !== 1 ? 's' : ''}</span>
+            <span>{(test.questions || []).length} question{(test.questions || []).length !== 1 ? 's' : ''}</span>
             {label === 'Post-Test' && <span>Pass score: {test.passScore}%</span>}
             {test.maxAttempts && <span>Max attempts: {test.maxAttempts}</span>}
           </div>
 
-          {test.questions.map((q, i) => (
-            <div key={q.id} className="assessment-question-card">
+          {(test.questions || []).map((q, i) => (
+            <div key={q.id || i} className="assessment-question-card">
               <p className="question-text"><span className="q-num">{i + 1}.</span> {q.questionText}</p>
               <div className="question-options">
-                {q.answerOptions.map((opt, j) => (
+                {(Array.isArray(q.answerOptions) ? q.answerOptions : []).map((opt, j) => (
                   <label key={j} className={`option-label ${answers[q.id] === opt ? 'selected' : ''}`}>
                     <input type="radio" name={q.id} value={opt} checked={answers[q.id] === opt}
                       onChange={(e) => setAnswers(prev => ({ ...prev, [q.id]: e.target.value }))} required />
