@@ -6,6 +6,7 @@ type Props = {
   courseId: string
   stage: 'PRE_TEST' | 'POST_TEST' | 'MODULE_QUIZ'
   moduleId?: string
+  moduleTitle?: string
   existingTitle?: string
   existingQuestionCount?: number
   createAction: (courseId: string, stage: 'PRE_TEST' | 'POST_TEST' | 'MODULE_QUIZ', formData: FormData) => Promise<void>
@@ -29,13 +30,30 @@ const emptyQuestion: QuestionDraft = {
   correctAnswer: '',
 }
 
-export function QuizBuilderClient({ courseId, stage, existingTitle, existingQuestionCount, createAction }: Props) {
+export function QuizBuilderClient({ courseId, stage, moduleId, moduleTitle, existingTitle, existingQuestionCount, createAction }: Props) {
   const [isOpen, setIsOpen] = useState(false)
   const [questions, setQuestions] = useState<QuestionDraft[]>([{ ...emptyQuestion }])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
 
-  const label = stage === 'PRE_TEST' ? 'Pre-Test' : stage === 'POST_TEST' ? 'Post-Test' : 'In-Training Module Quiz'
+  const label = stage === 'PRE_TEST' 
+    ? 'Pre-Test' 
+    : stage === 'POST_TEST' 
+    ? 'Post-Test' 
+    : moduleTitle 
+    ? `Quiz: ${moduleTitle}` 
+    : 'In-Training Module Quiz'
+
+  const defaultTitle = existingTitle || (
+    stage === 'PRE_TEST' 
+      ? 'Pre-Test Diagnostic Assessment' 
+      : stage === 'POST_TEST' 
+      ? 'Final Mastery Post-Test' 
+      : moduleTitle 
+      ? `${moduleTitle} Quiz` 
+      : 'Module Quiz'
+  )
+
   const hasExisting = !!existingTitle
 
   function addQuestion() {
@@ -105,17 +123,19 @@ export function QuizBuilderClient({ courseId, stage, existingTitle, existingQues
           <div className={`quiz-stage-badge ${stage.toLowerCase()}`}>
             {stage === 'PRE_TEST' ? (
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"></path></svg>
-            ) : (
+            ) : stage === 'POST_TEST' ? (
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            ) : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
             )}
-            <span>{label}</span>
+            <span>{stage === 'MODULE_QUIZ' && moduleTitle ? moduleTitle : label}</span>
           </div>
           {hasExisting ? (
             <p className="quiz-existing-info">
               <strong>{existingTitle}</strong> — {existingQuestionCount} question{existingQuestionCount !== 1 ? 's' : ''}
             </p>
           ) : (
-            <p className="quiz-empty-info">No {label.toLowerCase()} configured yet</p>
+            <p className="quiz-empty-info">No {stage === 'MODULE_QUIZ' ? 'quiz' : label.toLowerCase()} configured yet</p>
           )}
         </div>
         <button 
@@ -123,22 +143,23 @@ export function QuizBuilderClient({ courseId, stage, existingTitle, existingQues
           className={hasExisting ? 'premium-btn-secondary' : 'premium-btn-primary'}
           onClick={() => setIsOpen(!isOpen)}
         >
-          {hasExisting ? `Edit ${label}` : `Create ${label}`}
+          {hasExisting ? `Edit ${stage === 'MODULE_QUIZ' ? 'Quiz' : label}` : `Create ${stage === 'MODULE_QUIZ' ? 'Quiz' : label}`}
         </button>
       </div>
 
       {isOpen && (
         <form onSubmit={handleSubmit} className="quiz-builder-form" noValidate>
+          <input type="hidden" name="moduleId" value={moduleId || ''} />
           <div className="form-grid-2">
             <div className="premium-input-wrap">
-              <label htmlFor={`quiz-title-${stage}`}>{label} Title *</label>
+              <label htmlFor={`quiz-title-${stage}-${moduleId || 'global'}`}>Quiz Title *</label>
               <input 
-                id={`quiz-title-${stage}`}
+                id={`quiz-title-${stage}-${moduleId || 'global'}`}
                 name="title" 
                 required 
                 aria-required="true"
-                defaultValue={existingTitle || `${label} Assessment`} 
-                placeholder={`${label} Assessment`} 
+                defaultValue={defaultTitle} 
+                placeholder="Assessment Title" 
               />
             </div>
             <div className="premium-input-wrap">

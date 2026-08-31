@@ -377,13 +377,31 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                   createAction={createPrePostTestAction}
                 />
                 
-                <QuizBuilderClient
-                  courseId={course.id}
-                  stage="MODULE_QUIZ"
-                  existingTitle={assessments.find(a => a.stage === 'MODULE_QUIZ')?.title}
-                  existingQuestionCount={assessments.find(a => a.stage === 'MODULE_QUIZ')?.questions?.length}
-                  createAction={createPrePostTestAction}
-                />
+                {modulesWithLessons.length > 0 ? (
+                  modulesWithLessons.map((mod, modIdx) => {
+                    const modQuiz = assessments.find(a => a.stage === 'MODULE_QUIZ' && a.moduleId === mod.id)
+                    return (
+                      <QuizBuilderClient
+                        key={mod.id}
+                        courseId={course.id}
+                        stage="MODULE_QUIZ"
+                        moduleId={mod.id}
+                        moduleTitle={`Module ${modIdx + 1}: ${mod.title}`}
+                        existingTitle={modQuiz?.title}
+                        existingQuestionCount={modQuiz?.questions?.length}
+                        createAction={createPrePostTestAction}
+                      />
+                    )
+                  })
+                ) : (
+                  <QuizBuilderClient
+                    courseId={course.id}
+                    stage="MODULE_QUIZ"
+                    existingTitle={assessments.find(a => a.stage === 'MODULE_QUIZ')?.title}
+                    existingQuestionCount={assessments.find(a => a.stage === 'MODULE_QUIZ')?.questions?.length}
+                    createAction={createPrePostTestAction}
+                  />
+                )}
 
                 <QuizBuilderClient
                   courseId={course.id}

@@ -427,8 +427,9 @@ export async function createPrePostTestAction(courseId: string, stage: 'PRE_TEST
 
   const title = (formData.get('title') as string)?.trim()
   const instructions = (formData.get('instructions') as string)?.trim() || null
-  const passScore = parseInt(formData.get('passScore') as string) || (stage === 'POST_TEST' ? 70 : 0)
+  const passScore = parseInt(formData.get('passScore') as string) || (stage === 'POST_TEST' || stage === 'MODULE_QUIZ' ? 70 : 0)
   const maxAttempts = parseInt(formData.get('maxAttempts') as string) || null
+  const moduleId = (formData.get('moduleId') as string)?.trim() || null
 
   const questions: {
     questionText: string
@@ -467,9 +468,21 @@ export async function createPrePostTestAction(courseId: string, stage: 'PRE_TEST
 
   if (!title || questions.length === 0) return
 
+  // Clean up any existing assessment for this course + stage + module combination
+  if (stage === 'PRE_TEST' || stage === 'POST_TEST') {
+    await prisma.assessment.deleteMany({
+      where: { courseId, stage },
+    })
+  } else if (stage === 'MODULE_QUIZ' && moduleId) {
+    await prisma.assessment.deleteMany({
+      where: { courseId, stage, moduleId },
+    })
+  }
+
   await prisma.assessment.create({
     data: {
       courseId,
+      moduleId: stage === 'MODULE_QUIZ' ? moduleId : null,
       stage,
       title,
       instructions,
