@@ -9,6 +9,7 @@ import type { CourseModuleView, CourseTrainingPhase, LessonView, LessonProgressS
 import { SmartDeckPlayer } from './smart-deck-player'
 import { PptxViewerClient } from './pptx-viewer-client'
 import { SectionViewerClient } from './section-viewer-client'
+import { AntiSkipVideoPlayer } from './anti-skip-video-player'
 
 type ReaderModule = Pick<CourseModuleView, 'id' | 'title' | 'sortOrder' | 'progressPercent' | 'progressLabel' | 'isLocked'> & {
   lessons: LessonView[]
@@ -193,20 +194,7 @@ export function CourseReaderClient({
     }
 
     if (activeLesson.lessonType === 'VIDEO') {
-      // Start watch timer — user must watch required duration
-      const requiredSeconds = (activeLesson.durationMinutes ?? 1) * 60 * 0.95
-      let elapsed = 0
-      watchIntervalRef.current = setInterval(() => {
-        elapsed += 1
-        setWatchedSeconds(elapsed)
-        if (elapsed >= requiredSeconds) {
-          setCanComplete(true)
-        }
-        // Heartbeat: save progress every 15s
-        if (elapsed % 15 === 0) {
-          updateWatchProgressAction(activeLesson.id, courseId, elapsed)
-        }
-      }, 1000)
+      // Anti-skip and active watch tracking are strictly enforced by AntiSkipVideoPlayer
     } else if (activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT') {
       // Scroll tracking handled by scroll handler
     } else if (activeLesson.lessonType === 'SLIDE_DECK') {
@@ -651,15 +639,22 @@ export function CourseReaderClient({
           ) : (
             <>
               <div className="lesson-body-content">
-                {activeLesson.lessonType === 'VIDEO' && frameUrl && (
-                  <div className="video-container-antiskip">
-                    <iframe className="modern-media-frame" src={frameUrl} allow="autoplay; fullscreen" allowFullScreen />
-                    {!isAlreadyComplete && !canComplete && (
-                      <div className="antiskip-overlay">
-                        <span>Please watch the full video to continue</span>
-                      </div>
-                    )}
-                  </div>
+                {activeLesson.lessonType === 'VIDEO' && (
+                  <AntiSkipVideoPlayer
+                    videoUrl={frameUrl || activeLesson.streamEmbedUrl || activeLesson.streamVideoUrl || ''}
+                    title={activeLesson.title}
+                    durationMinutes={activeLesson.durationMinutes}
+                    isAlreadyComplete={isAlreadyComplete}
+                    onProgress={(elapsed) => {
+                      setWatchedSeconds(elapsed)
+                      if (elapsed % 15 === 0) {
+                        updateWatchProgressAction(activeLesson.id, courseId, elapsed)
+                      }
+                    }}
+                    onComplete={() => {
+                      setCanComplete(true)
+                    }}
+                  />
                 )}
 
                 {activeLesson.lessonType === 'SLIDE_DECK' && (() => {
