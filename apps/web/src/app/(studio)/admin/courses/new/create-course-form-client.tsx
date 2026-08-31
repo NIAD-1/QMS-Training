@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useTransition, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
+import { createCourseAction } from '@/modules/admin/actions'
 
-// Constants for validation
 const MAX_FILE_SIZE_MB = 50
 const ALLOWED_FILE_TYPES = [
   'application/pdf',
@@ -19,9 +20,9 @@ const FILE_TYPE_LABELS: Record<string, string> = {
   'application/msword': 'Word (Legacy)',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'Word'
 }
-import { createCourseAction } from '@/modules/admin/actions'
 
 export function CreateCourseFormClient() {
+  const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
   // Form states
@@ -111,9 +112,18 @@ export function CreateCourseFormClient() {
           formData.append('initialResourceUrl', initialStreamEmbedUrl)
         }
 
-        await createCourseAction(formData)
-      } catch (err) {
-        alert('Failed to create course. Please verify if the Course Code is unique.')
+        const res = await createCourseAction(formData)
+        if (res?.success && res?.redirectUrl) {
+          router.push(res.redirectUrl)
+        } else if (res?.error) {
+          setErrorMsg(res.error)
+          alert(res.error)
+        }
+      } catch (err: any) {
+        if (err?.message === 'NEXT_REDIRECT') return
+        const errorText = err?.message || 'Failed to create course. Please verify if the Course Code is unique.'
+        setErrorMsg(errorText)
+        alert(errorText)
         console.error(err)
       }
     })

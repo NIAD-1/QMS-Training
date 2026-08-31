@@ -135,10 +135,10 @@ export async function createCourseAction(formData: FormData) {
 
     revalidatePath('/admin/courses')
     revalidatePath('/courses')
-    redirect(`/admin/courses/${encodeURIComponent(input.code)}`)
-  } catch (error) {
+    return { success: true, redirectUrl: `/admin/courses/${encodeURIComponent(input.code)}` }
+  } catch (error: any) {
     console.error('[createCourseAction] Error:', error)
-    throw error
+    return { success: false, error: error?.message || 'Failed to create course' }
   }
 }
 
