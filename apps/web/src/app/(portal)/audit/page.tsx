@@ -26,7 +26,7 @@ export default async function AuditPage() {
     entityType: log.entityType,
     entityId: log.entityId,
     metadata: (log.metadata as Record<string, unknown>) || null,
-    createdAt: log.createdAt.toISOString(),
+    createdAt: log.createdAt ? log.createdAt.toISOString() : new Date().toISOString(),
   }))
 
   return (

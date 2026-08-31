@@ -14,7 +14,7 @@ function mapSession(s: any): TrainingSession {
     courseId: s.courseId,
     title: s.title,
     summary: s.summary || null,
-    startsAt: s.startsAt.toISOString(),
+    startsAt: s.startsAt ? s.startsAt.toISOString() : new Date().toISOString(),
     endsAt: s.endsAt ? s.endsAt.toISOString() : null,
     timezone: s.timezone || 'Africa/Lagos',
     organizerName: s.trainerName || null,
@@ -25,8 +25,8 @@ function mapSession(s: any): TrainingSession {
     recordingUrl: s.recordingUrl || null,
     recordingEmbedUrl: s.recordingEmbedUrl || null,
     createdById: s.createdById,
-    createdAt: s.createdAt.toISOString(),
-    updatedAt: s.updatedAt.toISOString(),
+    createdAt: s.createdAt ? s.createdAt.toISOString() : new Date().toISOString(),
+    updatedAt: s.updatedAt ? s.updatedAt.toISOString() : new Date().toISOString(),
   }
 }
 
@@ -37,8 +37,8 @@ function mapRegistration(r: any): TrainingRegistration {
     courseId: r.courseId,
     userId: r.userId,
     status: r.status as any,
-    registeredAt: r.registeredAt.toISOString(),
-    updatedAt: r.updatedAt.toISOString(),
+    registeredAt: r.registeredAt ? r.registeredAt.toISOString() : new Date().toISOString(),
+    updatedAt: r.updatedAt ? r.updatedAt.toISOString() : new Date().toISOString(),
   }
 }
 
@@ -51,7 +51,7 @@ function mapAttendance(a: any): AttendanceRecord {
     name: a.user?.name || 'Learner',
     email: a.user?.email || '',
     department: a.user?.department || 'General',
-    signedAt: a.signedAt.toISOString(),
+    signedAt: a.signedAt ? a.signedAt.toISOString() : new Date().toISOString(),
     source: 'PORTAL',
   }
 }
@@ -62,11 +62,11 @@ function mapEvaluation(e: any): TrainerEvaluation {
     sessionId: e.sessionId,
     courseId: e.courseId,
     userId: e.userId,
-    contentRating: e.contentRating,
-    trainerRating: e.trainerRating,
-    usefulnessRating: e.usefulnessRating,
+    contentRating: e.contentRating || 5,
+    trainerRating: e.trainerRating || 5,
+    usefulnessRating: e.usefulnessRating || 5,
     comments: e.comments || null,
-    submittedAt: e.submittedAt.toISOString(),
+    submittedAt: e.submittedAt ? e.submittedAt.toISOString() : new Date().toISOString(),
   }
 }
 

@@ -10,10 +10,10 @@ function mapUser(u: any): PortalUser {
     title: u.department ? `${u.department} Staff` : 'Staff',
     department: u.department || 'General',
     status: u.status,
-    managerId: u.managerId,
-    employeeId: u.employeeId,
-    createdAt: u.createdAt.toISOString(),
-    updatedAt: u.updatedAt.toISOString(),
+    managerId: u.managerId || null,
+    employeeId: u.employeeId || null,
+    createdAt: u.createdAt ? u.createdAt.toISOString() : new Date().toISOString(),
+    updatedAt: u.updatedAt ? u.updatedAt.toISOString() : new Date().toISOString(),
   }
 }
 

@@ -20,7 +20,7 @@ function mapNotification(n: any): InAppNotification {
     href: n.href,
     tone: (n.tone as NotificationTone) || 'INFO',
     readAt: n.readAt ? n.readAt.toISOString() : null,
-    createdAt: n.createdAt.toISOString(),
+    createdAt: n.createdAt ? n.createdAt.toISOString() : new Date().toISOString(),
     metadata: (n.metadata as Record<string, unknown>) || null,
   }
 }

@@ -213,12 +213,12 @@ function mapCertificate(c: any): Certificate {
     courseId: c.courseId,
     certificateNumber: c.certificateNumber,
     verificationToken: c.verificationToken,
-    issuedAt: c.issuedAt.toISOString(),
+    issuedAt: c.issuedAt ? c.issuedAt.toISOString() : new Date().toISOString(),
     expiresAt: c.expiresAt ? c.expiresAt.toISOString() : null,
     revokedAt: c.revokedAt ? c.revokedAt.toISOString() : null,
     revokedById: c.revokedById || null,
-    createdAt: c.createdAt.toISOString(),
-    updatedAt: c.updatedAt.toISOString(),
+    createdAt: c.createdAt ? c.createdAt.toISOString() : new Date().toISOString(),
+    updatedAt: c.updatedAt ? c.updatedAt.toISOString() : new Date().toISOString(),
   }
 }
 
