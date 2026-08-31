@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createLessonAction } from '@/modules/admin/actions'
 import { PPTUploadClient } from './ppt-upload-client'
@@ -21,6 +21,22 @@ export function AddContentClient({ courseId, modules }: Props) {
   // Form states
   const [activeTile, setActiveTile] = useState<'TEXT' | 'PPT' | 'VIDEO' | 'DOC' | null>(null)
   const [selectedModuleId, setSelectedModuleId] = useState<string>(modules[0]?.id || '')
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const custom = e as CustomEvent<{ moduleId: string; tile?: 'TEXT' | 'PPT' | 'VIDEO' | 'DOC' }>
+      if (custom.detail?.moduleId) {
+        setSelectedModuleId(custom.detail.moduleId)
+        if (custom.detail.tile) {
+          setActiveTile(custom.detail.tile)
+        } else if (!activeTile) {
+          setActiveTile('VIDEO')
+        }
+      }
+    }
+    window.addEventListener('select-target-module', handler)
+    return () => window.removeEventListener('select-target-module', handler)
+  }, [activeTile])
   
   // Text Lesson
   const [textTitle, setTextTitle] = useState('')
@@ -180,7 +196,7 @@ export function AddContentClient({ courseId, modules }: Props) {
   )
 
   return (
-    <div className="premium-editor-section">
+    <div className="premium-editor-section" id="add-content-section">
       <div className="section-header-block">
         <h2>Add Content to Course</h2>
         <p>Select a format below to add reading materials, presentations, videos, or documents to any module.</p>

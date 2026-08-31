@@ -239,13 +239,45 @@ export async function createModuleAction(courseId: string, formData: FormData) {
   const description = (formData.get('description') as string)?.trim() || null
   const sortOrder = parseInt(formData.get('sortOrder') as string) || 0
 
-  if (!title) return
+  if (!title) return { success: false, error: 'Module title is required' }
 
   await prisma.courseModule.create({
     data: { courseId, title, description, sortOrder },
   })
 
   revalidatePath('/admin/courses')
+  revalidatePath('/courses')
+  return { success: true }
+}
+
+export async function updateModuleAction(courseId: string, moduleId: string, formData: FormData) {
+  await requireRole(['ADMIN', 'SUPERVISOR'])
+
+  const title = (formData.get('title') as string)?.trim()
+  const description = (formData.get('description') as string)?.trim() || null
+
+  if (!title) return { success: false, error: 'Module title is required' }
+
+  await prisma.courseModule.update({
+    where: { id: moduleId },
+    data: { title, description },
+  })
+
+  revalidatePath('/admin/courses')
+  revalidatePath('/courses')
+  return { success: true }
+}
+
+export async function deleteModuleAction(courseId: string, moduleId: string) {
+  await requireRole(['ADMIN', 'SUPERVISOR'])
+
+  await prisma.courseModule.delete({
+    where: { id: moduleId },
+  })
+
+  revalidatePath('/admin/courses')
+  revalidatePath('/courses')
+  return { success: true }
 }
 
 // ── Lesson Actions ───────────────────────────────────────────

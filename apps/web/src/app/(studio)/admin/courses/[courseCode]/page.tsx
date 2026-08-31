@@ -9,6 +9,8 @@ import { QuizBuilderClient } from './quiz-builder-client'
 import { PPTUploadClient } from './ppt-upload-client'
 import { LessonItemEditor } from './lesson-item-editor'
 import { AddContentClient } from './add-content-client'
+import { CurriculumSidebarClient } from './curriculum-sidebar-client'
+import { CurriculumOverviewClient } from './curriculum-overview-client'
 
 type Props = {
   params: Promise<{ courseCode: string }>
@@ -89,40 +91,11 @@ export default async function AdminCourseStudioPage({ params }: Props) {
       <div className="premium-studio-body" style={{ display: 'flex', overflow: 'hidden' }}>
         
         {/* Left Panel: Curriculum Outline */}
-        <aside className="premium-sidebar-outline">
-          <div className="sidebar-outline-header">
-            <h3>Curriculum</h3>
-            <p>Drag to reorder modules and lessons</p>
-          </div>
-          
-          <div className="sidebar-outline-scroll">
-            {modulesWithLessons.map((mod) => (
-              <div key={mod.id} className="outline-module-card">
-                <div className="outline-module-header">
-                  <svg className="drag-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-                  <strong>{mod.title}</strong>
-                </div>
-                <div className="outline-lesson-list">
-                  {mod.lessons.map(lesson => (
-                    <LessonItemEditor
-                      key={lesson.id}
-                      courseId={course.id}
-                      moduleId={mod.id}
-                      lesson={lesson}
-                    />
-                  ))}
-                  <div className="add-lesson-trigger">+ Add Lesson</div>
-                </div>
-              </div>
-            ))}
-
-            <form action={createModuleAction.bind(null, course.id)} className="add-module-form">
-              <input name="title" required placeholder="New Module Title..." />
-              <input type="hidden" name="sortOrder" value={modulesWithLessons.length} />
-              <button type="submit" className="premium-btn-secondary">Add Module</button>
-            </form>
-          </div>
-        </aside>
+        <CurriculumSidebarClient
+          courseId={course.id}
+          modules={modulesWithLessons}
+          canEdit={canEdit}
+        />
 
         {/* Main Content Area: Editor */}
         <main className="premium-editor-main">
@@ -437,6 +410,13 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                 />
               </div>
             </div>
+
+            {/* ── Curriculum Structure & Content Inspector ── */}
+            <CurriculumOverviewClient
+              courseId={course.id}
+              modules={modulesWithLessons}
+              canEdit={canEdit}
+            />
 
             {/* ── Add Content ── */}
             <AddContentClient courseId={course.id} modules={modulesWithLessons} />
