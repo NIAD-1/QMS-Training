@@ -297,6 +297,7 @@ export async function createLessonAction(courseId: string, moduleId: string, for
   })
 
   revalidatePath('/admin/courses')
+  revalidatePath('/courses')
 }
 
 export async function updateLessonAction(courseId: string, moduleId: string, lessonId: string, formData: FormData) {
@@ -341,6 +342,7 @@ export async function updateLessonAction(courseId: string, moduleId: string, les
   })
 
   revalidatePath('/admin/courses')
+  revalidatePath('/courses')
 }
 
 export async function deleteLessonAction(courseId: string, moduleId: string, lessonId: string) {
@@ -351,6 +353,7 @@ export async function deleteLessonAction(courseId: string, moduleId: string, les
   })
 
   revalidatePath('/admin/courses')
+  revalidatePath('/courses')
 }
 
 function normalizeLessonType(value: string | null): LessonType {
