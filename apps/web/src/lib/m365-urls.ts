@@ -35,7 +35,13 @@ export function formatM365Url(url: string | null | undefined, titleHint?: string
     }
   }
 
-  const trimmed = url.trim()
+  let trimmed = url.trim()
+  // Automatically extract URL if user pasted full <iframe src="..."> code
+  const iframeMatch = trimmed.match(/src=["']([^"']+)["']/i)
+  if (iframeMatch && iframeMatch[1]) {
+    trimmed = iframeMatch[1].trim()
+  }
+
   const lower = trimmed.toLowerCase()
   const isSharePointUrl = lower.includes('sharepoint.com') || lower.includes('onedrive.live.com') || lower.includes('1drv.ms')
   const isStreamVideoUrl = lower.includes('stream.microsoft.com') || lower.includes('stream.azure-test.net') || (isSharePointUrl && (lower.includes(':v:') || lower.includes('.mp4') || lower.includes('.mov') || lower.includes('video')))

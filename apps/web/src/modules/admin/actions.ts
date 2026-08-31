@@ -261,9 +261,16 @@ export async function createLessonAction(courseId: string, moduleId: string, for
   const summary = (formData.get('summary') as string)?.trim() || null
   const lessonType = normalizeLessonType(formData.get('lessonType') as string)
   const contentBody = (formData.get('contentBody') as string)?.trim() || null
-  const slideDeckUrl = (formData.get('slideDeckUrl') as string)?.trim() || null
-  const resourceUrl = (formData.get('resourceUrl') as string)?.trim() || null
-  const streamEmbedUrl = (formData.get('streamEmbedUrl') as string)?.trim() || null
+
+  const rawSlideDeckUrl = (formData.get('slideDeckUrl') as string)?.trim() || null
+  const slideDeckUrl = rawSlideDeckUrl ? (rawSlideDeckUrl.match(/src=["']([^"']+)["']/i)?.[1] || rawSlideDeckUrl) : null
+
+  const rawResourceUrl = (formData.get('resourceUrl') as string)?.trim() || null
+  const resourceUrl = rawResourceUrl ? (rawResourceUrl.match(/src=["']([^"']+)["']/i)?.[1] || rawResourceUrl) : null
+
+  const rawStreamEmbedUrl = (formData.get('streamEmbedUrl') as string)?.trim() || null
+  const streamEmbedUrl = rawStreamEmbedUrl ? (rawStreamEmbedUrl.match(/src=["']([^"']+)["']/i)?.[1] || rawStreamEmbedUrl) : null
+
   const streamVideoUrl = (formData.get('streamVideoUrl') as string)?.trim() || null
   const durationMinutes = parseInt(formData.get('durationMinutes') as string) || null
   const sortOrder = parseInt(formData.get('sortOrder') as string) || 0
@@ -299,9 +306,16 @@ export async function updateLessonAction(courseId: string, moduleId: string, les
   const description = (formData.get('description') as string)?.trim() || null
   const summary = (formData.get('summary') as string)?.trim() || null
   const contentBody = (formData.get('contentBody') as string)?.trim() || null
-  const slideDeckUrl = (formData.get('slideDeckUrl') as string)?.trim() || null
-  const resourceUrl = (formData.get('resourceUrl') as string)?.trim() || null
-  const streamEmbedUrl = (formData.get('streamEmbedUrl') as string)?.trim() || null
+
+  const rawSlideDeckUrl = (formData.get('slideDeckUrl') as string)?.trim() || null
+  const slideDeckUrl = rawSlideDeckUrl ? (rawSlideDeckUrl.match(/src=["']([^"']+)["']/i)?.[1] || rawSlideDeckUrl) : null
+
+  const rawResourceUrl = (formData.get('resourceUrl') as string)?.trim() || null
+  const resourceUrl = rawResourceUrl ? (rawResourceUrl.match(/src=["']([^"']+)["']/i)?.[1] || rawResourceUrl) : null
+
+  const rawStreamEmbedUrl = (formData.get('streamEmbedUrl') as string)?.trim() || null
+  const streamEmbedUrl = rawStreamEmbedUrl ? (rawStreamEmbedUrl.match(/src=["']([^"']+)["']/i)?.[1] || rawStreamEmbedUrl) : null
+
   const streamVideoUrl = (formData.get('streamVideoUrl') as string)?.trim() || null
   const durationMinutes = parseInt(formData.get('durationMinutes') as string) || null
   const sortOrder = parseInt(formData.get('sortOrder') as string) || 0
