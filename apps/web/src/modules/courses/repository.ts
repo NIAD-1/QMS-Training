@@ -239,45 +239,79 @@ export async function getPublishedCourses(): Promise<Course[]> {
   return courses.map(mapCourse)
 }
 
-export async function getCourseById(id: string): Promise<Course | null> {
-  const course = await prisma.course.findUnique({ where: { id } })
-  if (course) return mapCourse(course)
-  return getCourseByCode(id)
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+export async function getCourseById(idOrCode: string): Promise<Course | null> {
+  if (!idOrCode) return null
+  if (UUID_REGEX.test(idOrCode)) {
+    try {
+      const course = await prisma.course.findUnique({ where: { id: idOrCode } })
+      if (course) return mapCourse(course)
+    } catch {
+      // Fall through to getCourseByCode
+    }
+  }
+  return getCourseByCode(idOrCode)
 }
 
 export async function getCourseByCode(code: string): Promise<Course | null> {
-  const course = await prisma.course.findUnique({ where: { code } })
-  if (!course) return null
-  return mapCourse(course)
+  if (!code) return null
+  try {
+    const course = await prisma.course.findUnique({ where: { code } })
+    if (!course) return null
+    return mapCourse(course)
+  } catch {
+    return null
+  }
 }
 
 export async function getCourseModules(courseId: string): Promise<CourseModule[]> {
-  const modules = await prisma.courseModule.findMany({
-    where: { courseId },
-    orderBy: { sortOrder: 'asc' },
-  })
-  return modules.map(mapModule)
+  if (!courseId || !UUID_REGEX.test(courseId)) return []
+  try {
+    const modules = await prisma.courseModule.findMany({
+      where: { courseId },
+      orderBy: { sortOrder: 'asc' },
+    })
+    return modules.map(mapModule)
+  } catch {
+    return []
+  }
 }
 
 export async function getLessonsForModule(moduleId: string): Promise<Lesson[]> {
-  const lessons = await prisma.lesson.findMany({
-    where: { moduleId },
-    orderBy: { sortOrder: 'asc' },
-  })
-  return lessons.map(mapLesson)
+  if (!moduleId || !UUID_REGEX.test(moduleId)) return []
+  try {
+    const lessons = await prisma.lesson.findMany({
+      where: { moduleId },
+      orderBy: { sortOrder: 'asc' },
+    })
+    return lessons.map(mapLesson)
+  } catch {
+    return []
+  }
 }
 
 export async function getLessonById(lessonId: string): Promise<Lesson | null> {
-  const lesson = await prisma.lesson.findUnique({ where: { id: lessonId } })
-  if (!lesson) return null
-  return mapLesson(lesson)
+  if (!lessonId || !UUID_REGEX.test(lessonId)) return null
+  try {
+    const lesson = await prisma.lesson.findUnique({ where: { id: lessonId } })
+    if (!lesson) return null
+    return mapLesson(lesson)
+  } catch {
+    return null
+  }
 }
 
 export async function getAssignmentsForUser(userId: string): Promise<CourseAssignment[]> {
-  const assignments = await prisma.courseAssignment.findMany({
-    where: { userId },
-  })
-  return assignments.map(mapAssignment)
+  if (!userId || !UUID_REGEX.test(userId)) return []
+  try {
+    const assignments = await prisma.courseAssignment.findMany({
+      where: { userId },
+    })
+    return assignments.map(mapAssignment)
+  } catch {
+    return []
+  }
 }
 
 export async function getAllAssignments(): Promise<CourseAssignment[]> {
@@ -286,47 +320,72 @@ export async function getAllAssignments(): Promise<CourseAssignment[]> {
 }
 
 export async function getUserProgressForCourse(userId: string, courseId: string): Promise<LessonProgress[]> {
-  const progress = await prisma.lessonProgress.findMany({
-    where: {
-      userId,
-      lesson: {
-        module: { courseId },
+  if (!userId || !courseId || !UUID_REGEX.test(userId) || !UUID_REGEX.test(courseId)) return []
+  try {
+    const progress = await prisma.lessonProgress.findMany({
+      where: {
+        userId,
+        lesson: {
+          module: { courseId },
+        },
       },
-    },
-  })
-  return progress.map(mapProgress)
+    })
+    return progress.map(mapProgress)
+  } catch {
+    return []
+  }
 }
 
 export async function getAssessmentsForCourse(courseId: string): Promise<Assessment[]> {
-  const assessments = await prisma.assessment.findMany({
-    where: { courseId },
-    include: { questions: true },
-  })
-  return assessments.map(mapAssessment)
+  if (!courseId || !UUID_REGEX.test(courseId)) return []
+  try {
+    const assessments = await prisma.assessment.findMany({
+      where: { courseId },
+      include: { questions: true },
+    })
+    return assessments.map(mapAssessment)
+  } catch {
+    return []
+  }
 }
 
 export async function getAttemptsForUser(userId: string, courseId: string): Promise<AssessmentAttempt[]> {
-  const attempts = await prisma.assessmentAttempt.findMany({
-    where: { userId, courseId },
-    include: { answers: true },
-    orderBy: { attemptNumber: 'desc' },
-  })
-  return attempts.map(mapAttempt)
+  if (!userId || !courseId || !UUID_REGEX.test(userId) || !UUID_REGEX.test(courseId)) return []
+  try {
+    const attempts = await prisma.assessmentAttempt.findMany({
+      where: { userId, courseId },
+      include: { answers: true },
+      orderBy: { attemptNumber: 'desc' },
+    })
+    return attempts.map(mapAttempt)
+  } catch {
+    return []
+  }
 }
 
 export async function getCertificatesForUser(userId: string): Promise<Certificate[]> {
-  const certs = await prisma.certificate.findMany({
-    where: { userId },
-  })
-  return certs.map(mapCertificate)
+  if (!userId || !UUID_REGEX.test(userId)) return []
+  try {
+    const certs = await prisma.certificate.findMany({
+      where: { userId },
+    })
+    return certs.map(mapCertificate)
+  } catch {
+    return []
+  }
 }
 
 export async function getCertificateForUserCourse(userId: string, courseId: string): Promise<Certificate | null> {
-  const cert = await prisma.certificate.findFirst({
-    where: { userId, courseId },
-  })
-  if (!cert) return null
-  return mapCertificate(cert)
+  if (!userId || !courseId || !UUID_REGEX.test(userId) || !UUID_REGEX.test(courseId)) return null
+  try {
+    const cert = await prisma.certificate.findFirst({
+      where: { userId, courseId },
+    })
+    if (!cert) return null
+    return mapCertificate(cert)
+  } catch {
+    return null
+  }
 }
 
 // ── Catalogue & Learning Views ───────────────────────────────
