@@ -14,25 +14,21 @@ type Props = {
 
 type QuestionDraft = {
   questionText: string
-  optionA: string
-  optionB: string
-  optionC: string
-  optionD: string
+  options: string[]
   correctAnswer: string
 }
 
 const emptyQuestion: QuestionDraft = {
   questionText: '',
-  optionA: '',
-  optionB: '',
-  optionC: '',
-  optionD: '',
+  options: ['', '', '', ''],
   correctAnswer: '',
 }
 
 export function QuizBuilderClient({ courseId, stage, moduleId, moduleTitle, existingTitle, existingQuestionCount, createAction }: Props) {
   const [isOpen, setIsOpen] = useState(false)
-  const [questions, setQuestions] = useState<QuestionDraft[]>([{ ...emptyQuestion }])
+  const [questions, setQuestions] = useState<QuestionDraft[]>([
+    { questionText: '', options: ['', '', '', ''], correctAnswer: '' }
+  ])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
 
@@ -57,7 +53,7 @@ export function QuizBuilderClient({ courseId, stage, moduleId, moduleTitle, exis
   const hasExisting = !!existingTitle
 
   function addQuestion() {
-    setQuestions(prev => [...prev, { ...emptyQuestion }])
+    setQuestions(prev => [...prev, { questionText: '', options: ['', '', '', ''], correctAnswer: '' }])
   }
 
   function removeQuestion(index: number) {
@@ -65,12 +61,49 @@ export function QuizBuilderClient({ courseId, stage, moduleId, moduleTitle, exis
     setQuestions(prev => prev.filter((_, i) => i !== index))
   }
 
-  function updateQuestion(index: number, field: keyof QuestionDraft, value: string) {
-    setQuestions(prev => prev.map((q, i) => i === index ? { ...q, [field]: value } : q))
-    // Clear error when user starts editing
-    if (field === 'questionText') {
-      setFormErrors(prev => ({ ...prev, [`question_${index}`]: '' }))
-    }
+  function updateQuestionText(index: number, value: string) {
+    setQuestions(prev => prev.map((q, i) => i === index ? { ...q, questionText: value } : q))
+    setFormErrors(prev => ({ ...prev, [`question_${index}`]: '' }))
+  }
+
+  function updateOption(qIndex: number, optIndex: number, value: string) {
+    setQuestions(prev => prev.map((q, i) => {
+      if (i !== qIndex) return q
+      const oldVal = q.options[optIndex]
+      const newOptions = [...q.options]
+      newOptions[optIndex] = value
+      return {
+        ...q,
+        options: newOptions,
+        correctAnswer: q.correctAnswer === oldVal && oldVal ? value : q.correctAnswer
+      }
+    }))
+    setFormErrors(prev => ({ ...prev, [`options_${qIndex}`]: '', [`answer_${qIndex}`]: '' }))
+  }
+
+  function addOption(qIndex: number) {
+    setQuestions(prev => prev.map((q, i) => {
+      if (i !== qIndex) return q
+      return { ...q, options: [...q.options, ''] }
+    }))
+  }
+
+  function removeOption(qIndex: number, optIndex: number) {
+    setQuestions(prev => prev.map((q, i) => {
+      if (i !== qIndex || q.options.length <= 2) return q
+      const removedText = q.options[optIndex]
+      const newOptions = q.options.filter((_, oi) => oi !== optIndex)
+      return {
+        ...q,
+        options: newOptions,
+        correctAnswer: q.correctAnswer === removedText ? '' : q.correctAnswer
+      }
+    }))
+  }
+
+  function setCorrectAnswer(qIndex: number, answer: string) {
+    setQuestions(prev => prev.map((q, i) => i === qIndex ? { ...q, correctAnswer: answer } : q))
+    setFormErrors(prev => ({ ...prev, [`answer_${qIndex}`]: '' }))
   }
 
   function validateForm(): boolean {
@@ -79,11 +112,12 @@ export function QuizBuilderClient({ courseId, stage, moduleId, moduleTitle, exis
       if (!q.questionText.trim()) {
         errors[`question_${i}`] = 'Question text is required'
       }
-      if (!q.correctAnswer) {
-        errors[`answer_${i}`] = 'Please select a correct answer'
+      const filledOptions = q.options.map(o => o.trim()).filter(Boolean)
+      if (filledOptions.length < 2) {
+        errors[`options_${i}`] = 'At least two non-empty options are required'
       }
-      if (!q.optionA.trim() || !q.optionB.trim()) {
-        errors[`options_${i}`] = 'At least two options are required'
+      if (!q.correctAnswer || !filledOptions.includes(q.correctAnswer.trim())) {
+        errors[`answer_${i}`] = 'Please select a valid correct answer from your options'
       }
     })
     setFormErrors(errors)
@@ -106,7 +140,7 @@ export function QuizBuilderClient({ courseId, stage, moduleId, moduleTitle, exis
       const formData = new FormData(e.currentTarget)
       await createAction(courseId, stage, formData)
       setIsOpen(false)
-      setQuestions([{ ...emptyQuestion }])
+      setQuestions([{ questionText: '', options: ['', '', '', ''], correctAnswer: '' }])
       setFormErrors({})
     } catch (err) {
       console.error('Failed to save quiz:', err)
@@ -163,17 +197,17 @@ export function QuizBuilderClient({ courseId, stage, moduleId, moduleTitle, exis
               />
             </div>
             <div className="premium-input-wrap">
-              <label htmlFor={`quiz-pass-${stage}`}>Pass Score (%)</label>
+              <label htmlFor={`quiz-pass-${stage}-${moduleId || 'global'}`}>Pass Score (%)</label>
               <input 
-                id={`quiz-pass-${stage}`}
+                id={`quiz-pass-${stage}-${moduleId || 'global'}`}
                 name="passScore" 
                 type="number" 
                 min="0" 
                 max="100" 
-                defaultValue={stage === 'POST_TEST' ? 70 : 0} 
-                aria-describedby="pass-score-help"
+                defaultValue={stage === 'PRE_TEST' ? 0 : 70} 
+                aria-describedby={`pass-score-help-${stage}`}
               />
-              <p id="pass-score-help" style={{ color: '#64748b', marginTop: '0.25rem', fontSize: '0.75rem' }}>
+              <p id={`pass-score-help-${stage}`} style={{ color: '#64748b', marginTop: '0.25rem', fontSize: '0.75rem' }}>
                 {stage === 'PRE_TEST' ? 'Pre-test only requires completion, not passing' : 'Learners must achieve this score to pass'}
               </p>
             </div>
@@ -181,21 +215,21 @@ export function QuizBuilderClient({ courseId, stage, moduleId, moduleTitle, exis
 
           <div className="form-grid-2" style={{ marginTop: '1rem' }}>
             <div className="premium-input-wrap">
-              <label htmlFor={`quiz-attempts-${stage}`}>Max Attempts</label>
+              <label htmlFor={`quiz-attempts-${stage}-${moduleId || 'global'}`}>Max Attempts</label>
               <input 
-                id={`quiz-attempts-${stage}`}
+                id={`quiz-attempts-${stage}-${moduleId || 'global'}`}
                 name="maxAttempts" 
                 type="number" 
                 min="1" 
                 placeholder="Unlimited" 
-                aria-describedby="attempts-help"
+                aria-describedby={`attempts-help-${stage}`}
               />
-              <p id="attempts-help" style={{ color: '#64748b', marginTop: '0.25rem', fontSize: '0.75rem' }}>Leave empty for unlimited attempts</p>
+              <p id={`attempts-help-${stage}`} style={{ color: '#64748b', marginTop: '0.25rem', fontSize: '0.75rem' }}>Leave empty for unlimited attempts</p>
             </div>
             <div className="premium-input-wrap">
-              <label htmlFor={`quiz-instructions-${stage}`}>Instructions (optional)</label>
+              <label htmlFor={`quiz-instructions-${stage}-${moduleId || 'global'}`}>Instructions (optional)</label>
               <input 
-                id={`quiz-instructions-${stage}`}
+                id={`quiz-instructions-${stage}-${moduleId || 'global'}`}
                 name="instructions" 
                 placeholder="Read each question carefully..." 
               />
@@ -218,22 +252,22 @@ export function QuizBuilderClient({ courseId, stage, moduleId, moduleTitle, exis
                 Add Question
               </button>
             </div>
-            {questions.map((q, i) => (
-              <div key={i} className="quiz-question-card" style={{ 
-                borderColor: formErrors[`question_${i}`] || formErrors[`answer_${i}`] || formErrors[`options_${i}`] ? '#ef4444' : undefined,
-                backgroundColor: formErrors[`question_${i}`] || formErrors[`answer_${i}`] || formErrors[`options_${i}`] ? '#fef2f2' : undefined
+            {questions.map((q, qIndex) => (
+              <div key={qIndex} className="quiz-question-card" style={{ 
+                borderColor: formErrors[`question_${qIndex}`] || formErrors[`answer_${qIndex}`] || formErrors[`options_${qIndex}`] ? '#ef4444' : undefined,
+                backgroundColor: formErrors[`question_${qIndex}`] || formErrors[`answer_${qIndex}`] || formErrors[`options_${qIndex}`] ? '#fef2f2' : undefined
               }}>
                 <div className="quiz-question-header">
                   <span className="question-number">
                     <span style={{ fontSize: '0.7rem', color: '#64748b', marginRight: '0.25rem' }}>QUESTION</span>
-                    {i + 1}
+                    {qIndex + 1}
                   </span>
                   {questions.length > 1 && (
                     <button 
                       type="button" 
                       className="quiz-remove-btn" 
-                      onClick={() => removeQuestion(i)}
-                      aria-label={`Remove question ${i + 1}`}
+                      onClick={() => removeQuestion(qIndex)}
+                      aria-label={`Remove question ${qIndex + 1}`}
                       title="Remove question"
                     >
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -241,78 +275,109 @@ export function QuizBuilderClient({ courseId, stage, moduleId, moduleTitle, exis
                   )}
                 </div>
 
-                {formErrors[`question_${i}`] && (
-                  <div role="alert" style={{ 
-                    fontSize: '0.75rem', 
-                    color: '#ef4444', 
-                    marginBottom: '0.5rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.25rem'
-                  }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="12" cy="12" r="10"></circle>
-                      <line x1="12" y1="8" x2="12" y2="12"></line>
-                      <polyline points="12 16 12.01 16"></polyline>
-                    </svg>
-                    {formErrors[`question_${i}`]}
+                {formErrors[`question_${qIndex}`] && (
+                  <div role="alert" style={{ fontSize: '0.75rem', color: '#ef4444', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><polyline points="12 16 12.01 16"></polyline></svg>
+                    {formErrors[`question_${qIndex}`]}
                   </div>
                 )}
 
                 <div className="premium-input-wrap">
-                  <label htmlFor={`question-${i}`}>Question Text *</label>
+                  <label htmlFor={`question-${qIndex}`}>Question Text *</label>
                   <textarea
-                    id={`question-${i}`}
-                    name={`questionText_${i}`}
+                    id={`question-${qIndex}`}
+                    name={`questionText_${qIndex}`}
                     required
                     aria-required="true"
-                    aria-invalid={!!formErrors[`question_${i}`]}
+                    aria-invalid={!!formErrors[`question_${qIndex}`]}
                     rows={2}
                     value={q.questionText}
-                    onChange={e => updateQuestion(i, 'questionText', e.target.value)}
-                    placeholder="What is the primary purpose of quality management in regulatory affairs?"
+                    onChange={e => updateQuestionText(qIndex, e.target.value)}
+                    placeholder="Who is responsible for the drafting or reviewing of Regulations?"
                     style={{
-                      borderColor: formErrors[`question_${i}`] ? '#ef4444' : undefined,
-                      backgroundColor: formErrors[`question_${i}`] ? '#fef2f2' : undefined
+                      borderColor: formErrors[`question_${qIndex}`] ? '#ef4444' : undefined,
+                      backgroundColor: formErrors[`question_${qIndex}`] ? '#fef2f2' : undefined
                     }}
                   />
                 </div>
 
-                <div className="form-grid-2" style={{ marginTop: '0.75rem' }}>
-                  <div className="premium-input-wrap">
-                    <label>Option A</label>
-                    <input name={`optionA_${i}`} required value={q.optionA} onChange={e => updateQuestion(i, 'optionA', e.target.value)} placeholder="First option" />
+                {formErrors[`options_${qIndex}`] && (
+                  <div role="alert" style={{ fontSize: '0.75rem', color: '#ef4444', marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><polyline points="12 16 12.01 16"></polyline></svg>
+                    {formErrors[`options_${qIndex}`]}
                   </div>
-                  <div className="premium-input-wrap">
-                    <label>Option B</label>
-                    <input name={`optionB_${i}`} required value={q.optionB} onChange={e => updateQuestion(i, 'optionB', e.target.value)} placeholder="Second option" />
-                  </div>
+                )}
+
+                {/* Dynamic Options Grid */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem', marginTop: '0.75rem' }}>
+                  {q.options.map((opt, optIdx) => {
+                    const letter = String.fromCharCode(65 + optIdx)
+                    return (
+                      <div key={optIdx} className="premium-input-wrap">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
+                          <label style={{ margin: 0, fontWeight: 600, fontSize: '0.85rem' }}>
+                            Option {letter} {optIdx >= 2 ? '(optional)' : '*'}
+                          </label>
+                          {q.options.length > 2 && (
+                            <button
+                              type="button"
+                              onClick={() => removeOption(qIndex, optIdx)}
+                              style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '0.75rem', cursor: 'pointer', padding: '0 0.25rem' }}
+                              title={`Remove Option ${letter}`}
+                            >
+                              ✕ Remove
+                            </button>
+                          )}
+                        </div>
+                        <input 
+                          name={`option_${qIndex}_${optIdx}`}
+                          required={optIdx < 2} 
+                          value={opt} 
+                          onChange={e => updateOption(qIndex, optIdx, e.target.value)} 
+                          placeholder={`Option ${letter} value...`} 
+                        />
+                      </div>
+                    )
+                  })}
                 </div>
 
-                <div className="form-grid-2" style={{ marginTop: '0.75rem' }}>
-                  <div className="premium-input-wrap">
-                    <label>Option C (optional)</label>
-                    <input name={`optionC_${i}`} value={q.optionC} onChange={e => updateQuestion(i, 'optionC', e.target.value)} placeholder="Third option" />
-                  </div>
-                  <div className="premium-input-wrap">
-                    <label>Option D (optional)</label>
-                    <input name={`optionD_${i}`} value={q.optionD} onChange={e => updateQuestion(i, 'optionD', e.target.value)} placeholder="Fourth option" />
-                  </div>
+                <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'flex-start' }}>
+                  <button
+                    type="button"
+                    onClick={() => addOption(qIndex)}
+                    className="premium-btn-secondary"
+                    style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem' }}
+                  >
+                    + Add Option ({String.fromCharCode(65 + q.options.length)})
+                  </button>
                 </div>
+
+                {formErrors[`answer_${qIndex}`] && (
+                  <div role="alert" style={{ fontSize: '0.75rem', color: '#ef4444', marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><polyline points="12 16 12.01 16"></polyline></svg>
+                    {formErrors[`answer_${qIndex}`]}
+                  </div>
+                )}
 
                 <div className="premium-input-wrap" style={{ marginTop: '0.75rem' }}>
-                  <label>Correct Answer</label>
+                  <label>Correct Answer *</label>
                   <select
-                    name={`correctAnswer_${i}`}
+                    name={`correctAnswer_${qIndex}`}
                     required
                     value={q.correctAnswer}
-                    onChange={e => updateQuestion(i, 'correctAnswer', e.target.value)}
+                    onChange={e => setCorrectAnswer(qIndex, e.target.value)}
                   >
                     <option value="">Select correct answer...</option>
-                    {q.optionA && <option value={q.optionA}>{q.optionA}</option>}
-                    {q.optionB && <option value={q.optionB}>{q.optionB}</option>}
-                    {q.optionC && <option value={q.optionC}>{q.optionC}</option>}
-                    {q.optionD && <option value={q.optionD}>{q.optionD}</option>}
+                    {q.options.map((opt, optIdx) => {
+                      const trimmed = opt.trim()
+                      if (!trimmed) return null
+                      const letter = String.fromCharCode(65 + optIdx)
+                      return (
+                        <option key={optIdx} value={trimmed}>
+                          Option {letter}: {trimmed}
+                        </option>
+                      )
+                    })}
                   </select>
                 </div>
               </div>

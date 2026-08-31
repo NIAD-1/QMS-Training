@@ -443,17 +443,32 @@ export async function createPrePostTestAction(courseId: string, stage: 'PRE_TEST
   let qIdx = 0
   while (formData.has(`questionText_${qIdx}`)) {
     const qText = (formData.get(`questionText_${qIdx}`) as string)?.trim()
-    const optA = (formData.get(`optionA_${qIdx}`) as string)?.trim()
-    const optB = (formData.get(`optionB_${qIdx}`) as string)?.trim()
-    const optC = (formData.get(`optionC_${qIdx}`) as string)?.trim()
-    const optD = (formData.get(`optionD_${qIdx}`) as string)?.trim()
     const corr = (formData.get(`correctAnswer_${qIdx}`) as string)?.trim()
     const exp = (formData.get(`explanation_${qIdx}`) as string)?.trim() || null
 
-    if (qText && optA && optB && corr) {
-      const opts = [optA, optB]
+    const opts: string[] = []
+
+    // 1. Dynamic options: option_${qIdx}_${optIdx}
+    let optIdx = 0
+    while (formData.has(`option_${qIdx}_${optIdx}`)) {
+      const optVal = (formData.get(`option_${qIdx}_${optIdx}`) as string)?.trim()
+      if (optVal) opts.push(optVal)
+      optIdx++
+    }
+
+    // 2. Fallback for legacy optionA, optionB, optionC, optionD
+    if (opts.length === 0) {
+      const optA = (formData.get(`optionA_${qIdx}`) as string)?.trim()
+      const optB = (formData.get(`optionB_${qIdx}`) as string)?.trim()
+      const optC = (formData.get(`optionC_${qIdx}`) as string)?.trim()
+      const optD = (formData.get(`optionD_${qIdx}`) as string)?.trim()
+      if (optA) opts.push(optA)
+      if (optB) opts.push(optB)
       if (optC) opts.push(optC)
       if (optD) opts.push(optD)
+    }
+
+    if (qText && opts.length >= 2 && corr) {
       questions.push({
         questionText: qText,
         questionType: 'multiple_choice',
