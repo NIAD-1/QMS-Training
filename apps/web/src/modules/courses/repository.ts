@@ -132,7 +132,6 @@ function mapProgress(p: any): LessonProgress {
     id: p.id,
     userId: p.userId,
     lessonId: p.lessonId,
-    courseId: p.courseId || '',
     status: p.status as LessonProgressState,
     watchSeconds: p.watchSeconds || null,
     lastViewedAt: p.lastViewedAt ? p.lastViewedAt.toISOString() : null,
@@ -262,7 +261,12 @@ export async function getAllAssignments(): Promise<CourseAssignment[]> {
 
 export async function getUserProgressForCourse(userId: string, courseId: string): Promise<LessonProgress[]> {
   const progress = await prisma.lessonProgress.findMany({
-    where: { userId, courseId },
+    where: {
+      userId,
+      lesson: {
+        module: { courseId },
+      },
+    },
   })
   return progress.map(mapProgress)
 }

@@ -80,7 +80,6 @@ export type LessonProgress = {
   id: string
   userId: string
   lessonId: string
-  courseId: string
   status: LessonProgressState
   watchSeconds: number | null
   lastViewedAt: string | null
