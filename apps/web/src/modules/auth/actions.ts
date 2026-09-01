@@ -4,7 +4,7 @@ import { z } from 'zod'
 import crypto from 'crypto'
 import { prisma } from '@/lib/prisma'
 import { queueEmailNotification } from '@/modules/notifications/email-queue'
-import { createSessionCookie, clearSessionCookie } from './session'
+import { createSessionCookie, clearSessionCookie, getCurrentUser } from './session'
 
 const ALLOWED_DOMAIN = 'nafdac.gov.ng'
 
@@ -19,7 +19,7 @@ const verifyMagicLinkSchema = z.object({
 
 const generateInviteCodeSchema = z.object({
   maxUses: z.number().int().positive().default(1),
-  expiresAt: z.string().datetime().optional(),
+  expiresAt: z.string().optional().nullable(),
   metadata: z.object({
     department: z.string().optional(),
     role: z.string().optional(),
@@ -71,7 +71,7 @@ export async function requestMagicLinkAction(formData: FormData) {
         }
       }
       
-      if (inviteCode.expiresAt && new Date(inviteCode.expiresAt) < new Date()) {
+      if (inviteCode.expiresAt && new Date() > inviteCode.expiresAt) {
         return {
           success: false,
           error: 'This invite code has expired.',
@@ -249,51 +249,78 @@ export async function verifyMagicLinkAction(formData: FormData) {
       redirectUrl: '/dashboard',
     }
   } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error)
     console.error('Magic link verification error:', error)
     return {
       success: false,
-      error: 'Failed to verify login link. Please try again.',
+      error: errMsg || 'Failed to verify login link. Please try again.',
     }
   }
 }
 
 export async function generateInviteCodeAction(formData: FormData) {
   try {
-    const rawInput = {
-      maxUses: parseInt(formData.get('maxUses') as string) || 1,
-      expiresAt: formData.get('expiresAt') as string | undefined,
-      department: formData.get('department') as string | undefined,
-      role: formData.get('role') as string | undefined,
-    }
-    
-    const validated = generateInviteCodeSchema.parse({
-      maxUses: rawInput.maxUses,
-      expiresAt: rawInput.expiresAt,
-      metadata: {
-        department: rawInput.department,
-        role: rawInput.role,
-      },
-    })
-    
-    const code = crypto.randomBytes(8).toString('hex').toUpperCase()
-    
-    // Find an admin user to link createdBy, or fallback
-    const systemUser = await prisma.user.findFirst({
-      where: { role: 'ADMIN' },
-    })
+    const rawMaxUses = parseInt(formData.get('maxUses') as string, 10)
+    const maxUses = isNaN(rawMaxUses) || rawMaxUses < 1 ? 1 : rawMaxUses
+    const expiresAtRaw = (formData.get('expiresAt') as string)?.trim()
+    const department = (formData.get('department') as string)?.trim() || undefined
+    const role = (formData.get('role') as string)?.trim() || 'LEARNER'
 
-    const createdById = systemUser?.id || '00000000-0000-0000-0000-000000000000'
-    
+    let expiresAt: Date | null = null
+    if (expiresAtRaw) {
+      const parsed = new Date(expiresAtRaw)
+      if (!isNaN(parsed.getTime())) {
+        expiresAt = parsed
+      }
+    }
+
+    const code = `QMS-${crypto.randomBytes(3).toString('hex').toUpperCase()}`
+
+    let createdById: string | null = null
+    try {
+      const currentUser = await getCurrentUser()
+      if (currentUser?.id) {
+        createdById = currentUser.id
+      }
+    } catch {
+      // ignore
+    }
+
+    if (!createdById) {
+      const admin = await prisma.user.findFirst({
+        where: { role: 'ADMIN' },
+        select: { id: true },
+      })
+      createdById = admin?.id || null
+    }
+
+    if (!createdById) {
+      const anyUser = await prisma.user.findFirst({
+        select: { id: true },
+      })
+      createdById = anyUser?.id || null
+    }
+
+    if (!createdById) {
+      return {
+        success: false,
+        error: 'No valid user found to author invite codes.',
+      }
+    }
+
     const inviteCode = await prisma.inviteCode.create({
       data: {
         code,
         createdBy: createdById,
-        maxUses: validated.maxUses,
-        expiresAt: validated.expiresAt ? new Date(validated.expiresAt) : null,
-        metadata: validated.metadata ? (validated.metadata as any) : undefined,
+        maxUses,
+        expiresAt,
+        metadata: {
+          department,
+          role,
+        },
       },
     })
-    
+
     return {
       success: true,
       inviteCode: code,
@@ -307,7 +334,7 @@ export async function generateInviteCodeAction(formData: FormData) {
     console.error('Invite code generation error:', error)
     return {
       success: false,
-      error: 'Failed to generate invite code.',
+      error: error instanceof Error ? error.message : 'Failed to generate invite code.',
     }
   }
 }
@@ -318,10 +345,20 @@ export async function listInviteCodesAction() {
       where: { isActive: true },
       orderBy: { createdAt: 'desc' },
     })
-    
+
     return {
       success: true,
-      inviteCodes,
+      inviteCodes: inviteCodes.map((c) => ({
+        id: c.id,
+        code: c.code,
+        createdBy: c.createdBy,
+        maxUses: c.maxUses,
+        currentUses: c.currentUses,
+        isActive: c.isActive,
+        createdAt: c.createdAt.toISOString(),
+        expiresAt: c.expiresAt ? c.expiresAt.toISOString() : null,
+        metadata: c.metadata as any,
+      })),
     }
   } catch (error) {
     console.error('List invite codes error:', error)
@@ -338,7 +375,7 @@ export async function revokeInviteCodeAction(code: string) {
       where: { code },
       data: { isActive: false },
     })
-    
+
     return {
       success: true,
       message: `Invite code ${code} has been revoked.`,
