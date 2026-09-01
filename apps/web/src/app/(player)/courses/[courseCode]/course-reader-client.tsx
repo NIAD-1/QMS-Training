@@ -5,15 +5,11 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
 import { markLessonProgressAction, submitAssessmentAction, updateWatchProgressAction } from '@/modules/learning/actions'
-import type { CourseModuleView, CourseTrainingPhase, LessonView, LessonProgressState, PrePostTestView, Certificate } from '@/modules/courses/types'
+import type { CourseModuleView, CourseTrainingPhase, LessonView, LessonProgressState, PrePostTestView, Certificate, Assessment } from '@/modules/courses/types'
 import { SmartDeckPlayer } from './smart-deck-player'
 import { PptxViewerClient } from './pptx-viewer-client'
 import { SectionViewerClient } from './section-viewer-client'
 import { AntiSkipVideoPlayer } from './anti-skip-video-player'
-
-type ReaderModule = Pick<CourseModuleView, 'id' | 'title' | 'sortOrder' | 'progressPercent' | 'progressLabel' | 'isLocked'> & {
-  lessons: LessonView[]
-}
 
 type Props = {
   courseId: string
@@ -24,7 +20,7 @@ type Props = {
   courseObjectives: string[]
   isMandatory: boolean
   defaultDeadlineDays: number | null
-  modules: ReaderModule[]
+  modules: CourseModuleView[]
   progress: { percent: number; label: string }
   currentPhase: CourseTrainingPhase
   preTest: PrePostTestView | null
@@ -34,6 +30,8 @@ type Props = {
 
 type FlatLesson = LessonView & {
   moduleTitle: string
+  moduleId: string
+  moduleIndex: number
   moduleSortOrder: number
   isLocked: boolean
 }
@@ -49,12 +47,19 @@ function readingParagraphs(content: string | null, fallback: string | null) {
   return source.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
 }
 
-// ── Assessment Panel (used for both pre-test and post-test) ──
-function AssessmentPanel({ courseId, test, label, onComplete }: {
+// ── Assessment Panel (used for pre-test, module quiz, and post-test) ──
+function AssessmentPanel({
+  courseId,
+  test,
+  label,
+  continueLabel,
+  onComplete,
+}: {
   courseId: string
-  test: PrePostTestView
+  test: PrePostTestView | (Assessment & { isPassed?: boolean; bestScore?: number | null; attemptCount?: number })
   label: string
-  onComplete: () => void
+  continueLabel?: string
+  onComplete: (res: { passed: boolean; score: number }) => void
 }) {
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [isPending, startTransition] = useTransition()
@@ -73,13 +78,13 @@ function AssessmentPanel({ courseId, test, label, onComplete }: {
   return (
     <div className="phase-gate-panel">
       <div className="phase-gate-icon">
-        {label === 'Pre-Test' ? (
+        {label.includes('Pre-Test') ? (
           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--brand-blue-500)" strokeWidth="1.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
         ) : (
           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--brand-green-600)" strokeWidth="1.5"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
         )}
       </div>
-      <h2 className="phase-gate-title">{label} Assessment</h2>
+      <h2 className="phase-gate-title">{label}</h2>
       <p className="phase-gate-subtitle">{test.title}</p>
 
       {result ? (
@@ -88,15 +93,25 @@ function AssessmentPanel({ courseId, test, label, onComplete }: {
             <span className="result-score">{result.score}%</span>
             <span className="result-label">{result.passed ? 'Passed!' : 'Not Passed'}</span>
           </div>
-          {label === 'Pre-Test' ? (
+          {label.includes('Pre-Test') ? (
             <p className="result-message">Thank you for completing the pre-test. You may now proceed to the training content.</p>
           ) : result.passed ? (
-            <p className="result-message">Congratulations! You have passed the post-test and earned your certificate.</p>
+            <p className="result-message">Congratulations! You have successfully passed {label}.</p>
           ) : (
-            <p className="result-message">You need {test.passScore}% to pass. Please review the material and try again.</p>
+            <p className="result-message">You need {test.passScore}% to pass. Please review the lesson material and try again.</p>
           )}
-          <button className="button-complete-continue" onClick={onComplete}>
-            {label === 'Pre-Test' || result.passed ? 'Continue' : 'Try Again'}
+          <button
+            className="button-complete-continue"
+            onClick={() => {
+              if (label.includes('Pre-Test') || result.passed) {
+                onComplete(result)
+              } else {
+                setResult(null)
+                setAnswers({})
+              }
+            }}
+          >
+            {label.includes('Pre-Test') || result.passed ? (continueLabel || 'Continue →') : 'Try Again'}
           </button>
         </div>
       ) : (
@@ -104,15 +119,15 @@ function AssessmentPanel({ courseId, test, label, onComplete }: {
           {test.instructions && <p className="assessment-instructions">{test.instructions}</p>}
           <div className="assessment-meta-bar">
             <span>{(test.questions || []).length} question{(test.questions || []).length !== 1 ? 's' : ''}</span>
-            {label === 'Post-Test' && <span>Pass score: {test.passScore}%</span>}
+            <span>Pass score: {test.passScore}%</span>
             {test.maxAttempts && <span>Max attempts: {test.maxAttempts}</span>}
           </div>
 
-          {(test.questions || []).map((q, i) => (
+          {(test.questions || []).map((q: any, i: number) => (
             <div key={q.id || i} className="assessment-question-card">
               <p className="question-text"><span className="q-num">{i + 1}.</span> {q.questionText}</p>
               <div className="question-options">
-                {(Array.isArray(q.answerOptions) ? q.answerOptions : []).map((opt, j) => (
+                {(Array.isArray(q.answerOptions) ? q.answerOptions : []).map((opt: any, j: number) => (
                   <label key={j} className={`option-label ${answers[q.id] === opt ? 'selected' : ''}`}>
                     <input type="radio" name={q.id} value={opt} checked={answers[q.id] === opt}
                       onChange={(e) => setAnswers(prev => ({ ...prev, [q.id]: e.target.value }))} required />
@@ -156,29 +171,68 @@ export function CourseReaderClient({
   const [phase, setPhase] = useState(currentPhase)
   const [viewMode, setViewMode] = useState<'OVERVIEW' | 'PLAYER'>('OVERVIEW')
 
-  // Anti-skip state
   const [canComplete, setCanComplete] = useState(false)
   const [watchedSeconds, setWatchedSeconds] = useState(0)
   const [scrollPercent, setScrollPercent] = useState(0)
   const readingRef = useRef<HTMLDivElement>(null)
   const watchIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  const lessons = useMemo<FlatLesson[]>(() => modules.flatMap((module) => (
-    module.lessons.map((lesson) => ({
-      ...lesson, moduleTitle: module.title, moduleSortOrder: module.sortOrder, isLocked: module.isLocked,
-    }))
-  )), [modules])
-
-  const firstAvailableLesson = lessons.find((l) => !l.isLocked)
-  const firstIncompleteLesson = lessons.find((l) => !l.isLocked && l.progressStatus !== 'COMPLETED')
-  const [activeLessonId, setActiveLessonId] = useState((firstIncompleteLesson ?? firstAvailableLesson)?.id ?? lessons[0]?.id ?? '')
   const [localStatuses, setLocalStatuses] = useState<Record<string, LessonProgressState>>({})
+  const [passedQuizzes, setPassedQuizzes] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {}
+    modules.forEach((mod) => {
+      mod.assessments?.forEach((a) => {
+        if (a.isPassed) initial[a.id] = true
+      })
+    })
+    return initial
+  })
 
-  const activeLesson = lessons.find((l) => l.id === activeLessonId) ?? firstAvailableLesson ?? lessons[0]
-  const activeIndex = activeLesson ? lessons.findIndex((l) => l.id === activeLesson.id) : -1
-  const nextLesson = lessons.slice(activeIndex + 1).find((l) => !l.isLocked) ?? null
+  const [unlockedModuleIds, setUnlockedModuleIds] = useState<Set<string>>(() => {
+    const unlocked = new Set<string>()
+    if (modules[0]) unlocked.add(modules[0].id)
+    modules.forEach((m) => {
+      if (!m.isLocked) unlocked.add(m.id)
+    })
+    return unlocked
+  })
 
-  // Reset anti-skip when lesson changes
+  const flatLessons = useMemo<FlatLesson[]>(() => {
+    return modules.flatMap((module, mIdx) => (
+      module.lessons.map((lesson) => ({
+        ...lesson,
+        moduleTitle: module.title,
+        moduleId: module.id,
+        moduleIndex: mIdx,
+        moduleSortOrder: module.sortOrder,
+        isLocked: !unlockedModuleIds.has(module.id) && module.isLocked,
+      }))
+    ))
+  }, [modules, unlockedModuleIds])
+
+  const firstAvailableLesson = flatLessons.find((l) => !l.isLocked)
+  const firstIncompleteLesson = flatLessons.find((l) => !l.isLocked && (localStatuses[l.id] ?? l.progressStatus) !== 'COMPLETED')
+  const [activeLessonId, setActiveLessonId] = useState<string | null>((firstIncompleteLesson ?? firstAvailableLesson)?.id ?? flatLessons[0]?.id ?? null)
+  const [activeQuizId, setActiveQuizId] = useState<string | null>(null)
+
+  const activeLesson = activeLessonId ? (flatLessons.find((l) => l.id === activeLessonId) ?? flatLessons[0] ?? null) : null
+  const activeModule = activeQuizId
+    ? (modules.find((m) => m.assessments?.some((a) => a.id === activeQuizId)) ?? modules[0])
+    : (modules.find((m) => m.id === activeLesson?.moduleId) ?? modules[0])
+  const activeModIdx = modules.findIndex((m) => m.id === activeModule?.id)
+  const activeQuiz = activeQuizId ? (activeModule?.assessments?.find((a) => a.id === activeQuizId) ?? null) : null
+
+  const currentModIdx = activeModIdx >= 0 ? activeModIdx : 0
+  const currentModule = modules[currentModIdx] || modules[0]
+  const currentLessonIdxInMod = currentModule?.lessons?.findIndex((l) => l.id === activeLesson?.id) ?? -1
+  const nextLessonInModule = currentLessonIdxInMod >= 0 && currentLessonIdxInMod < (currentModule?.lessons?.length ?? 0) - 1
+    ? currentModule.lessons[currentLessonIdxInMod + 1]
+    : null
+
+  const moduleQuiz = currentModule?.assessments?.find((a) => a.stage === 'MODULE_QUIZ') || null
+  const isModuleQuizPassed = moduleQuiz ? (passedQuizzes[moduleQuiz.id] ?? moduleQuiz.isPassed) : true
+  const nextModule = modules[currentModIdx + 1] || null
+
   useEffect(() => {
     setCanComplete(false)
     setWatchedSeconds(0)
@@ -193,14 +247,7 @@ export function CourseReaderClient({
       return
     }
 
-    if (activeLesson.lessonType === 'VIDEO') {
-      // Anti-skip and active watch tracking are strictly enforced by AntiSkipVideoPlayer
-    } else if (activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT') {
-      // Scroll tracking handled by scroll handler
-    } else if (activeLesson.lessonType === 'SLIDE_DECK') {
-      // Completion is handled by onSectionChange callback when user reaches the last slide
-    } else {
-      // Other lesson types — allow completion after 10 seconds
+    if (activeLesson.lessonType !== 'VIDEO' && activeLesson.lessonType !== 'READING' && activeLesson.lessonType !== 'DOCUMENT' && activeLesson.lessonType !== 'SLIDE_DECK') {
       let elapsed = 0
       watchIntervalRef.current = setInterval(() => {
         elapsed += 1
@@ -215,10 +262,8 @@ export function CourseReaderClient({
     return () => {
       if (watchIntervalRef.current) clearInterval(watchIntervalRef.current)
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeLessonId])
+  }, [activeLessonId, activeQuizId, activeLesson])
 
-  // Scroll tracking for reading content
   const handleReadingScroll = useCallback(() => {
     const el = readingRef.current
     if (!el) return
@@ -227,7 +272,7 @@ export function CourseReaderClient({
     if (percent >= 95) setCanComplete(true)
   }, [])
 
-  const totalDurationMinutes = lessons.reduce((sum, l) => sum + (l.durationMinutes || 0), 0)
+  const totalDurationMinutes = flatLessons.reduce((sum, l) => sum + (l.durationMinutes || 0), 0)
   const formattedTotalDuration = totalDurationMinutes > 0
     ? (totalDurationMinutes < 60 ? `${totalDurationMinutes} mins` : `${Math.floor(totalDurationMinutes / 60)}h ${totalDurationMinutes % 60}m`)
     : 'Self-Paced'
@@ -238,10 +283,74 @@ export function CourseReaderClient({
     'Pass module phase gates and final post-test assessment to earn your official NAFDAC Certificate.',
   ]
 
+  function openLesson(lesson: LessonView, modId: string) {
+    if (phase !== 'TRAINING') return
+    setActiveLessonId(lesson.id)
+    setActiveQuizId(null)
+  }
+
+  function openQuiz(quizId: string) {
+    if (phase !== 'TRAINING') return
+    setActiveQuizId(quizId)
+    setActiveLessonId(null)
+  }
+
+  function completeLesson() {
+    if (!activeLesson) return
+
+    startTransition(async () => {
+      await markLessonProgressAction(courseId, activeLesson.id, 'COMPLETED', watchedSeconds)
+      setLocalStatuses((prev) => ({ ...prev, [activeLesson.id]: 'COMPLETED' }))
+
+      if (nextLessonInModule) {
+        setActiveLessonId(nextLessonInModule.id)
+        setActiveQuizId(null)
+      } else if (moduleQuiz && !isModuleQuizPassed) {
+        setActiveQuizId(moduleQuiz.id)
+        setActiveLessonId(null)
+      } else if (nextModule) {
+        setUnlockedModuleIds((prev) => new Set([...prev, nextModule.id]))
+        if (nextModule.lessons[0]) {
+          setActiveLessonId(nextModule.lessons[0].id)
+          setActiveQuizId(null)
+        } else if (nextModule.assessments?.[0]) {
+          setActiveQuizId(nextModule.assessments[0].id)
+          setActiveLessonId(null)
+        }
+      } else if (postTest && !postTest.isPassed) {
+        setPhase('POST_TEST')
+      } else {
+        setPhase('COMPLETED')
+      }
+
+      router.refresh()
+    })
+  }
+
+  function handleModuleQuizPassed(quizId: string) {
+    setPassedQuizzes((prev) => ({ ...prev, [quizId]: true }))
+
+    if (nextModule) {
+      setUnlockedModuleIds((prev) => new Set([...prev, nextModule.id]))
+      if (nextModule.lessons[0]) {
+        setActiveLessonId(nextModule.lessons[0].id)
+        setActiveQuizId(null)
+      } else if (nextModule.assessments?.[0]) {
+        setActiveQuizId(nextModule.assessments[0].id)
+        setActiveLessonId(null)
+      }
+    } else if (postTest && !postTest.isPassed) {
+      setPhase('POST_TEST')
+    } else {
+      setPhase('COMPLETED')
+    }
+
+    router.refresh()
+  }
+
   if (viewMode === 'OVERVIEW') {
     return (
       <div className="subpage-shell" style={{ maxWidth: '1100px', margin: '0 auto', padding: '2rem 1.5rem' }}>
-        {/* Navigation Bar */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
           <Link href="/dashboard" className="subpage-back" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#475569', textDecoration: 'none', fontWeight: 600 }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" /></svg>
@@ -250,173 +359,136 @@ export function CourseReaderClient({
           <div style={{ display: 'flex', gap: '0.5rem', background: '#e2e8f0', padding: '0.25rem', borderRadius: '8px' }}>
             <button
               onClick={() => setViewMode('OVERVIEW')}
-              style={{ padding: '0.4rem 1rem', borderRadius: '6px', border: 'none', background: '#ffffff', color: '#0f172a', fontWeight: 600, cursor: 'pointer', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}
+              style={{ padding: '0.4rem 1rem', borderRadius: '6px', border: 'none', background: '#ffffff', color: '#0f172a', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}
             >
-              Overview & Objectives
+              Course Overview
             </button>
             <button
               onClick={() => setViewMode('PLAYER')}
-              style={{ padding: '0.4rem 1rem', borderRadius: '6px', border: 'none', background: 'transparent', color: '#64748b', fontWeight: 600, cursor: 'pointer' }}
+              style={{ padding: '0.4rem 1rem', borderRadius: '6px', border: 'none', background: 'transparent', color: '#64748b', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer' }}
             >
-              Interactive Player →
+              Interactive Player
             </button>
           </div>
         </div>
 
-        {/* Hero Banner */}
-        <header className="feature-panel" style={{ background: 'linear-gradient(135deg, #0f2b48 0%, #1e3a5f 100%)', color: '#ffffff', borderRadius: '16px', padding: '2.5rem 2rem', marginBottom: '2rem', boxShadow: '0 10px 25px rgba(15, 43, 72, 0.2)' }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem', alignItems: 'center' }}>
-            <span className="course-code" style={{ background: 'rgba(255,255,255,0.15)', color: '#ffffff', padding: '0.25rem 0.6rem', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 700 }}>
-              {courseCode}
-            </span>
-            {courseCategory && (
-              <span style={{ background: 'rgba(255,255,255,0.1)', color: '#e2e8f0', padding: '0.25rem 0.6rem', borderRadius: '4px', fontSize: '0.8rem' }}>
-                {courseCategory}
-              </span>
-            )}
-            {isMandatory && (
-              <span className="mandatory-badge" style={{ background: '#ef4444', color: '#ffffff', padding: '0.25rem 0.6rem', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 700 }}>
-                Mandatory Training
-              </span>
-            )}
-          </div>
-
-          <h1 style={{ fontSize: '2rem', fontWeight: 800, margin: '0 0 1rem 0', color: '#ffffff', lineHeight: 1.2 }}>
-            {courseTitle}
-          </h1>
-
-          <p style={{ fontSize: '1.05rem', color: '#cbd5e1', maxWidth: '750px', margin: '0 0 2rem 0', lineHeight: 1.6 }}>
-            {courseDescription}
-          </p>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', alignItems: 'center', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.15)' }}>
-            <button
-              onClick={() => setViewMode('PLAYER')}
-              className="button-primary"
-              style={{ padding: '0.85rem 2rem', fontSize: '1.05rem', fontWeight: 700, borderRadius: '8px', background: '#2563eb', border: 'none', color: '#ffffff', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 14px rgba(37, 99, 235, 0.4)' }}
-            >
-              <span>{progress.percent > 0 ? 'Resume Training' : 'Start Course'}</span>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-            </button>
-
-            <div style={{ display: 'flex', gap: '1.5rem', fontSize: '0.9rem', color: '#e2e8f0' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                Estimated Time: <strong>{formattedTotalDuration}</strong>
-              </span>
-              {defaultDeadlineDays && (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                  Completion Window: <strong>{defaultDeadlineDays} days</strong>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)', gap: '2rem' }}>
+          <div>
+            <div style={{ marginBottom: '2rem' }}>
+              <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                <span style={{ background: '#e0f2fe', color: '#0369a1', padding: '0.2rem 0.6rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 700 }}>
+                  {courseCode}
                 </span>
-              )}
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                Progress: <strong>{progress.percent}% ({progress.label})</strong>
-              </span>
+                {courseCategory && (
+                  <span style={{ background: '#f1f5f9', color: '#475569', padding: '0.2rem 0.6rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 600 }}>
+                    {courseCategory}
+                  </span>
+                )}
+                {isMandatory && (
+                  <span style={{ background: '#fef3c7', color: '#92400e', padding: '0.2rem 0.6rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 700 }}>
+                    Mandatory
+                  </span>
+                )}
+              </div>
+              <h1 style={{ fontSize: '2rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.2, margin: '0 0 1rem' }}>
+                {courseTitle}
+              </h1>
+              <p style={{ color: '#475569', fontSize: '1rem', lineHeight: 1.6, margin: 0 }}>
+                {courseDescription}
+              </p>
+            </div>
+
+            <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem', marginBottom: '2rem' }}>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a', margin: '0 0 1rem' }}>What You'll Learn</h3>
+              <ul style={{ margin: 0, padding: '0 0 0 1.2rem', display: 'flex', flexDirection: 'column', gap: '0.6rem', color: '#334155', fontSize: '0.95rem' }}>
+                {objectivesList.map((obj, i) => (
+                  <li key={i}>{obj}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>Curriculum & Structure</h3>
+                <span style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 600 }}>{modules.length} Modules • {flatLessons.length} Lessons</span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {modules.map((mod, idx) => {
+                  const isModUnlocked = unlockedModuleIds.has(mod.id) || !mod.isLocked
+                  const quiz = mod.assessments?.find((a) => a.stage === 'MODULE_QUIZ')
+                  const isQuizDone = quiz ? (passedQuizzes[quiz.id] ?? quiz.isPassed) : true
+
+                  return (
+                    <div key={mod.id} style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
+                      <div style={{ background: '#f8fafc', padding: '0.75rem 1rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontWeight: 700, fontSize: '0.9rem', color: '#0f172a' }}>
+                          Module {idx + 1}: {mod.title}
+                        </span>
+                        <span style={{ fontSize: '0.8rem', color: isModUnlocked ? '#059669' : '#64748b', fontWeight: 600 }}>
+                          {isModUnlocked ? `${mod.lessons.length} lessons` : '🔒 Locked'}
+                        </span>
+                      </div>
+                      <div style={{ padding: '0.5rem 1rem' }}>
+                        {mod.lessons.map((les) => {
+                          const isDone = (localStatuses[les.id] ?? les.progressStatus) === 'COMPLETED'
+                          return (
+                            <div key={les.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.4rem 0', fontSize: '0.85rem', color: '#475569' }}>
+                              <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <span>{isDone ? '✓' : '•'}</span> {les.title}
+                              </span>
+                              <span>{les.durationMinutes ? `${les.durationMinutes} min` : 'Video'}</span>
+                            </div>
+                          )
+                        })}
+                        {quiz && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.4rem 0', fontSize: '0.85rem', color: isQuizDone ? '#059669' : '#0369a1', fontWeight: 600 }}>
+                            <span>📝 Module Quiz: {quiz.title || `Module ${idx + 1} Quiz`}</span>
+                            <span>{isQuizDone ? '✓ Passed' : 'Quiz'}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
             </div>
           </div>
-        </header>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '2rem' }}>
-          {/* Main Column */}
           <div>
-            {/* Learning Objectives */}
-            <section style={{ background: '#ffffff', borderRadius: '12px', padding: '1.75rem', marginBottom: '2rem', border: '1px solid #e2e8f0', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
-              <h3 style={{ fontSize: '1.25rem', margin: '0 0 1rem 0', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4l3 3"></path></svg>
-                What You Will Learn (Learning Objectives)
-              </h3>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {objectivesList.map((obj, i) => (
-                  <li key={i} style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', fontSize: '0.95rem', color: '#334155', lineHeight: 1.5 }}>
-                    <span style={{ background: '#dbeafe', color: '#2563eb', width: '22px', height: '22px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 700, flexShrink: 0, marginTop: '2px' }}>✓</span>
-                    <span>{obj}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            {/* Course Syllabus / Module Roadmap */}
-            <section style={{ background: '#ffffff', borderRadius: '12px', padding: '1.75rem', border: '1px solid #e2e8f0', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-                <h3 style={{ fontSize: '1.25rem', margin: 0, color: '#0f172a' }}>
-                  Course Syllabus & Module Breakdown
-                </h3>
-                <span style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 600 }}>
-                  {modules.length} Module{modules.length !== 1 ? 's' : ''} • {lessons.length} Lesson{lessons.length !== 1 ? 's' : ''}
-                </span>
+            <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem', position: 'sticky', top: '2rem' }}>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a', margin: '0 0 1rem' }}>Your Progress</h3>
+              <div style={{ marginBottom: '1.5rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.4rem' }}>
+                  <span>{progress.percent}% Complete</span>
+                  <span>{progress.label}</span>
+                </div>
+                <div style={{ height: '8px', background: '#e2e8f0', borderRadius: '4px', overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${progress.percent}%`, background: '#2563eb', borderRadius: '4px' }} />
+                </div>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                {modules.map((mod, index) => (
-                  <div key={mod.id} style={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflow: 'hidden' }}>
-                    <div style={{ background: '#f8fafc', padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <span style={{ background: mod.isLocked ? '#cbd5e1' : '#2563eb', color: '#ffffff', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.55rem', borderRadius: '4px' }}>
-                          Module {index + 1}
-                        </span>
-                        <h4 style={{ margin: 0, fontSize: '1rem', color: '#0f172a' }}>{mod.title}</h4>
-                      </div>
-                      <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 500 }}>
-                        {mod.progressLabel}
-                      </span>
-                    </div>
-
-                    <div style={{ padding: '0.75rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                      {mod.lessons.map((les) => (
-                        <div key={les.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.9rem', color: '#475569', padding: '0.4rem 0' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                            <span style={{ color: '#64748b', fontSize: '0.75rem', background: '#f1f5f9', padding: '0.15rem 0.4rem', borderRadius: '3px' }}>
-                              {les.lessonType}
-                            </span>
-                            <span>{les.title}</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                            {les.durationMinutes && <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{les.durationMinutes} min</span>}
-                            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: les.progressStatus === 'COMPLETED' ? '#16a34a' : '#64748b' }}>
-                              {les.progressStatus === 'COMPLETED' ? '✓ Completed' : 'Not Started'}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-
-                      {/* Phase Gate Indicator */}
-                      <div style={{ background: '#f0fdf4', border: '1px dashed #bbf7d0', borderRadius: '6px', padding: '0.5rem 0.75rem', fontSize: '0.8rem', color: '#166534', display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.25rem' }}>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                        <span><strong>Module Phase Gate:</strong> Complete all lessons & pass Module {index + 1} Quiz to unlock Module {index + 2 <= modules.length ? index + 2 : 'Completion'}.</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.85rem', color: '#475569', borderTop: '1px solid #f1f5f9', paddingTop: '1rem', marginBottom: '1.5rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Total Duration</span>
+                  <span style={{ fontWeight: 600, color: '#0f172a' }}>{formattedTotalDuration}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Pre-Test</span>
+                  <span style={{ fontWeight: 600, color: preTest ? (preTest.isCompleted ? '#059669' : '#0f172a') : '#64748b' }}>
+                    {preTest ? (preTest.isCompleted ? '✓ Completed' : 'Required') : 'None'}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Post-Test</span>
+                  <span style={{ fontWeight: 600, color: postTest ? (postTest.isPassed ? '#059669' : '#0f172a') : '#64748b' }}>
+                    {postTest ? (postTest.isPassed ? '✓ Passed' : 'Pass Required') : 'None'}
+                  </span>
+                </div>
               </div>
-            </section>
-          </div>
-
-          {/* Right Sidebar */}
-          <div>
-            <div style={{ background: '#ffffff', borderRadius: '12px', padding: '1.5rem', border: '1px solid #e2e8f0', boxShadow: '0 2px 4px rgba(0,0,0,0.02)', position: 'sticky', top: '2rem' }}>
-              <h4 style={{ margin: '0 0 1rem 0', fontSize: '1rem', color: '#0f172a', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem' }}>
-                Requirements & Certificate
-              </h4>
-              <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 1.5rem 0', display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.85rem', color: '#475569' }}>
-                <li style={{ display: 'flex', gap: '0.5rem' }}>
-                  <span>📌</span>
-                  <span><strong>100% Lesson Completion</strong>: Watch videos & review SOP readings.</span>
-                </li>
-                <li style={{ display: 'flex', gap: '0.5rem' }}>
-                  <span>📝</span>
-                  <span><strong>Module Phase Gates</strong>: Pass in-training quizzes to advance.</span>
-                </li>
-                <li style={{ display: 'flex', gap: '0.5rem' }}>
-                  <span>🎓</span>
-                  <span><strong>Official Certificate</strong>: Awarded automatically upon post-test pass.</span>
-                </li>
-              </ul>
 
               <button
                 onClick={() => setViewMode('PLAYER')}
-                className="button-primary"
                 style={{ width: '100%', padding: '0.75rem', fontSize: '0.95rem', fontWeight: 700, borderRadius: '8px', background: '#2563eb', border: 'none', color: '#ffffff', cursor: 'pointer', textAlign: 'center' }}
               >
                 {progress.percent > 0 ? 'Resume Training' : 'Start Course Now'}
@@ -428,30 +500,6 @@ export function CourseReaderClient({
     )
   }
 
-  function openLesson(lesson: FlatLesson) {
-    if (lesson.isLocked || phase !== 'TRAINING') return
-    setActiveLessonId(lesson.id)
-  }
-
-  function completeLesson() {
-    startTransition(async () => {
-      await markLessonProgressAction(courseId, activeLesson.id, 'COMPLETED', watchedSeconds)
-      setLocalStatuses((c) => ({ ...c, [activeLesson.id]: 'COMPLETED' }))
-      if (nextLesson) {
-        setActiveLessonId(nextLesson.id)
-      } else {
-        // All lessons complete — check if post-test needed
-        if (postTest && !postTest.isPassed) {
-          setPhase('POST_TEST')
-        } else {
-          setPhase('COMPLETED')
-        }
-      }
-      router.refresh()
-    })
-  }
-
-  // ── Phase: PRE-TEST ──
   if (phase === 'PRE_TEST' && preTest) {
     return (
       <div className="modern-player-layout phase-gate-layout">
@@ -459,14 +507,18 @@ export function CourseReaderClient({
           <div className="modern-player-controls">
             <Link href="/dashboard" className="button-exit">Exit course</Link>
           </div>
-          <AssessmentPanel courseId={courseId} test={preTest} label="Pre-Test"
-            onComplete={() => { setPhase('TRAINING'); router.refresh() }} />
+          <AssessmentPanel
+            courseId={courseId}
+            test={preTest}
+            label="Pre-Test"
+            continueLabel="Start Training Content →"
+            onComplete={() => { setPhase('TRAINING'); router.refresh() }}
+          />
         </main>
       </div>
     )
   }
 
-  // ── Phase: POST-TEST ──
   if (phase === 'POST_TEST' && postTest) {
     return (
       <div className="modern-player-layout phase-gate-layout">
@@ -474,14 +526,23 @@ export function CourseReaderClient({
           <div className="modern-player-controls">
             <Link href="/dashboard" className="button-exit">Exit course</Link>
           </div>
-          <AssessmentPanel courseId={courseId} test={postTest} label="Post-Test"
-            onComplete={() => { if (postTest.isPassed || true) { router.refresh() } }} />
+          <AssessmentPanel
+            courseId={courseId}
+            test={postTest}
+            label="Final Post-Test"
+            continueLabel="View Certificate 🎓"
+            onComplete={(res) => {
+              if (res.passed) {
+                setPhase('COMPLETED')
+                router.refresh()
+              }
+            }}
+          />
         </main>
       </div>
     )
   }
 
-  // ── Phase: COMPLETED ──
   if (phase === 'COMPLETED') {
     return (
       <div className="modern-player-layout phase-gate-layout">
@@ -506,16 +567,6 @@ export function CourseReaderClient({
     )
   }
 
-  // ── Phase: TRAINING ──
-  if (!activeLesson) {
-    return (
-      <div className="player-empty">
-        <h3>No sections have been added yet</h3>
-            <Link href="/dashboard" className="button-primary">Return to Dashboard</Link>
-      </div>
-    )
-  }
-
   let frameUrl = null
   if (activeLesson) {
     let rawUrl = activeLesson.lessonType === 'VIDEO'
@@ -523,7 +574,6 @@ export function CourseReaderClient({
       : activeLesson.slideDeckUrl
 
     if (rawUrl) {
-      // If it's a direct file upload from Firebase Storage, wrap it in Office Web Viewer so it renders perfectly
       if (activeLesson.lessonType === 'SLIDE_DECK' && rawUrl.includes('firebasestorage')) {
         rawUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(rawUrl)}`
       }
@@ -531,13 +581,25 @@ export function CourseReaderClient({
     }
   }
 
-  const lessonStatus = localStatuses[activeLesson.id] ?? activeLesson.progressStatus
+  const lessonStatus = activeLesson ? (localStatuses[activeLesson.id] ?? activeLesson.progressStatus) : 'NOT_STARTED'
   const isAlreadyComplete = lessonStatus === 'COMPLETED'
-  const requiredDuration = (activeLesson.durationMinutes ?? 1) * 60
+  const requiredDuration = activeLesson ? (activeLesson.durationMinutes ?? 1) * 60 : 60
+
+  let nextButtonLabel = 'Complete & Continue'
+  if (nextLessonInModule) {
+    nextButtonLabel = 'Complete & Next Lesson →'
+  } else if (moduleQuiz && !isModuleQuizPassed) {
+    nextButtonLabel = `Take Module ${currentModIdx + 1} Quiz →`
+  } else if (nextModule) {
+    nextButtonLabel = `Proceed to Module ${currentModIdx + 2}: ${nextModule.title} →`
+  } else if (postTest && !postTest.isPassed) {
+    nextButtonLabel = 'Proceed to Final Post-Test →'
+  } else {
+    nextButtonLabel = 'Finish Course 🎓'
+  }
 
   return (
     <div className={`modern-player-layout ${!isSidebarOpen ? 'sidebar-closed' : ''}`}>
-      {/* LEFT SIDEBAR */}
       <aside className="modern-player-sidebar">
         <div className="modern-sidebar-header">
           <div className="modern-sidebar-topline">
@@ -552,30 +614,37 @@ export function CourseReaderClient({
         </div>
 
         <nav className="modern-sidebar-nav">
-          {modules.map((module) => {
-            const isModuleActive = activeLesson.moduleTitle === module.title
+          {modules.map((module, modIdx) => {
+            const isModUnlocked = unlockedModuleIds.has(module.id) || !module.isLocked
+            const isModuleActive = activeModule?.id === module.id
+            const quiz = module.assessments?.find((a) => a.stage === 'MODULE_QUIZ')
+            const isQuizPassed = quiz ? (passedQuizzes[quiz.id] ?? quiz.isPassed) : true
+            const allLessonsDoneInMod = module.lessons.every((l) => (localStatuses[l.id] ?? l.progressStatus) === 'COMPLETED')
+
             return (
               <div key={module.id} className="modern-nav-group">
                 <div className="modern-nav-group-title" data-active={isModuleActive}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
-                  <span>{module.title}</span>
+                  <span>Module {modIdx + 1}: {module.title}</span>
                 </div>
                 
                 {isModuleActive && (
                   <div className="modern-nav-lessons">
                     {module.lessons.map((lesson) => {
                       const lStatus = localStatuses[lesson.id] ?? lesson.progressStatus
-                      const isLessonActive = lesson.id === activeLesson.id
+                      const isLessonActive = !activeQuizId && lesson.id === activeLesson?.id
                       const isDone = lStatus === 'COMPLETED'
-                      // Sequential gating: can only access current or completed lessons
-                      const lessonIdx = lessons.findIndex(l => l.id === lesson.id)
-                      const prevLesson = lessonIdx > 0 ? lessons[lessonIdx - 1] : null
+                      
+                      const lessonIdx = flatLessons.findIndex((l) => l.id === lesson.id)
+                      const prevLesson = lessonIdx > 0 ? flatLessons[lessonIdx - 1] : null
                       const prevDone = !prevLesson || (localStatuses[prevLesson.id] ?? prevLesson.progressStatus) === 'COMPLETED'
-                      const isAccessible = isDone || (prevDone && !module.isLocked)
+                      const isAccessible = isDone || (prevDone && isModUnlocked)
 
                       return (
-                        <button key={lesson.id} type="button"
-                          onClick={() => isAccessible && openLesson({ ...lesson, moduleTitle: module.title, moduleSortOrder: module.sortOrder, isLocked: module.isLocked })}
+                        <button
+                          key={lesson.id}
+                          type="button"
+                          onClick={() => isAccessible && openLesson(lesson, module.id)}
                           className="modern-nav-lesson-item"
                           data-active={isLessonActive}
                           disabled={!isAccessible}
@@ -593,6 +662,30 @@ export function CourseReaderClient({
                         </button>
                       )
                     })}
+
+                    {quiz && (
+                      <button
+                        type="button"
+                        onClick={() => (isQuizPassed || (allLessonsDoneInMod && isModUnlocked)) && openQuiz(quiz.id)}
+                        className="modern-nav-lesson-item"
+                        data-active={activeQuizId === quiz.id}
+                        disabled={!isQuizPassed && (!allLessonsDoneInMod || !isModUnlocked)}
+                        style={{ borderTop: '1px dashed #e2e8f0', background: activeQuizId === quiz.id ? '#eff6ff' : '#f8fafc' }}
+                      >
+                        <div className="lesson-status-icon">
+                          {isQuizPassed ? (
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--brand-green-600, #059669)" stroke="none"><circle cx="12" cy="12" r="10" /><path d="M9 12l2 2 4-4" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                          ) : (allLessonsDoneInMod && isModUnlocked) ? (
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+                          ) : (
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                          )}
+                        </div>
+                        <span style={{ fontWeight: 600, color: isQuizPassed ? '#059669' : '#0f172a' }}>
+                          📝 {quiz.title || `Module ${modIdx + 1} Quiz`}
+                        </span>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -601,137 +694,159 @@ export function CourseReaderClient({
         </nav>
       </aside>
 
-      {/* MAIN CONTENT AREA */}
       <main className={`modern-player-main ${activeLesson?.lessonType === 'SLIDE_DECK' ? 'no-scroll' : ''}`}>
         <div className="modern-player-controls">
           <button className="icon-btn" onClick={() => setIsSidebarOpen(!isSidebarOpen)} aria-label="Toggle sidebar">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
           </button>
           <div className="control-actions">
+            <button type="button" onClick={() => setViewMode('OVERVIEW')} className="button-exit" style={{ marginRight: '0.5rem', background: 'transparent', border: '1px solid #cbd5e1' }}>
+              Overview
+            </button>
             <Link href="/dashboard" className="button-exit">Exit course</Link>
           </div>
         </div>
 
-        {activeLesson.lessonType !== 'SLIDE_DECK' && (
-          <div className="modern-hero-banner" style={{ backgroundImage: 'linear-gradient(135deg, #0d83c2 0%, #064e3b 100%)' }}>
-             <div className="hero-overlay">
-               <span className="hero-lesson-meta">Lesson {Math.max(activeIndex + 1, 1)} of {lessons.length}</span>
-               <h1>{activeLesson.moduleTitle}</h1>
-             </div>
+        {activeQuizId && activeQuiz ? (
+          <div style={{ padding: '2rem 1.5rem' }}>
+            <AssessmentPanel
+              courseId={courseId}
+              test={activeQuiz}
+              label={`Module ${currentModIdx + 1} Quiz`}
+              continueLabel={nextModule ? `Proceed to Module ${currentModIdx + 2}: ${nextModule.title} →` : (postTest && !postTest.isPassed ? 'Proceed to Final Post-Test →' : 'Finish Course 🎓')}
+              onComplete={() => handleModuleQuizPassed(activeQuiz.id)}
+            />
           </div>
-        )}
-
-        {activeLesson.lessonType !== 'SLIDE_DECK' && (
-          <div className="modern-module-banner">
-            <h2>{activeLesson.title}</h2>
-            {activeLesson.lessonType === 'VIDEO' && !isAlreadyComplete && (
-              <div className="anti-skip-indicator">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                <span>{Math.floor(watchedSeconds / 60)}:{String(watchedSeconds % 60).padStart(2, '0')} / {activeLesson.durationMinutes ?? 1}:00</span>
+        ) : activeLesson ? (
+          <>
+            {activeLesson.lessonType !== 'SLIDE_DECK' && (
+              <div className="modern-hero-banner" style={{ backgroundImage: 'linear-gradient(135deg, #0d83c2 0%, #064e3b 100%)' }}>
+                <div className="hero-overlay">
+                  <span className="hero-lesson-meta">Module {currentModIdx + 1} • Lesson {Math.max(currentLessonIdxInMod + 1, 1)} of {currentModule.lessons.length}</span>
+                  <h1>{activeLesson.moduleTitle}</h1>
+                </div>
               </div>
             )}
-          </div>
-        )}
 
-        <div className={activeLesson.lessonType === 'SLIDE_DECK' ? "modern-lesson-content-full" : "modern-lesson-content"}>
-          {activeLesson.lessonType === 'SMART_DECK' ? (
-            <SmartDeckPlayer slidesRawJson={activeLesson.contentBody || '[]'} onComplete={completeLesson} />
-          ) : (
-            <>
-              <div className="lesson-body-content">
-                {activeLesson.lessonType === 'VIDEO' && (
-                  <AntiSkipVideoPlayer
-                    videoUrl={frameUrl || activeLesson.streamEmbedUrl || activeLesson.streamVideoUrl || ''}
-                    title={activeLesson.title}
-                    durationMinutes={activeLesson.durationMinutes}
-                    isAlreadyComplete={isAlreadyComplete}
-                    onProgress={(elapsed) => {
-                      setWatchedSeconds(elapsed)
-                      if (elapsed % 15 === 0) {
-                        updateWatchProgressAction(activeLesson.id, courseId, elapsed)
-                      }
-                    }}
-                    onComplete={() => {
-                      setCanComplete(true)
-                    }}
-                  />
-                )}
-
-                {activeLesson.lessonType === 'SLIDE_DECK' && (() => {
-                  // Check if contentBody has parsed sections (JSON array)
-                  let parsedSections = null
-                  try {
-                    if (activeLesson.contentBody && activeLesson.contentBody.startsWith('[')) {
-                      parsedSections = JSON.parse(activeLesson.contentBody)
-                    }
-                  } catch { /* not JSON, fall back to file viewer */ }
-
-                  if (parsedSections && Array.isArray(parsedSections) && parsedSections.length > 0) {
-                    return (
-                      <SectionViewerClient 
-                        sections={parsedSections} 
-                        courseTitle={activeLesson.title} 
-                        onSectionChange={(idx) => {
-                          if (idx === parsedSections.length - 1) {
-                            setCanComplete(true)
-                          }
-                        }}
-                      />
-                    )
-                  }
-
-                  // Fallback: render the file via iframe/PDF viewer
-                  if (activeLesson.slideDeckUrl) {
-                    return (
-                      <PptxViewerClient
-                        slideDeckUrl={activeLesson.slideDeckUrl}
-                        title={activeLesson.title}
-                      />
-                    )
-                  }
-
-                  return null
-                })()}
-
-                {(activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT') && (
-                  <div className="modern-reading-text reading-scroll-track" ref={readingRef} onScroll={handleReadingScroll}>
-                    {readingParagraphs(activeLesson.contentBody, activeLesson.description).map((paragraph) => (
-                      <p key={paragraph}>{paragraph}</p>
-                    ))}
-                    {!isAlreadyComplete && (
-                      <div className="scroll-progress-bar">
-                        <div className="scroll-progress-fill" style={{ width: `${scrollPercent}%` }} />
-                        <span>{scrollPercent < 95 ? `Scroll to continue (${scrollPercent}%)` : '✓ Ready to continue'}</span>
-                      </div>
-                    )}
+            {activeLesson.lessonType !== 'SLIDE_DECK' && (
+              <div className="modern-module-banner">
+                <h2>{activeLesson.title}</h2>
+                {activeLesson.lessonType === 'VIDEO' && !isAlreadyComplete && (
+                  <div className="anti-skip-indicator">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span>{Math.floor(watchedSeconds / 60)}:{String(watchedSeconds % 60).padStart(2, '0')} / {activeLesson.durationMinutes ?? 1}:00</span>
                   </div>
                 )}
-
-                {activeLesson.resourceUrl && (
-                  <a className="doc-link" href={activeLesson.resourceUrl} target="_blank" rel="noreferrer">
-                    Open reference document
-                  </a>
-                )}
               </div>
+            )}
 
-              {/* For SLIDE_DECK: only show button once they reach the last slide */}
-              {(activeLesson.lessonType !== 'SLIDE_DECK' || canComplete || isAlreadyComplete) && (
-                <div className="modern-lesson-actions">
-                  <button type="button" className="button-complete-continue"
-                    disabled={isPending || (!canComplete && !isAlreadyComplete)}
-                    onClick={() => completeLesson()}
-                  >
-                    {isPending ? 'Saving...' : !canComplete && !isAlreadyComplete
-                      ? (activeLesson.lessonType === 'VIDEO'
-                          ? `Watch to continue (${Math.round((watchedSeconds / requiredDuration) * 100)}%)`
-                          : 'Complete the content to continue')
-                      : nextLesson ? 'Complete & Continue' : 'Finish Course'}
-                  </button>
-                </div>
+            <div className={activeLesson.lessonType === 'SLIDE_DECK' ? 'modern-lesson-content-full' : 'modern-lesson-content'}>
+              {activeLesson.lessonType === 'SMART_DECK' ? (
+                <SmartDeckPlayer slidesRawJson={activeLesson.contentBody || '[]'} onComplete={completeLesson} />
+              ) : (
+                <>
+                  <div className="lesson-body-content">
+                    {activeLesson.lessonType === 'VIDEO' && (
+                      <AntiSkipVideoPlayer
+                        videoUrl={frameUrl || activeLesson.streamEmbedUrl || activeLesson.streamVideoUrl || ''}
+                        title={activeLesson.title}
+                        durationMinutes={activeLesson.durationMinutes}
+                        isAlreadyComplete={isAlreadyComplete}
+                        onProgress={(elapsed) => {
+                          setWatchedSeconds(elapsed)
+                          if (elapsed % 15 === 0) {
+                            updateWatchProgressAction(activeLesson.id, courseId, elapsed)
+                          }
+                        }}
+                        onComplete={() => {
+                          setCanComplete(true)
+                        }}
+                      />
+                    )}
+
+                    {activeLesson.lessonType === 'SLIDE_DECK' && (() => {
+                      let parsedSections = null
+                      try {
+                        if (activeLesson.contentBody && activeLesson.contentBody.startsWith('[')) {
+                          parsedSections = JSON.parse(activeLesson.contentBody)
+                        }
+                      } catch { }
+
+                      if (parsedSections && Array.isArray(parsedSections) && parsedSections.length > 0) {
+                        return (
+                          <SectionViewerClient 
+                            sections={parsedSections} 
+                            courseTitle={activeLesson.title} 
+                            onSectionChange={(idx) => {
+                              if (idx === parsedSections.length - 1) {
+                                setCanComplete(true)
+                              }
+                            }}
+                          />
+                        )
+                      }
+
+                      if (activeLesson.slideDeckUrl) {
+                        return (
+                          <PptxViewerClient
+                            slideDeckUrl={activeLesson.slideDeckUrl}
+                            title={activeLesson.title}
+                          />
+                        )
+                      }
+
+                      return null
+                    })()}
+
+                    {(activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT') && (
+                      <div className="modern-reading-text reading-scroll-track" ref={readingRef} onScroll={handleReadingScroll}>
+                        {readingParagraphs(activeLesson.contentBody, activeLesson.description).map((paragraph) => (
+                          <p key={paragraph}>{paragraph}</p>
+                        ))}
+                        {!isAlreadyComplete && (
+                          <div className="scroll-progress-bar">
+                            <div className="scroll-progress-fill" style={{ width: `${scrollPercent}%` }} />
+                            <span>{scrollPercent < 95 ? `Scroll to continue (${scrollPercent}%)` : '✓ Ready to continue'}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {activeLesson.resourceUrl && (
+                      <a className="doc-link" href={activeLesson.resourceUrl} target="_blank" rel="noreferrer">
+                        Open reference document
+                      </a>
+                    )}
+                  </div>
+
+                  {(activeLesson.lessonType !== 'SLIDE_DECK' || canComplete || isAlreadyComplete) && (
+                    <div className="modern-lesson-actions">
+                      <button
+                        type="button"
+                        className="button-complete-continue"
+                        disabled={isPending || (!canComplete && !isAlreadyComplete)}
+                        onClick={() => completeLesson()}
+                      >
+                        {isPending ? 'Saving...' : !canComplete && !isAlreadyComplete
+                          ? (activeLesson.lessonType === 'VIDEO'
+                              ? `Watch to continue (${Math.round((watchedSeconds / requiredDuration) * 100)}%)`
+                              : 'Complete the content to continue')
+                          : nextButtonLabel}
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
-            </>
-          )}
-        </div>
+            </div>
+          </>
+        ) : (
+          <div className="player-empty" style={{ padding: '3rem', textAlign: 'center' }}>
+            <h3>No section selected</h3>
+            <button onClick={() => setViewMode('OVERVIEW')} className="button-primary" style={{ marginTop: '1rem' }}>
+              Return to Course Overview
+            </button>
+          </div>
+        )}
       </main>
     </div>
   )
