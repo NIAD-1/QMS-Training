@@ -233,11 +233,23 @@ export function CourseReaderClient({
   const isModuleQuizPassed = moduleQuiz ? (passedQuizzes[moduleQuiz.id] ?? moduleQuiz.isPassed) : true
   const nextModule = modules[currentModIdx + 1] || null
 
+  const prevLessonIdRef = useRef<string | null>(null)
+  const prevQuizIdRef = useRef<string | null>(null)
+
   useEffect(() => {
+    const isNewSection = prevLessonIdRef.current !== activeLessonId || prevQuizIdRef.current !== activeQuizId
+    if (!isNewSection) return
+
+    prevLessonIdRef.current = activeLessonId
+    prevQuizIdRef.current = activeQuizId
+
     setCanComplete(false)
     setWatchedSeconds(0)
     setScrollPercent(0)
-    if (watchIntervalRef.current) clearInterval(watchIntervalRef.current)
+    if (watchIntervalRef.current) {
+      clearInterval(watchIntervalRef.current)
+      watchIntervalRef.current = null
+    }
 
     if (!activeLesson) return
 
@@ -254,15 +266,21 @@ export function CourseReaderClient({
         setWatchedSeconds(elapsed)
         if (elapsed >= 10) {
           setCanComplete(true)
-          if (watchIntervalRef.current) clearInterval(watchIntervalRef.current)
+          if (watchIntervalRef.current) {
+            clearInterval(watchIntervalRef.current)
+            watchIntervalRef.current = null
+          }
         }
       }, 1000)
     }
 
     return () => {
-      if (watchIntervalRef.current) clearInterval(watchIntervalRef.current)
+      if (watchIntervalRef.current) {
+        clearInterval(watchIntervalRef.current)
+        watchIntervalRef.current = null
+      }
     }
-  }, [activeLessonId, activeQuizId, activeLesson])
+  }, [activeLessonId, activeQuizId, activeLesson, localStatuses])
 
   const handleReadingScroll = useCallback(() => {
     const el = readingRef.current
@@ -270,6 +288,17 @@ export function CourseReaderClient({
     const percent = Math.round(((el.scrollTop + el.clientHeight) / el.scrollHeight) * 100)
     setScrollPercent(percent)
     if (percent >= 95) setCanComplete(true)
+  }, [])
+
+  const handleVideoProgress = useCallback((elapsed: number) => {
+    setWatchedSeconds(elapsed)
+    if (activeLesson?.id && elapsed > 0 && elapsed % 15 === 0) {
+      updateWatchProgressAction(activeLesson.id, courseId, elapsed)
+    }
+  }, [activeLesson?.id, courseId])
+
+  const handleVideoComplete = useCallback(() => {
+    setCanComplete(true)
   }, [])
 
   const totalDurationMinutes = flatLessons.reduce((sum, l) => sum + (l.durationMinutes || 0), 0)
@@ -752,15 +781,8 @@ export function CourseReaderClient({
                         title={activeLesson.title}
                         durationMinutes={activeLesson.durationMinutes}
                         isAlreadyComplete={isAlreadyComplete}
-                        onProgress={(elapsed) => {
-                          setWatchedSeconds(elapsed)
-                          if (elapsed % 15 === 0) {
-                            updateWatchProgressAction(activeLesson.id, courseId, elapsed)
-                          }
-                        }}
-                        onComplete={() => {
-                          setCanComplete(true)
-                        }}
+                        onProgress={handleVideoProgress}
+                        onComplete={handleVideoComplete}
                       />
                     )}
 
