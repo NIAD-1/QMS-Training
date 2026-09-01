@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import Image from 'next/image'
 import { redirect } from 'next/navigation'
 
@@ -153,7 +154,9 @@ export default async function LoginPage() {
                 Login to NAFDAC QMS Training Platform
               </h2>
             </div>
-            <SignInCard />
+            <Suspense fallback={<div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>Loading sign-in...</div>}>
+              <SignInCard />
+            </Suspense>
           </div>
         </div>
 

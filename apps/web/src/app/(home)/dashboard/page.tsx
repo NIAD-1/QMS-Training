@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 import { requireUser } from '@/modules/auth/authorization'
+import { getMandatoryTrainingForUser } from '@/modules/courses/repository'
 import { getUnreadNotificationCount } from '@/modules/notifications/repository'
 import type { UserRole } from '@/modules/users/types'
 
@@ -113,7 +114,10 @@ function ModuleIcon({ icon }: { icon: string }) {
 
 export default async function DashboardPage() {
   const user = await requireUser()
-  const unreadNotifications = await getUnreadNotificationCount(user.id)
+  const [unreadNotifications, assignedTraining] = await Promise.all([
+    getUnreadNotificationCount(user.id),
+    getMandatoryTrainingForUser(user.id),
+  ])
 
   const visibleModules = homeModules.filter((module) => module.roles.includes(user.role))
   const firstName = user.name.split(' ')[0]
@@ -152,6 +156,48 @@ export default async function DashboardPage() {
           </Link>
         )}
       </section>
+
+      {/* ── Assigned Training Section ────────────────── */}
+      {assignedTraining.length > 0 && (
+        <section className="home-assigned-section" aria-label="Your assigned courses">
+          <div className="home-assigned-header">
+            <span className="home-assigned-title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L1 9l4 2.18v4L12 19l7-3.82v-4l2-1.09V17h2V9L12 3zm0 12.55L5 12.36v2.82L12 19l7-3.82v-2.82L12 15.55z" /></svg>
+              My Assigned Training ({assignedTraining.length})
+            </span>
+            <Link href="/dashboard/mandatory" className="home-assigned-viewall">
+              View All Mandatory Courses →
+            </Link>
+          </div>
+          <div className="home-assigned-grid">
+            {assignedTraining.map((item) => (
+              <Link key={item.id} href={`/courses/${encodeURIComponent(item.code)}`} className="home-assigned-card">
+                <div className="home-assigned-card-top">
+                  <span className="home-assigned-code">{item.code}</span>
+                  <span className="status-pill" data-tone={item.statusTone}>{item.statusLabel}</span>
+                </div>
+                <h3 className="home-assigned-card-title">{item.title}</h3>
+                <div className="home-assigned-card-meta">
+                  <span>{item.moduleCount} modules</span>
+                  <span>•</span>
+                  <span>{item.lessonCount} lessons</span>
+                  <span>•</span>
+                  <span>{item.durationLabel}</span>
+                </div>
+                <div className="home-assigned-progress-row">
+                  <div className="home-assigned-meter">
+                    <div className="home-assigned-fill" style={{ width: `${item.progressPercent}%` }} />
+                  </div>
+                  <span className="home-assigned-percent">{item.progressPercent}%</span>
+                </div>
+                <div className="home-assigned-cta">
+                  {item.status === 'COMPLETED' ? 'Review Course 🎓' : item.progressPercent > 0 ? 'Resume Course →' : 'Start Course ▶'}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* ── Module Icon Grid ────────────────────────── */}
       <section className="home-icon-grid" aria-label="Available modules" role="navigation">

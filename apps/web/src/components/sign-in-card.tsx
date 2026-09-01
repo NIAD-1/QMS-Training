@@ -1,14 +1,23 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { requestMagicLinkAction } from '@/modules/auth/actions'
 
 export function SignInCard() {
+  const searchParams = useSearchParams()
   const [email, setEmail] = useState('')
   const [inviteCode, setInviteCode] = useState('')
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    const codeParam = searchParams?.get('invite') || searchParams?.get('code')
+    if (codeParam) {
+      setInviteCode(codeParam.toUpperCase().trim())
+    }
+  }, [searchParams])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()

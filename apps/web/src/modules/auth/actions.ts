@@ -97,6 +97,34 @@ export async function requestMagicLinkAction(formData: FormData) {
           status: 'ACTIVE',
         },
       })
+
+      // Auto-assign published mandatory courses (like RAC-101) upon registration
+      try {
+        const publishedCourses = await prisma.course.findMany({
+          where: {
+            status: 'PUBLISHED',
+            OR: [{ isMandatory: true }, { code: 'RAC-101' }],
+          },
+          select: { id: true, createdById: true, defaultDeadlineDays: true },
+        })
+        for (const c of publishedCourses) {
+          const dueAt = c.defaultDeadlineDays
+            ? new Date(Date.now() + c.defaultDeadlineDays * 24 * 60 * 60 * 1000)
+            : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+          await prisma.courseAssignment.create({
+            data: {
+              userId: user.id,
+              courseId: c.id,
+              assignedById: c.createdById || user.id,
+              mandatory: true,
+              status: 'ASSIGNED',
+              dueAt,
+            },
+          }).catch(() => null)
+        }
+      } catch (assignErr) {
+        console.warn('[requestMagicLinkAction] Auto-assign error:', assignErr)
+      }
     }
 
     const token = generateSecureToken()
