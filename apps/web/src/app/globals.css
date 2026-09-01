@@ -5427,37 +5427,18 @@ iframe {
   border: none;
 }
 
-/* Timeline guard over the bottom of iframe embeds (Loom, Vimeo, Stream) to prevent scrubbing/skipping */
+/* Invisible timeline guard over the bottom of iframe embeds to silently prevent scrubbing/skipping */
 .iframe-timeline-guard {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
-  height: 68px;
-  background: linear-gradient(to top, rgba(15, 23, 42, 0.94) 0%, rgba(15, 23, 42, 0.7) 70%, transparent 100%);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 0.65rem;
+  height: 64px;
+  background: transparent;
   z-index: 30;
-  cursor: not-allowed;
   user-select: none;
   pointer-events: auto;
   touch-action: none;
-}
-
-.iframe-timeline-guard .guard-label {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: #e2e8f0;
-  font-size: 0.78rem;
-  font-weight: 600;
-  background: rgba(0, 0, 0, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  padding: 0.3rem 0.8rem;
-  border-radius: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
 .video-container-antiskip {

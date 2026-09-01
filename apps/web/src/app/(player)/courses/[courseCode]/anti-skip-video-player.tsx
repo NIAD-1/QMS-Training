@@ -53,8 +53,6 @@ export function AntiSkipVideoPlayer({
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
   const [volume, setVolume] = useState(1)
-  const [showWarning, setShowWarning] = useState(false)
-  const [warningMsg, setWarningMsg] = useState('')
   const [isCompletedState, setIsCompletedState] = useState(isAlreadyComplete)
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -73,12 +71,6 @@ export function AntiSkipVideoPlayer({
 
   const ytId = getYouTubeId(videoUrl)
   const isDirect = isDirectVideo(videoUrl)
-
-  const triggerWarning = useCallback((msg: string) => {
-    setWarningMsg(msg)
-    setShowWarning(true)
-    setTimeout(() => setShowWarning(false), 3500)
-  }, [])
 
   const markComplete = useCallback(() => {
     if (!isCompletedState) {
@@ -132,7 +124,6 @@ export function AntiSkipVideoPlayer({
 
       if (vid.currentTime > maxWatchedRef.current + 1.5) {
         vid.currentTime = maxWatchedRef.current
-        triggerWarning('🔒 Fast-forwarding is restricted during training. You can only seek backward to previously watched sections.')
       }
     }
 
@@ -158,7 +149,7 @@ export function AntiSkipVideoPlayer({
       vid.removeEventListener('pause', handlePause)
       vid.removeEventListener('ended', handleEnded)
     }
-  }, [isDirect, duration, isAlreadyComplete, isCompletedState, markComplete, triggerWarning])
+  }, [isDirect, duration, isAlreadyComplete, isCompletedState, markComplete])
 
   // ─────────────────────────────────────────────────────────────
   // 2. YouTube Player Logic with Anti-Skip
@@ -201,7 +192,6 @@ export function AntiSkipVideoPlayer({
 
                     if (cur > maxWatchedRef.current + 2.5 && !isAlreadyComplete && !isCompletedState) {
                       ytPlayerRef.current.seekTo(maxWatchedRef.current, true)
-                      triggerWarning('🔒 Fast-forwarding is restricted. Please watch the complete training video.')
                     } else if (cur > maxWatchedRef.current) {
                       maxWatchedRef.current = cur
                       setMaxWatchedTime(cur)
@@ -251,7 +241,7 @@ export function AntiSkipVideoPlayer({
         } catch { /* ignore */ }
       }
     }
-  }, [ytId, duration, isAlreadyComplete, isCompletedState, markComplete, triggerWarning])
+  }, [ytId, duration, isAlreadyComplete, isCompletedState, markComplete])
 
   // ─────────────────────────────────────────────────────────────
   // 3. Generic iFrame Embeds (Loom / Stream / Vimeo / Drive)
@@ -328,7 +318,6 @@ export function AntiSkipVideoPlayer({
     const targetTime = pos * duration
 
     if (!isAlreadyComplete && !isCompletedState && targetTime > maxWatchedRef.current + 1) {
-      triggerWarning('🔒 Fast-forwarding is restricted. You can only scrub back to reviewed content.')
       return
     }
 
@@ -357,22 +346,10 @@ export function AntiSkipVideoPlayer({
   const handleGuardBlock = (e: React.MouseEvent | React.TouchEvent | React.PointerEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    triggerWarning('🔒 Fast-forwarding is restricted during training. Please watch the complete training video.')
   }
 
   return (
     <div className="anti-skip-player-wrapper" ref={containerRef}>
-      {/* Toast Warning */}
-      {showWarning && (
-        <div className="anti-skip-warning-banner">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-          </svg>
-          <span>{warningMsg}</span>
-        </div>
-      )}
-
       {/* ── CASE A: Direct Video (MP4 / WebM) with Strict Seek Guard ── */}
       {isDirect && (
         <div className="custom-video-container">
@@ -385,10 +362,10 @@ export function AntiSkipVideoPlayer({
             onClick={togglePlay}
           />
 
-          {/* Custom Anti-Skip Overlay Controls */}
+          {/* Custom Overlay Controls */}
           <div className="custom-video-controls">
             {/* Timeline Progress Bar */}
-            <div className="timeline-track" onClick={handleCustomScrub} title="Click to seek within watched area">
+            <div className="timeline-track" onClick={handleCustomScrub} title="Seek within watched area">
               <div className="timeline-max-watched" style={{ width: `${maxWatchedPercent}%` }} />
               <div className="timeline-current" style={{ width: `${progressPercent}%` }} />
               {!isAlreadyComplete && !isCompletedState && maxWatchedPercent < 100 && (
@@ -434,19 +411,6 @@ export function AntiSkipVideoPlayer({
               </div>
 
               <div className="controls-right">
-                {!isAlreadyComplete && !isCompletedState && (
-                  <span className="anti-skip-badge">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                    Anti-Skip Active
-                  </span>
-                )}
-                {(isAlreadyComplete || isCompletedState) && (
-                  <span className="anti-skip-badge completed">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
-                    Completed
-                  </span>
-                )}
-
                 <button type="button" className="ctrl-btn" onClick={toggleFullscreen} aria-label="Fullscreen">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
                 </button>
@@ -456,7 +420,7 @@ export function AntiSkipVideoPlayer({
         </div>
       )}
 
-      {/* ── CASE B: YouTube Embed with API Seek Protection ── */}
+      {/* ── CASE B: YouTube Embed ── */}
       {ytId && !isDirect && (
         <div className="youtube-video-container">
           <div id={`yt-player-${ytId}`} className="modern-media-frame" />
@@ -468,13 +432,7 @@ export function AntiSkipVideoPlayer({
               onMouseDown={handleGuardBlock}
               onPointerDown={handleGuardBlock}
               onTouchStart={handleGuardBlock}
-              title="Fast-forwarding disabled during training"
-            >
-              <div className="guard-label">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <span>Anti-Skip Guard Enabled ({formatTime(maxWatchedTime)} / {formatTime(duration)})</span>
-              </div>
-            </div>
+            />
           )}
         </div>
       )}
@@ -489,7 +447,6 @@ export function AntiSkipVideoPlayer({
             allowFullScreen
           />
 
-          {/* Timeline Guard for Generic IFrames — covers entire scrubber bar area */}
           {!isAlreadyComplete && !isCompletedState && (
             <div
               className="iframe-timeline-guard"
@@ -497,13 +454,7 @@ export function AntiSkipVideoPlayer({
               onMouseDown={handleGuardBlock}
               onPointerDown={handleGuardBlock}
               onTouchStart={handleGuardBlock}
-              title="Fast-forwarding disabled during training"
-            >
-              <div className="guard-label">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <span>Anti-Skip Active — {formatTime(maxWatchedTime)} / {formatTime((durationMinutes ?? 1) * 60)}</span>
-              </div>
-            </div>
+            />
           )}
         </div>
       )}
