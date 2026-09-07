@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { bulkInviteStaffAction } from '@/modules/admin/actions'
 
 type PublishedCourse = {
   id: string
@@ -10,12 +9,24 @@ type PublishedCourse = {
   title: string
 }
 
+type AggregatedResults = {
+  total: number
+  created: number
+  existing: number
+  assigned: number
+  emailsSent: number
+  errors: string[]
+}
+
+const BATCH_SIZE = 10
+
 export default function BulkInvitePage() {
   const [emails, setEmails] = useState('')
   const [courseId, setCourseId] = useState('')
   const [dueAt, setDueAt] = useState('')
   const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState<any>(null)
+  const [progress, setProgress] = useState<{ current: number; total: number; percent: number } | null>(null)
+  const [result, setResult] = useState<AggregatedResults | null>(null)
   const [error, setError] = useState('')
   const [fileMsg, setFileMsg] = useState('')
   const [courses, setCourses] = useState<PublishedCourse[]>([])
@@ -47,7 +58,6 @@ export default function BulkInvitePage() {
       const text = evt.target?.result as string
       if (!text) return
 
-      // Extract all email patterns from file text regardless of formatting
       const found = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g)
 
       if (found && found.length > 0) {
@@ -76,30 +86,81 @@ export default function BulkInvitePage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (parsedEmails.length === 0) return
+
     setLoading(true)
     setResult(null)
     setError('')
+    setProgress({ current: 0, total: parsedEmails.length, percent: 0 })
+
+    const aggregated: AggregatedResults = {
+      total: parsedEmails.length,
+      created: 0,
+      existing: 0,
+      assigned: 0,
+      emailsSent: 0,
+      errors: [],
+    }
+
+    // Split emails into manageable batches to prevent 502 serverless timeouts
+    const batches: string[][] = []
+    for (let i = 0; i < parsedEmails.length; i += BATCH_SIZE) {
+      batches.push(parsedEmails.slice(i, i + BATCH_SIZE))
+    }
+
+    let processedSoFar = 0
 
     try {
-      const formData = new FormData()
-      formData.set('emails', emails)
-      if (courseId) formData.set('courseId', courseId)
-      if (dueAt) formData.set('dueAt', dueAt)
+      for (let bIndex = 0; bIndex < batches.length; bIndex++) {
+        const batch = batches[bIndex]
 
-      const res = await bulkInviteStaffAction(formData)
+        try {
+          const response = await fetch('/api/admin/bulk-invite-batch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              emails: batch,
+              courseId: courseId || null,
+              dueAt: dueAt || null,
+            }),
+          })
 
-      if (res.success) {
-        setResult(res)
-        setEmails('')
-        setFileMsg('')
-      } else {
-        setError(res.error || 'Bulk invite failed.')
+          if (!response.ok) {
+            const errJson = await response.json().catch(() => ({}))
+            throw new Error(errJson.error || `Server error (${response.status}) on batch ${bIndex + 1}`)
+          }
+
+          const data = await response.json()
+          if (data.results) {
+            aggregated.created += data.results.created || 0
+            aggregated.existing += data.results.existing || 0
+            aggregated.assigned += data.results.assigned || 0
+            aggregated.emailsSent += data.results.emailsSent || 0
+            if (Array.isArray(data.results.errors)) {
+              aggregated.errors.push(...data.results.errors)
+            }
+          }
+        } catch (batchErr: any) {
+          aggregated.errors.push(`Batch ${bIndex + 1} (${batch.join(', ')}): ${batchErr?.message || 'Failed'}`)
+        }
+
+        processedSoFar += batch.length
+        const currentPercent = Math.min(100, Math.round((processedSoFar / parsedEmails.length) * 100))
+        setProgress({
+          current: processedSoFar,
+          total: parsedEmails.length,
+          percent: currentPercent,
+        })
       }
-    } catch (err) {
-      setError('An unexpected error occurred.')
-      console.error(err)
+
+      setResult(aggregated)
+      setEmails('')
+      setFileMsg('')
+    } catch (err: any) {
+      setError(err?.message || 'An unexpected error occurred during bulk invite.')
     } finally {
       setLoading(false)
+      setProgress(null)
     }
   }
 
@@ -138,10 +199,41 @@ export default function BulkInvitePage() {
             📨 Bulk Staff Invitation & Course Enrollment
           </h1>
           <p style={{ color: '#64748b', fontSize: '0.95rem' }}>
-            Paste staff email addresses or upload a file. Accounts will be automatically provisioned, mandatory courses assigned, and email invitations sent.
+            Paste staff email addresses or upload a file. Accounts will be automatically provisioned, mandatory courses assigned, and email invitations sent without timeouts.
           </p>
         </div>
       </header>
+
+      {/* Progress Bar (while active) */}
+      {loading && progress && (
+        <div style={{
+          padding: '1.5rem',
+          backgroundColor: '#f8fafc',
+          border: '1px solid #cbd5e1',
+          borderRadius: '12px',
+          marginBottom: '2rem',
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+            <span style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.95rem' }}>
+              Enrolling staff & sending invitations… Please keep this page open.
+            </span>
+            <span style={{ fontWeight: 800, color: '#059669', fontSize: '1.1rem' }}>
+              {progress.current} / {progress.total} ({progress.percent}%)
+            </span>
+          </div>
+          <div style={{ width: '100%', height: '12px', backgroundColor: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
+            <div
+              style={{
+                width: `${progress.percent}%`,
+                height: '100%',
+                backgroundColor: '#059669',
+                borderRadius: '999px',
+                transition: 'width 0.3s ease-in-out',
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Results Banner */}
       {result && (
@@ -157,28 +249,28 @@ export default function BulkInvitePage() {
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
             <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', padding: '1rem', border: '1px solid #d1fae5', textAlign: 'center' }}>
-              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#059669' }}>{result.results.total}</div>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#059669' }}>{result.total}</div>
               <div style={{ fontSize: '0.85rem', color: '#6b7280', fontWeight: 600 }}>Total Processed</div>
             </div>
             <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', padding: '1rem', border: '1px solid #d1fae5', textAlign: 'center' }}>
-              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0369a1' }}>{result.results.created}</div>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0369a1' }}>{result.created}</div>
               <div style={{ fontSize: '0.85rem', color: '#6b7280', fontWeight: 600 }}>New Accounts Created</div>
             </div>
             <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', padding: '1rem', border: '1px solid #d1fae5', textAlign: 'center' }}>
-              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#7c3aed' }}>{result.results.assigned}</div>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#7c3aed' }}>{result.assigned}</div>
               <div style={{ fontSize: '0.85rem', color: '#6b7280', fontWeight: 600 }}>Courses Assigned</div>
             </div>
             <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', padding: '1rem', border: '1px solid #d1fae5', textAlign: 'center' }}>
-              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#059669' }}>{result.results.emailsSent}</div>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#059669' }}>{result.emailsSent}</div>
               <div style={{ fontSize: '0.85rem', color: '#6b7280', fontWeight: 600 }}>Emails Dispatched</div>
             </div>
           </div>
-          {result.results.errors.length > 0 && (
+          {result.errors.length > 0 && (
             <div style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '0.85rem', marginTop: '0.75rem' }}>
               <p style={{ fontSize: '0.85rem', fontWeight: 600, color: '#991b1b', margin: '0 0 0.4rem' }}>
-                ⚠️ {result.results.errors.length} error(s) during processing:
+                ⚠️ {result.errors.length} issue(s) reported:
               </p>
-              {result.results.errors.map((err: string, i: number) => (
+              {result.errors.map((err: string, i: number) => (
                 <p key={i} style={{ fontSize: '0.8rem', color: '#7f1d1d', margin: '0.2rem 0' }}>{err}</p>
               ))}
             </div>
@@ -270,7 +362,7 @@ export default function BulkInvitePage() {
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem' }}>
               <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                Supports comma, semicolon, space, or newline separated emails.
+                Supports comma, semicolon, space, or newline separated emails. Automatically de-duplicated.
               </span>
               {emailCount > 0 && (
                 <span style={{ fontSize: '0.85rem', color: '#059669', fontWeight: 700, backgroundColor: '#ecfdf5', padding: '0.2rem 0.6rem', borderRadius: '999px', border: '1px solid #a7f3d0' }}>
@@ -361,7 +453,7 @@ export default function BulkInvitePage() {
             {loading ? (
               <>
                 <span style={{ display: 'inline-block', width: '18px', height: '18px', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: 'white', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
-                Enrolling & Dispatching Invitations ({emailCount} staff)…
+                Processing in batches… ({progress ? `${progress.percent}%` : 'Starting'})
               </>
             ) : (
               `🚀 Enroll & Send Invitations to ${emailCount} Staff`
@@ -373,13 +465,14 @@ export default function BulkInvitePage() {
       {/* Info card */}
       <section style={{ backgroundColor: '#f8fafc', borderRadius: '12px', padding: '1.5rem', marginTop: '2rem', border: '1px solid #e2e8f0' }}>
         <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.75rem', color: '#0f172a' }}>
-          💡 What Happens Next:
+          💡 High-Volume Resilient Processing:
         </h3>
         <ul style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '0.9rem', lineHeight: 1.9, color: '#475569' }}>
+          <li><strong>Zero Timeouts:</strong> Staff invitations are processed in background batches of 10, preventing serverless timeouts regardless of list size.</li>
           <li><strong>Auto-Creation:</strong> Any email not already registered has an active account automatically created.</li>
           <li><strong>Instant Enrollment:</strong> Mandatory training (RAC-101) is assigned immediately to their learning record.</li>
-          <li><strong>Email Invitation:</strong> An official NAFDAC invitation email is dispatched with direct portal link and instructions.</li>
-          <li><strong>Dashboard Ready:</strong> When the staff member signs in at <a href="https://qlms.netlify.app" target="_blank" rel="noreferrer" style={{ color: '#059669', fontWeight: 600 }}>qlms.netlify.app</a>, the course is waiting under <strong>&quot;My Assigned Training&quot;</strong> ready to start.</li>
+          <li><strong>Email Invitation:</strong> Official NAFDAC invitation emails are dispatched with login link and instructions.</li>
+          <li><strong>Dashboard Ready:</strong> When staff sign in at <a href="https://qlms.netlify.app" target="_blank" rel="noreferrer" style={{ color: '#059669', fontWeight: 600 }}>qlms.netlify.app</a>, the course is waiting under <strong>&quot;My Assigned Training&quot;</strong>.</li>
         </ul>
       </section>
 

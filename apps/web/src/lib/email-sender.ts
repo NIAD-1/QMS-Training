@@ -17,6 +17,7 @@ export async function sendEmailViaWebhook(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ to, subject, body: htmlBody }),
+      signal: AbortSignal.timeout(3500),
     })
 
     if (!response.ok) {
