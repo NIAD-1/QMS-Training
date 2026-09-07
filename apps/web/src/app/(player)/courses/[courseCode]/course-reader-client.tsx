@@ -820,25 +820,76 @@ export function CourseReaderClient({
                       return null
                     })()}
 
-                    {(activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT') && (
-                      <div className="modern-reading-text reading-scroll-track" ref={readingRef} onScroll={handleReadingScroll}>
-                        {readingParagraphs(activeLesson.contentBody, activeLesson.description).map((paragraph) => (
-                          <p key={paragraph}>{paragraph}</p>
-                        ))}
-                        {!isAlreadyComplete && (
-                          <div className="scroll-progress-bar">
-                            <div className="scroll-progress-fill" style={{ width: `${scrollPercent}%` }} />
-                            <span>{scrollPercent < 95 ? `Scroll to continue (${scrollPercent}%)` : '✓ Ready to continue'}</span>
-                          </div>
-                        )}
-                      </div>
-                    )}
+                    {(activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT') && (() => {
+                      const pdfUrl =
+                        (activeLesson.resourceUrl && /\.pdf(\?|$|#)/i.test(activeLesson.resourceUrl) ? activeLesson.resourceUrl : null) ||
+                        (activeLesson.contentBody && /\.pdf(\?|$|#)/i.test(activeLesson.contentBody) ? activeLesson.contentBody : null) ||
+                        (activeLesson.resourceUrl && /drive\.google\.com|docs\.google\.com/i.test(activeLesson.resourceUrl) ? activeLesson.resourceUrl : null) ||
+                        (activeLesson.resourceUrl && /embed|viewer/i.test(activeLesson.resourceUrl) ? activeLesson.resourceUrl : null)
 
-                    {activeLesson.resourceUrl && (
-                      <a className="doc-link" href={activeLesson.resourceUrl} target="_blank" rel="noreferrer">
-                        Open reference document
-                      </a>
-                    )}
+                      if (pdfUrl) {
+                        // Google Drive links: convert /file/d/ID/view to embeddable preview
+                        let embedSrc = pdfUrl
+                        const driveMatch = pdfUrl.match(/drive\.google\.com\/file\/d\/([^/]+)/i)
+                        if (driveMatch) {
+                          embedSrc = `https://drive.google.com/file/d/${driveMatch[1]}/preview`
+                        }
+                        // For raw PDF URLs, use Google Docs viewer to embed them
+                        else if (/\.pdf(\?|$|#)/i.test(pdfUrl) && !/viewer|embed/i.test(pdfUrl)) {
+                          embedSrc = `https://docs.google.com/gview?url=${encodeURIComponent(pdfUrl)}&embedded=true`
+                        }
+
+                        return (
+                          <div className="pdf-embed-container" ref={readingRef} onScroll={handleReadingScroll}>
+                            <iframe
+                              src={embedSrc}
+                              title={activeLesson.title}
+                              className="pdf-embed-iframe"
+                              allowFullScreen
+                              loading="lazy"
+                            />
+                            {activeLesson.contentBody && !/\.pdf(\?|$|#)/i.test(activeLesson.contentBody) && (
+                              <div className="pdf-description">
+                                {readingParagraphs(activeLesson.contentBody, null).map((paragraph) => (
+                                  <p key={paragraph}>{paragraph}</p>
+                                ))}
+                              </div>
+                            )}
+                            {!isAlreadyComplete && (
+                              <div className="scroll-progress-bar" style={{ marginTop: '0.75rem' }}>
+                                <div className="scroll-progress-fill" style={{ width: `${scrollPercent}%` }} />
+                                <span>{scrollPercent < 95 ? `Scroll to continue (${scrollPercent}%)` : '✓ Ready to continue'}</span>
+                              </div>
+                            )}
+                          </div>
+                        )
+                      }
+
+                      return (
+                        <div className="modern-reading-text reading-scroll-track" ref={readingRef} onScroll={handleReadingScroll}>
+                          {readingParagraphs(activeLesson.contentBody, activeLesson.description).map((paragraph) => (
+                            <p key={paragraph}>{paragraph}</p>
+                          ))}
+                          {activeLesson.resourceUrl && (
+                            <div className="embedded-resource-frame">
+                              <iframe
+                                src={activeLesson.resourceUrl}
+                                title={activeLesson.title}
+                                className="pdf-embed-iframe"
+                                allowFullScreen
+                                loading="lazy"
+                              />
+                            </div>
+                          )}
+                          {!isAlreadyComplete && (
+                            <div className="scroll-progress-bar">
+                              <div className="scroll-progress-fill" style={{ width: `${scrollPercent}%` }} />
+                              <span>{scrollPercent < 95 ? `Scroll to continue (${scrollPercent}%)` : '✓ Ready to continue'}</span>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })()}
                   </div>
 
                   {(activeLesson.lessonType !== 'SLIDE_DECK' || canComplete || isAlreadyComplete) && (
