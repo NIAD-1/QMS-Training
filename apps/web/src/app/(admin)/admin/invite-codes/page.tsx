@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { generateInviteCodeAction, listInviteCodesAction, revokeInviteCodeAction } from '@/modules/auth/actions'
 
 export default function InviteCodesPage() {
@@ -79,7 +80,34 @@ export default function InviteCodesPage() {
   }
 
   return (
-    <div className="admin-page">
+    <div className="admin-page" style={{ maxWidth: '1000px', margin: '0 auto', padding: '2rem 1.5rem' }}>
+      {/* Top Navigation Tabs */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <Link
+          href="/admin"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#059669', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem' }}
+        >
+          ← Back to Admin
+        </Link>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <Link
+            href="/admin/bulk-invite"
+            style={{ padding: '0.45rem 1rem', borderRadius: '8px', background: '#e2e8f0', color: '#334155', textDecoration: 'none', fontWeight: 600, fontSize: '0.85rem' }}
+          >
+            📨 Bulk Staff Invite
+          </Link>
+          <span style={{ padding: '0.45rem 1rem', borderRadius: '8px', background: '#0f6c4e', color: '#fff', fontWeight: 600, fontSize: '0.85rem' }}>
+            🔑 Invite Codes
+          </span>
+          <Link
+            href="/admin/users"
+            style={{ padding: '0.45rem 1rem', borderRadius: '8px', background: '#e2e8f0', color: '#334155', textDecoration: 'none', fontWeight: 600, fontSize: '0.85rem' }}
+          >
+            👥 Staff Directory
+          </Link>
+        </div>
+      </div>
+
       <header className="admin-header" style={{ marginBottom: '2rem' }}>
         <div>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: '0.5rem' }}>🔑 Invite Codes Management</h1>
@@ -100,7 +128,7 @@ export default function InviteCodesPage() {
             <input
               type="number"
               min="1"
-              max="100"
+              max="50000"
               value={maxUses}
               onChange={(e) => setMaxUses(parseInt(e.target.value) || 1)}
               style={{ width: '100%', padding: '0.625rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '0.95rem' }}
@@ -164,18 +192,36 @@ export default function InviteCodesPage() {
         </form>
 
         {newCode && (
-          <div style={{ marginTop: '1.5rem', padding: '1rem', backgroundColor: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: '8px' }}>
-            <p style={{ fontSize: '0.875rem', color: '#065F46', marginBottom: '0.5rem' }}>✅ Invite code generated successfully!</p>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <code style={{ fontSize: '1.5rem', fontWeight: 700, color: '#059669', letterSpacing: '0.1em' }}>{newCode}</code>
+          <div style={{ marginTop: '1.5rem', padding: '1.25rem', backgroundColor: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: '10px' }}>
+            <p style={{ fontSize: '0.9rem', fontWeight: 700, color: '#065F46', marginBottom: '0.75rem' }}>✅ Invite code generated successfully!</p>
+            
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+              <code style={{ fontSize: '1.6rem', fontWeight: 800, color: '#059669', letterSpacing: '0.1em' }}>{newCode}</code>
               <button
+                type="button"
                 onClick={() => navigator.clipboard.writeText(newCode)}
-                style={{ padding: '0.5rem 1rem', backgroundColor: 'white', border: '1px solid #059669', borderRadius: '6px', cursor: 'pointer', color: '#059669' }}
+                style={{ padding: '0.5rem 1rem', backgroundColor: 'white', border: '1px solid #059669', borderRadius: '6px', cursor: 'pointer', color: '#059669', fontWeight: 600, fontSize: '0.85rem' }}
               >
-                📋 Copy
+                📋 Copy Code
               </button>
             </div>
-            <p style={{ fontSize: '0.75rem', color: '#6B7280', marginTop: '0.5rem' }}>Share this code with the intended user(s). It will expire after {maxUses} use(s){expiresAt ? ` or on ${new Date(expiresAt).toLocaleDateString()}` : ''}.</p>
+
+            <div style={{ backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '0.75rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.85rem', color: '#0369a1', fontFamily: 'monospace', wordBreak: 'break-all' }}>
+                https://qlms.netlify.app/login?invite={newCode}
+              </span>
+              <button
+                type="button"
+                onClick={() => navigator.clipboard.writeText(`https://qlms.netlify.app/login?invite=${newCode}`)}
+                style={{ padding: '0.4rem 0.85rem', backgroundColor: '#059669', border: 'none', borderRadius: '6px', cursor: 'pointer', color: '#ffffff', fontWeight: 600, fontSize: '0.8rem', whiteSpace: 'nowrap' }}
+              >
+                🔗 Copy Direct Link
+              </button>
+            </div>
+
+            <p style={{ fontSize: '0.78rem', color: '#6B7280', marginTop: '0.75rem' }}>
+              Share this code or direct link with staff. It will expire after {maxUses} use(s){expiresAt ? ` or on ${new Date(expiresAt).toLocaleDateString()}` : ''}.
+            </p>
           </div>
         )}
       </section>

@@ -34,6 +34,22 @@ export default async function AdminPage() {
         primary: false,
       },
       {
+        label: 'Bulk Staff Invite',
+        title: 'Enroll large numbers of staff via email',
+        description: 'Paste staff emails or upload a file to create accounts, assign mandatory courses, and send invitation emails in one step.',
+        href: '/admin/bulk-invite',
+        stat: 'Mass enrollment',
+        primary: true,
+      },
+      {
+        label: 'Invite Codes',
+        title: 'Generate shareable invite codes',
+        description: 'Create multi-use or single-use invite codes with direct registration links for staff onboarding.',
+        href: '/admin/invite-codes',
+        stat: 'Access codes',
+        primary: false,
+      },
+      {
         label: 'Reporting',
         title: 'Training metrics and compliance reports',
         description: 'View organization-wide training completion rates, department breakdowns, and engagement metrics.',

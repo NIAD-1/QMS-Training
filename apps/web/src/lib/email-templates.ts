@@ -160,3 +160,28 @@ export function liveTrainingInviteTemplate(userName: string, sessionTitle: strin
   `
   return getBaseTemplate(`Live Session Invite: ${sessionTitle}`, content, { text: 'View Session Details', url: sessionUrl })
 }
+
+export function bulkTrainingInviteTemplate(userName: string, courseTitle: string, loginUrl: string) {
+  const content = `
+    <h2 style="color: ${NAFDAC_BLUE}; margin-top: 0; font-size: 20px;">You Have Been Invited to Mandatory Training</h2>
+    <p>Dear <strong>${userName}</strong>,</p>
+    <p>You have been enrolled in the following mandatory QMS training course:</p>
+    <div style="background-color: #f0fdf4; border-left: 4px solid ${NAFDAC_GREEN}; padding: 16px; margin: 24px 0; border-radius: 0 4px 4px 0;">
+      <h3 style="margin: 0; color: #0f172a; font-size: 18px;">📚 ${courseTitle}</h3>
+      <p style="margin: 8px 0 0 0; color: #475569; font-size: 14px;">This course has been automatically assigned to your account.</p>
+    </div>
+
+    <div style="background-color: #e0f2fe; border: 1px solid #bae6fd; padding: 16px; border-radius: 6px; margin: 24px 0;">
+      <h4 style="margin: 0 0 12px 0; color: #0369a1; font-size: 15px;">How to Access Your Training</h4>
+      <ol style="margin: 0; padding-left: 20px; font-size: 14px; color: #0f172a; line-height: 2;">
+        <li>Click the <strong>"Go to Training Portal"</strong> button below</li>
+        <li>Enter your <strong>NAFDAC email address</strong></li>
+        <li>Check your inbox for a secure login link</li>
+        <li>The course will appear on your <strong>Dashboard</strong> under "My Assigned Training"</li>
+      </ol>
+    </div>
+
+    <p style="font-size: 14px; color: #64748b;">Please complete this training within the specified deadline. A certificate will be automatically issued upon successful completion.</p>
+  `
+  return getBaseTemplate(`Training Enrollment: ${courseTitle}`, content, { text: 'Go to Training Portal', url: loginUrl })
+}

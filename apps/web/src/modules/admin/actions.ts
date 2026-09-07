@@ -6,7 +6,7 @@ import crypto from 'crypto'
 
 import { prisma } from '@/lib/prisma'
 import { queueEmailNotification } from '@/modules/notifications/email-queue'
-import { courseAssignmentTemplate } from '@/lib/email-templates'
+import { courseAssignmentTemplate, bulkTrainingInviteTemplate } from '@/lib/email-templates'
 import { requireRole } from '@/modules/auth/authorization'
 import { getCourseById } from '@/modules/courses/repository'
 import type { AssessmentStage, CourseStatus, CourseVisibility, LessonType } from '@/modules/courses/types'
@@ -727,4 +727,142 @@ export async function bulkAssignCoursesAction(formData: FormData) {
 
   revalidatePath('/admin/courses')
   revalidatePath('/dashboard')
+}
+
+export async function bulkInviteStaffAction(formData: FormData) {
+  const adminUser = await requireRole(['ADMIN', 'SUPERVISOR'])
+
+  const emailsRaw = (formData.get('emails') as string)?.trim()
+  const courseId = (formData.get('courseId') as string)?.trim() || null
+  const dueAtStr = (formData.get('dueAt') as string)?.trim()
+  const dueAt = dueAtStr ? new Date(dueAtStr) : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+
+  if (!emailsRaw) {
+    return { success: false, error: 'No emails provided.' }
+  }
+
+  // Parse emails: support comma, semicolon, newline, space separated
+  const emails = emailsRaw
+    .split(/[,;\n\r\s]+/)
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => e.includes('@'))
+    .filter((v, i, arr) => arr.indexOf(v) === i) // deduplicate
+
+  if (emails.length === 0) {
+    return { success: false, error: 'No valid email addresses found.' }
+  }
+
+  // Find courses to assign (specific course or all mandatory)
+  let coursesToAssign: { id: string; code: string; title: string; createdById: string; defaultDeadlineDays: number | null }[] = []
+
+  if (courseId) {
+    const course = await prisma.course.findUnique({
+      where: { id: courseId },
+      select: { id: true, code: true, title: true, createdById: true, defaultDeadlineDays: true },
+    })
+    if (course) coursesToAssign = [course]
+  } else {
+    coursesToAssign = await prisma.course.findMany({
+      where: {
+        status: 'PUBLISHED',
+        OR: [{ isMandatory: true }, { code: 'RAC-101' }],
+      },
+      select: { id: true, code: true, title: true, createdById: true, defaultDeadlineDays: true },
+    })
+  }
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qlms.netlify.app'
+  const results = {
+    total: emails.length,
+    created: 0,
+    existing: 0,
+    assigned: 0,
+    emailsSent: 0,
+    errors: [] as string[],
+  }
+
+  for (const email of emails) {
+    try {
+      // 1. Find or create user
+      let user = await prisma.user.findUnique({ where: { email } })
+
+      if (!user) {
+        const emailParts = email.split('@')[0]
+        const displayName = emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
+
+        user = await prisma.user.create({
+          data: {
+            email,
+            name: displayName,
+            role: 'LEARNER',
+            status: 'ACTIVE',
+            invitedBy: adminUser.id,
+          },
+        })
+        results.created++
+      } else {
+        results.existing++
+      }
+
+      // 2. Assign courses
+      for (const course of coursesToAssign) {
+        const courseDueAt = course.defaultDeadlineDays
+          ? new Date(Date.now() + course.defaultDeadlineDays * 24 * 60 * 60 * 1000)
+          : dueAt
+
+        await prisma.courseAssignment.upsert({
+          where: {
+            courseId_userId: { courseId: course.id, userId: user.id },
+          },
+          create: {
+            courseId: course.id,
+            userId: user.id,
+            assignedById: adminUser.id,
+            mandatory: true,
+            status: 'ASSIGNED',
+            dueAt: courseDueAt,
+          },
+          update: {},
+        })
+        results.assigned++
+      }
+
+      // 3. Send invite email
+      const courseTitle = coursesToAssign.map((c) => c.title).join(', ') || 'NAFDAC QMS Training'
+      const loginUrl = `${appUrl}/login`
+      const emailBody = bulkTrainingInviteTemplate(user.name, courseTitle, loginUrl)
+
+      await queueEmailNotification({
+        recipientEmail: email,
+        subject: `NAFDAC Training Enrollment: ${courseTitle}`,
+        body: emailBody,
+        userId: user.id,
+        metadata: { bulkInvite: true, courseIds: coursesToAssign.map((c) => c.id) },
+      })
+      results.emailsSent++
+
+      // 4. Create in-app notification
+      await createNotification({
+        userId: user.id,
+        title: 'Training Course Assigned',
+        body: `You have been enrolled in: ${courseTitle}`,
+        href: coursesToAssign.length === 1 ? `/courses/${coursesToAssign[0].code}` : '/dashboard',
+        tone: 'INFO',
+        metadata: { bulkInvite: true },
+      }).catch(() => null)
+
+    } catch (err) {
+      results.errors.push(`${email}: ${err instanceof Error ? err.message : 'Unknown error'}`)
+    }
+  }
+
+  revalidatePath('/admin/courses')
+  revalidatePath('/admin/users')
+  revalidatePath('/dashboard')
+
+  return {
+    success: true,
+    message: `Bulk invite complete: ${results.created} new accounts created, ${results.existing} existing users found, ${results.assigned} course assignments made, ${results.emailsSent} invite emails sent.`,
+    results,
+  }
 }

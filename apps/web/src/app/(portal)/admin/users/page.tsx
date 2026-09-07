@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { requireRole } from '@/modules/auth/authorization'
 import { getAllUsers, getDepartments } from '@/modules/users/repository'
 import { createUserAction } from '@/modules/users/actions'
@@ -19,14 +20,22 @@ export default async function AdminUsersPage() {
 
   return (
     <div className="page-stack">
-      <header className="portal-header">
+      <header className="portal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <p className="eyebrow">User Management</p>
           <h2>Staff Directory</h2>
+          <p className="header-copy">
+            {users.length} registered user{users.length !== 1 ? 's' : ''} across {departments.length} department{departments.length !== 1 ? 's' : ''}.
+          </p>
         </div>
-        <p className="header-copy">
-          {users.length} registered user{users.length !== 1 ? 's' : ''} across {departments.length} department{departments.length !== 1 ? 's' : ''}.
-        </p>
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <Link href="/admin/bulk-invite" className="button-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', textDecoration: 'none' }}>
+            📨 Bulk Staff Invite
+          </Link>
+          <Link href="/admin/invite-codes" className="button-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', textDecoration: 'none' }}>
+            🔑 Invite Codes
+          </Link>
+        </div>
       </header>
 
       {/* Add User Form */}
