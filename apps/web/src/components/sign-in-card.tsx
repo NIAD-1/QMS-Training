@@ -2,34 +2,126 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { loginWithCredentialsAction, requestMagicLinkAction } from '@/modules/auth/actions'
+import {
+  verifyInviteCodeAction,
+  activateStaffAccountWithPasswordAction,
+  loginWithPasswordAction,
+} from '@/modules/auth/actions'
 
-type AuthMode = 'PASSWORD' | 'INVITE' | 'MAGIC_LINK'
+type AuthTab = 'INVITE' | 'PASSWORD'
+type InviteStep = 'VERIFY_CODE' | 'SET_PASSWORD' | 'SUCCESS'
 
 export function SignInCard() {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  const [mode, setMode] = useState<AuthMode>('PASSWORD')
+  // Default to INVITE tab first as requested
+  const [tab, setTab] = useState<AuthTab>('INVITE')
+  const [inviteStep, setInviteStep] = useState<InviteStep>('VERIFY_CODE')
+
+  // Form states
   const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [inviteCode, setInviteCode] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+
+  // Status states
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+  const [successMsg, setSuccessMsg] = useState('')
   const [loading, setLoading] = useState(false)
 
+  // Auto-detect invite code or email from URL
   useEffect(() => {
     const codeParam = searchParams?.get('invite') || searchParams?.get('code')
+    const emailParam = searchParams?.get('email')
+    const activatedParam = searchParams?.get('activated')
+
     if (codeParam) {
       setInviteCode(codeParam.toUpperCase().trim())
-      setMode('INVITE')
+      setTab('INVITE')
+    }
+    if (emailParam) {
+      setEmail(emailParam.toLowerCase().trim())
+    }
+    if (activatedParam === '1' || activatedParam === 'true') {
+      setTab('PASSWORD')
+      setSuccessMsg('Your account is activated! Please sign in with the password you created.')
     }
   }, [searchParams])
 
-  async function handlePasswordSubmit(e: React.FormEvent) {
+  // ── 1. Verify Invite Code (Step 1 of Activation) ──
+  async function handleVerifyInvite(e: React.FormEvent) {
     e.preventDefault()
     setError('')
-    setSuccess('')
+    setSuccessMsg('')
+    setLoading(true)
+
+    try {
+      const res = await verifyInviteCodeAction(inviteCode, email)
+      if (res.success) {
+        setInviteStep('SET_PASSWORD')
+      } else {
+        setError(res.error || 'Invalid or expired invite code.')
+        if (res.alreadyActivated) {
+          // Switch to password tab after short notice
+          setTimeout(() => {
+            setTab('PASSWORD')
+            setError('')
+            setSuccessMsg('Your account is already active. Please enter your password to sign in.')
+          }, 1500)
+        }
+      }
+    } catch {
+      setError('Unable to verify invite code. Please check your internet connection.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // ── 2. Create Password & Activate (Step 2 of Activation) ──
+  async function handleActivateWithPassword(e: React.FormEvent) {
+    e.preventDefault()
+    setError('')
+    setSuccessMsg('')
+
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters long.')
+      return
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match. Please re-enter your password.')
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      const formData = new FormData()
+      formData.set('email', email)
+      formData.set('inviteCode', inviteCode)
+      formData.set('password', password)
+      formData.set('confirmPassword', confirmPassword)
+
+      const res = await activateStaffAccountWithPasswordAction(formData)
+      if (res.success) {
+        setInviteStep('SUCCESS')
+        setSuccessMsg(res.message || 'Account activated successfully!')
+      } else {
+        setError(res.error || 'Failed to activate account. Please try again.')
+      }
+    } catch {
+      setError('An error occurred during account activation. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // ── 3. Returning Staff: Login with Password ──
+  async function handlePasswordLogin(e: React.FormEvent) {
+    e.preventDefault()
+    setError('')
+    setSuccessMsg('')
     setLoading(true)
 
     try {
@@ -37,66 +129,18 @@ export function SignInCard() {
       formData.set('email', email)
       formData.set('password', password)
 
-      const result = await loginWithCredentialsAction(formData)
-
-      if (result.success) {
+      const res = await loginWithPasswordAction(formData)
+      if (res.success) {
         router.push('/dashboard')
         router.refresh()
       } else {
-        setError(result.error || 'Authentication failed. Please check your credentials.')
+        setError(res.error || 'Login failed. Please check your password.')
+        if (res.requiresInvite) {
+          // Allow switching directly to activation tab
+        }
       }
     } catch {
-      setError('Unable to complete login. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  async function handleInviteSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setError('')
-    setSuccess('')
-    setLoading(true)
-
-    try {
-      const formData = new FormData()
-      formData.set('email', email)
-      formData.set('inviteCode', inviteCode.trim())
-
-      const result = await loginWithCredentialsAction(formData)
-
-      if (result.success) {
-        router.push('/dashboard')
-        router.refresh()
-      } else {
-        setError(result.error || 'Invalid or expired invite code.')
-      }
-    } catch {
-      setError('Unable to activate invite. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  async function handleMagicLinkSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setError('')
-    setSuccess('')
-    setLoading(true)
-
-    try {
-      const formData = new FormData()
-      formData.set('email', email)
-
-      const result = await requestMagicLinkAction(formData)
-
-      if (result.success) {
-        setSuccess(result.message || 'Login link sent! Please check your email inbox.')
-      } else {
-        setError(result.error || 'Failed to send login link.')
-      }
-    } catch {
-      setError('Unable to send login link. Please try again.')
+      setError('Unable to sign in. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -104,97 +148,471 @@ export function SignInCard() {
 
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      {/* Mode Navigation Tabs */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(3, 1fr)',
-        gap: '0.35rem',
-        background: '#f1f5f9',
-        padding: '0.3rem',
-        borderRadius: '10px',
-        border: '1px solid #e2e8f0',
-      }}>
+      {/* ── Main Tab Navigation ── */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1.15fr 1fr',
+          gap: '0.35rem',
+          backgroundColor: '#f1f5f9',
+          padding: '0.3rem',
+          borderRadius: '10px',
+          border: '1px solid #e2e8f0',
+        }}
+      >
         <button
           type="button"
-          onClick={() => { setMode('PASSWORD'); setError(''); setSuccess('') }}
+          onClick={() => {
+            setTab('INVITE')
+            setError('')
+            setSuccessMsg('')
+          }}
           style={{
-            padding: '0.55rem 0.5rem',
-            borderRadius: '7px',
+            padding: '0.65rem 0.5rem',
+            borderRadius: '8px',
             border: 'none',
             fontSize: '0.82rem',
-            fontWeight: 700,
+            fontWeight: 800,
             cursor: 'pointer',
-            backgroundColor: mode === 'PASSWORD' ? '#ffffff' : 'transparent',
-            color: mode === 'PASSWORD' ? '#0f5132' : '#64748b',
-            boxShadow: mode === 'PASSWORD' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-            transition: 'all 0.2s ease',
+            backgroundColor: tab === 'INVITE' ? '#0f5132' : 'transparent',
+            color: tab === 'INVITE' ? '#ffffff' : '#475569',
+            boxShadow: tab === 'INVITE' ? '0 2px 6px rgba(15, 81, 50, 0.2)' : 'none',
+            transition: 'all 0.15s ease',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.35rem',
           }}
         >
-          🔑 Password
+          <span>🏷️</span> First-Time Activation
         </button>
+
         <button
           type="button"
-          onClick={() => { setMode('INVITE'); setError(''); setSuccess('') }}
+          onClick={() => {
+            setTab('PASSWORD')
+            setError('')
+            setSuccessMsg('')
+          }}
           style={{
-            padding: '0.55rem 0.5rem',
-            borderRadius: '7px',
+            padding: '0.65rem 0.5rem',
+            borderRadius: '8px',
             border: 'none',
             fontSize: '0.82rem',
-            fontWeight: 700,
+            fontWeight: 800,
             cursor: 'pointer',
-            backgroundColor: mode === 'INVITE' ? '#ffffff' : 'transparent',
-            color: mode === 'INVITE' ? '#0f5132' : '#64748b',
-            boxShadow: mode === 'INVITE' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-            transition: 'all 0.2s ease',
+            backgroundColor: tab === 'PASSWORD' ? '#0f5132' : 'transparent',
+            color: tab === 'PASSWORD' ? '#ffffff' : '#475569',
+            boxShadow: tab === 'PASSWORD' ? '0 2px 6px rgba(15, 81, 50, 0.2)' : 'none',
+            transition: 'all 0.15s ease',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.35rem',
           }}
         >
-          🏷️ Invite Code
-        </button>
-        <button
-          type="button"
-          onClick={() => { setMode('MAGIC_LINK'); setError(''); setSuccess('') }}
-          style={{
-            padding: '0.55rem 0.5rem',
-            borderRadius: '7px',
-            border: 'none',
-            fontSize: '0.82rem',
-            fontWeight: 700,
-            cursor: 'pointer',
-            backgroundColor: mode === 'MAGIC_LINK' ? '#ffffff' : 'transparent',
-            color: mode === 'MAGIC_LINK' ? '#0f5132' : '#64748b',
-            boxShadow: mode === 'MAGIC_LINK' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-            transition: 'all 0.2s ease',
-          }}
-        >
-          ✉️ Email Link
+          <span>🔑</span> Password Sign-In
         </button>
       </div>
 
+      {/* ── Alerts ── */}
       {error && (
-        <div style={{ padding: '0.85rem 1rem', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, backgroundColor: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', lineHeight: 1.5 }}>
+        <div
+          style={{
+            padding: '0.85rem 1rem',
+            borderRadius: '8px',
+            fontSize: '0.85rem',
+            fontWeight: 600,
+            backgroundColor: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#991b1b',
+            lineHeight: 1.5,
+          }}
+        >
           ⚠️ {error}
+          {error.includes('Invite Code') && tab === 'PASSWORD' && (
+            <div style={{ marginTop: '0.5rem' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setTab('INVITE')
+                  setError('')
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#0f5132',
+                  fontWeight: 800,
+                  fontSize: '0.82rem',
+                  cursor: 'pointer',
+                  textDecoration: 'underline',
+                  padding: 0,
+                }}
+              >
+                Click here to activate with your Invite Code →
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      {success && (
-        <div style={{ padding: '0.85rem 1rem', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', lineHeight: 1.5 }}>
-          ✅ {success}
+      {successMsg && (
+        <div
+          style={{
+            padding: '0.85rem 1rem',
+            borderRadius: '8px',
+            fontSize: '0.85rem',
+            fontWeight: 600,
+            backgroundColor: '#ecfdf5',
+            border: '1px solid #a7f3d0',
+            color: '#065f46',
+            lineHeight: 1.5,
+          }}
+        >
+          ✅ {successMsg}
         </div>
       )}
 
-      {/* ── MODE 1: PASSWORD LOGIN (DEFAULT) ── */}
-      {mode === 'PASSWORD' && (
-        <form onSubmit={handlePasswordSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+      {/* ────────────────────────────────────────────────────────── */}
+      {/* TAB 1: INVITE CODE FIRST ACTIVATION                        */}
+      {/* ────────────────────────────────────────────────────────── */}
+      {tab === 'INVITE' && (
+        <>
+          {/* STEP 1: Enter Invite Code & Email */}
+          {inviteStep === 'VERIFY_CODE' && (
+            <form onSubmit={handleVerifyInvite} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+              <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', padding: '0.75rem 0.9rem', borderRadius: '8px', fontSize: '0.8rem', color: '#166534', lineHeight: 1.45 }}>
+                <strong>Official Staff Onboarding:</strong> Enter the Invite Code issued by your training coordinator to verify your access and set your password.
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                <label htmlFor="inv-code" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
+                  Official Invite Code
+                </label>
+                <input
+                  id="inv-code"
+                  type="text"
+                  value={inviteCode}
+                  onChange={(e) => setInviteCode(e.target.value.toUpperCase().trim())}
+                  placeholder="e.g. QMS-58E510"
+                  required
+                  autoComplete="off"
+                  disabled={loading}
+                  style={{
+                    padding: '0.8rem 1rem',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '1rem',
+                    fontFamily: 'monospace',
+                    letterSpacing: '0.08em',
+                    backgroundColor: '#ffffff',
+                    color: '#0f172a',
+                    outline: 'none',
+                    width: '100%',
+                    textTransform: 'uppercase',
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                <label htmlFor="inv-email" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
+                  Staff Email Address
+                </label>
+                <input
+                  id="inv-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="e.g. officer@nafdac.gov.ng"
+                  required
+                  autoComplete="email"
+                  disabled={loading}
+                  style={{
+                    padding: '0.8rem 1rem',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '0.95rem',
+                    backgroundColor: '#ffffff',
+                    color: '#0f172a',
+                    outline: 'none',
+                    width: '100%',
+                  }}
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                style={{
+                  marginTop: '0.35rem',
+                  padding: '0.9rem 1.5rem',
+                  borderRadius: '8px',
+                  backgroundColor: '#0f5132',
+                  color: '#ffffff',
+                  fontWeight: 800,
+                  fontSize: '0.98rem',
+                  border: 'none',
+                  cursor: loading ? 'not-allowed' : 'pointer',
+                  opacity: loading ? 0.7 : 1,
+                  width: '100%',
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  boxShadow: '0 2px 6px rgba(15, 81, 50, 0.2)',
+                }}
+              >
+                {loading ? 'Verifying Invite Code…' : 'Verify Invite Code →'}
+              </button>
+
+              <div style={{ textAlign: 'center', marginTop: '0.25rem' }}>
+                <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                  Already activated your account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTab('PASSWORD')
+                      setError('')
+                      setSuccessMsg('')
+                    }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#0f5132',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      padding: 0,
+                    }}
+                  >
+                    Log In with Password
+                  </button>
+                </span>
+              </div>
+            </form>
+          )}
+
+          {/* STEP 2: Create Password */}
+          {inviteStep === 'SET_PASSWORD' && (
+            <form onSubmit={handleActivateWithPassword} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+              <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', padding: '0.85rem 1rem', borderRadius: '10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Staff Email:</span>
+                  <strong style={{ fontSize: '0.82rem', color: '#0f172a' }}>{email}</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Invite Code:</span>
+                  <span style={{ fontSize: '0.78rem', color: '#0f5132', backgroundColor: '#eaf5ee', padding: '0.15rem 0.5rem', borderRadius: '4px', fontWeight: 800 }}>
+                    ✓ {inviteCode}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <h3 style={{ margin: '0 0 0.35rem', fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
+                  Create Your Password
+                </h3>
+                <p style={{ margin: 0, fontSize: '0.8rem', color: '#64748b' }}>
+                  Choose a password to access your NAFDAC QMS training at any time.
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label htmlFor="create-pass" style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>
+                    New Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    style={{ background: 'none', border: 'none', color: '#0f5132', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+                <input
+                  id="create-pass"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 6 characters"
+                  required
+                  autoComplete="new-password"
+                  disabled={loading}
+                  style={{
+                    padding: '0.8rem 1rem',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '0.95rem',
+                    backgroundColor: '#ffffff',
+                    color: '#0f172a',
+                    outline: 'none',
+                    width: '100%',
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                <label htmlFor="confirm-pass" style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>
+                  Confirm Password
+                </label>
+                <input
+                  id="confirm-pass"
+                  type={showPassword ? 'text' : 'password'}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter password to confirm"
+                  required
+                  autoComplete="new-password"
+                  disabled={loading}
+                  style={{
+                    padding: '0.8rem 1rem',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '0.95rem',
+                    backgroundColor: '#ffffff',
+                    color: '#0f172a',
+                    outline: 'none',
+                    width: '100%',
+                  }}
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                style={{
+                  marginTop: '0.35rem',
+                  padding: '0.9rem 1.5rem',
+                  borderRadius: '8px',
+                  backgroundColor: '#0f5132',
+                  color: '#ffffff',
+                  fontWeight: 800,
+                  fontSize: '0.98rem',
+                  border: 'none',
+                  cursor: loading ? 'not-allowed' : 'pointer',
+                  opacity: loading ? 0.7 : 1,
+                  width: '100%',
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  boxShadow: '0 2px 6px rgba(15, 81, 50, 0.2)',
+                }}
+              >
+                {loading ? 'Setting Password & Activating…' : 'Set Password & Activate Account 🔒'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setInviteStep('VERIFY_CODE')}
+                disabled={loading}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#64748b',
+                  fontSize: '0.8rem',
+                  cursor: 'pointer',
+                  textAlign: 'center',
+                }}
+              >
+                ← Change Email or Invite Code
+              </button>
+            </form>
+          )}
+
+          {/* STEP 3: Activation Success Confirmation */}
+          {inviteStep === 'SUCCESS' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', textAlign: 'center', padding: '1rem 0' }}>
+              <div
+                style={{
+                  width: '64px',
+                  height: '64px',
+                  borderRadius: '50%',
+                  backgroundColor: '#ecfdf5',
+                  color: '#0f5132',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '2rem',
+                  margin: '0 auto',
+                  border: '2px solid #86efac',
+                }}
+              >
+                ✓
+              </div>
+
+              <div>
+                <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.5rem' }}>
+                  Account Activated Successfully!
+                </h3>
+                <p style={{ margin: 0, fontSize: '0.88rem', color: '#475569', lineHeight: 1.5 }}>
+                  A confirmation notification and access link has been dispatched to your email (<strong>{email}</strong>). Your permanent password is now active.
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.5rem' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    router.push('/dashboard')
+                    router.refresh()
+                  }}
+                  style={{
+                    padding: '0.9rem 1.5rem',
+                    borderRadius: '8px',
+                    backgroundColor: '#0f5132',
+                    color: '#ffffff',
+                    fontWeight: 800,
+                    fontSize: '0.95rem',
+                    border: 'none',
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 6px rgba(15, 81, 50, 0.2)',
+                  }}
+                >
+                  Enter Academy Dashboard →
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab('PASSWORD')
+                    setPassword('')
+                    setConfirmPassword('')
+                  }}
+                  style={{
+                    padding: '0.75rem 1.5rem',
+                    borderRadius: '8px',
+                    backgroundColor: '#ffffff',
+                    color: '#0f5132',
+                    fontWeight: 700,
+                    fontSize: '0.88rem',
+                    border: '1px solid #cbd5e1',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Log In With Your Password 🔑
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* ────────────────────────────────────────────────────────── */}
+      {/* TAB 2: STAFF PASSWORD SIGN-IN (RETURNING ACTIVATED STAFF)   */}
+      {/* ────────────────────────────────────────────────────────── */}
+      {tab === 'PASSWORD' && (
+        <form onSubmit={handlePasswordLogin} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label htmlFor="pass-email" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
+            <label htmlFor="login-email" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
               Staff Email Address
             </label>
             <input
-              id="pass-email"
+              id="login-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. firstname.lastname@nafdac.gov.ng"
+              placeholder="e.g. officer@nafdac.gov.ng"
               required
               autoComplete="email"
               disabled={loading}
@@ -213,16 +631,20 @@ export function SignInCard() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <label htmlFor="pass-input" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
-                Password
+              <label htmlFor="login-password" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
+                Your Password
               </label>
-              <span style={{ fontSize: '0.78rem', color: '#0f5132', fontWeight: 600 }}>
-                Default: <code>Nafdac@2024</code>
-              </span>
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                style={{ background: 'none', border: 'none', color: '#0f5132', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
             </div>
             <input
-              id="pass-input"
-              type="password"
+              id="login-password"
+              type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
@@ -261,173 +683,36 @@ export function SignInCard() {
               justifyContent: 'center',
               alignItems: 'center',
               gap: '0.5rem',
+              boxShadow: '0 2px 6px rgba(15, 81, 50, 0.2)',
             }}
           >
-            {loading ? 'Authenticating…' : 'Sign In to Portal'}
+            {loading ? 'Authenticating…' : 'Sign In with Password'}
           </button>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#64748b', marginTop: '0.2rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: '#64748b', marginTop: '0.2rem' }}>
             <span>🔒 Session saved for 30 days</span>
             <button
               type="button"
-              onClick={() => { setMode('INVITE'); setError(''); setSuccess('') }}
-              style={{ background: 'none', border: 'none', color: '#0f5132', cursor: 'pointer', fontWeight: 600, padding: 0 }}
+              onClick={() => {
+                setTab('INVITE')
+                setInviteStep('VERIFY_CODE')
+                setError('')
+                setSuccessMsg('')
+              }}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#0f5132',
+                cursor: 'pointer',
+                fontWeight: 700,
+                padding: 0,
+              }}
             >
-              Have an invite code?
+              Activate with Invite Code →
             </button>
           </div>
         </form>
       )}
-
-      {/* ── MODE 2: INVITE CODE SIGN-IN ── */}
-      {mode === 'INVITE' && (
-        <form onSubmit={handleInviteSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label htmlFor="invite-email" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
-              Staff Email Address
-            </label>
-            <input
-              id="invite-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. officer@nafdac.gov.ng"
-              required
-              autoComplete="email"
-              disabled={loading}
-              style={{
-                padding: '0.8rem 1rem',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '0.95rem',
-                backgroundColor: '#ffffff',
-                color: '#0f172a',
-                outline: 'none',
-                width: '100%',
-              }}
-            />
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label htmlFor="invite-code" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
-              Invite Code
-            </label>
-            <input
-              id="invite-code"
-              type="text"
-              value={inviteCode}
-              onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-              placeholder="e.g. QMS-58E510"
-              required
-              autoComplete="off"
-              disabled={loading}
-              style={{
-                padding: '0.8rem 1rem',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '1rem',
-                fontFamily: 'monospace',
-                letterSpacing: '0.08em',
-                backgroundColor: '#ffffff',
-                color: '#0f172a',
-                outline: 'none',
-                width: '100%',
-              }}
-            />
-            <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-              Enter the invite code from your official circular or registration link.
-            </span>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              marginTop: '0.35rem',
-              padding: '0.9rem 1.5rem',
-              borderRadius: '8px',
-              backgroundColor: '#0f5132',
-              color: '#ffffff',
-              fontWeight: 800,
-              fontSize: '0.98rem',
-              border: 'none',
-              cursor: loading ? 'not-allowed' : 'pointer',
-              opacity: loading ? 0.7 : 1,
-              width: '100%',
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              gap: '0.5rem',
-            }}
-          >
-            {loading ? 'Activating Account…' : 'Activate & Enter Portal'}
-          </button>
-        </form>
-      )}
-
-      {/* ── MODE 3: MAGIC LINK EMAIL FALLBACK ── */}
-      {mode === 'MAGIC_LINK' && (
-        <form onSubmit={handleMagicLinkSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label htmlFor="magic-email" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
-              Staff Email Address
-            </label>
-            <input
-              id="magic-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. firstname.lastname@nafdac.gov.ng"
-              required
-              autoComplete="email"
-              disabled={loading}
-              style={{
-                padding: '0.8rem 1rem',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '0.95rem',
-                backgroundColor: '#ffffff',
-                color: '#0f172a',
-                outline: 'none',
-                width: '100%',
-              }}
-            />
-            <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-              We will send a one-click login link directly to your inbox.
-            </span>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              marginTop: '0.35rem',
-              padding: '0.9rem 1.5rem',
-              borderRadius: '8px',
-              backgroundColor: '#0f5132',
-              color: '#ffffff',
-              fontWeight: 800,
-              fontSize: '0.98rem',
-              border: 'none',
-              cursor: loading ? 'not-allowed' : 'pointer',
-              opacity: loading ? 0.7 : 1,
-              width: '100%',
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              gap: '0.5rem',
-            }}
-          >
-            {loading ? 'Sending Secure Link…' : 'Send Login Link to Email'}
-          </button>
-        </form>
-      )}
-
-      <style>{`
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
     </div>
   )
 }

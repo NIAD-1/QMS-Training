@@ -67,105 +67,265 @@ async function autoAssignMandatoryCourses(userId: string) {
   }
 }
 
-export async function loginWithCredentialsAction(formData: FormData) {
+import { saveUserPasswordCredential, getUserPasswordCredential, verifyPassword } from './password'
+
+export async function verifyInviteCodeAction(code: string, email: string) {
+  try {
+    const sanitizedCode = code?.trim().toUpperCase()
+    const sanitizedEmail = email?.toLowerCase().trim()
+
+    if (!sanitizedCode) {
+      return { success: false, error: 'Please enter your invite code.' }
+    }
+    if (!sanitizedEmail || !sanitizedEmail.includes('@')) {
+      return { success: false, error: 'Please enter a valid staff email address.' }
+    }
+
+    const invite = await prisma.inviteCode.findUnique({
+      where: { code: sanitizedCode },
+    })
+
+    if (!invite || !invite.isActive) {
+      return { success: false, error: 'Invalid or inactive invite code. Please check your invitation letter or contact your training administrator.' }
+    }
+
+    if (invite.currentUses >= invite.maxUses) {
+      return { success: false, error: 'This invite code has reached its maximum allowed uses. Please contact your training administrator.' }
+    }
+
+    if (invite.expiresAt && new Date() > invite.expiresAt) {
+      return { success: false, error: 'This invite code has expired. Please request a new invite code.' }
+    }
+
+    // Check if user already exists and already has an active password
+    const existingUser = await prisma.user.findUnique({ where: { email: sanitizedEmail } })
+    if (existingUser) {
+      const existingCred = await getUserPasswordCredential(sanitizedEmail)
+      if (existingCred) {
+        return {
+          success: false,
+          error: 'Your account is already activated! Please log in using your email and password.',
+          alreadyActivated: true,
+        }
+      }
+    }
+
+    return {
+      success: true,
+      code: invite.code,
+      email: sanitizedEmail,
+      department: (invite.metadata as any)?.department || 'Regulatory Operations',
+    }
+  } catch (err: any) {
+    console.error('verifyInviteCodeAction error:', err)
+    return { success: false, error: err?.message || 'Failed to verify invite code.' }
+  }
+}
+
+export async function activateStaffAccountWithPasswordAction(formData: FormData) {
   try {
     const email = (formData.get('email') as string)?.toLowerCase().trim()
-    const password = (formData.get('password') as string)?.trim()
     const inviteCodeInput = (formData.get('inviteCode') as string)?.trim().toUpperCase()
+    const password = (formData.get('password') as string)?.trim()
+    const confirmPassword = (formData.get('confirmPassword') as string)?.trim()
 
     if (!email || !email.includes('@')) {
       return { success: false, error: 'Please enter a valid email address.' }
     }
-
-    const DEFAULT_STAFF_PASSWORD = process.env.DEFAULT_STAFF_PASSWORD || 'Nafdac@2024'
-
-    // ── Scenario A: Direct Invite Code Login ────────────────────
-    if (inviteCodeInput) {
-      const invite = await prisma.inviteCode.findUnique({
-        where: { code: inviteCodeInput },
-      })
-
-      if (!invite || !invite.isActive) {
-        return { success: false, error: 'Invalid or deactivated invite code.' }
-      }
-      if (invite.currentUses >= invite.maxUses) {
-        return { success: false, error: 'This invite code has reached its maximum uses.' }
-      }
-      if (invite.expiresAt && new Date() > invite.expiresAt) {
-        return { success: false, error: 'This invite code has expired.' }
-      }
-
-      let user = await prisma.user.findUnique({ where: { email } })
-      if (!user) {
-        const emailParts = email.split('@')[0]
-        const displayName = emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
-        const targetDept = (invite.metadata as any)?.department || 'Regulatory Operations'
-        const targetRole = (invite.metadata as any)?.role || 'LEARNER'
-
-        user = await prisma.user.create({
-          data: {
-            email,
-            name: displayName,
-            role: targetRole,
-            department: targetDept,
-            status: 'ACTIVE',
-            inviteCodeUsed: invite.code,
-            invitedBy: invite.createdBy,
-          },
-        })
-      }
-
-      await prisma.inviteCode.update({
-        where: { id: invite.id },
-        data: { currentUses: { increment: 1 } },
-      })
-
-      await autoAssignMandatoryCourses(user.id)
-      await createSessionCookie(user.id)
-      return { success: true }
+    if (!inviteCodeInput) {
+      return { success: false, error: 'Invite code is required.' }
+    }
+    if (!password || password.length < 6) {
+      return { success: false, error: 'Password must be at least 6 characters long.' }
+    }
+    if (password !== confirmPassword) {
+      return { success: false, error: 'Passwords do not match. Please re-enter your password.' }
     }
 
-    // ── Scenario B: Password Login ──────────────────────────────
-    if (password) {
-      const isDefaultPass = password === DEFAULT_STAFF_PASSWORD || password === 'Nafdac@2024'
+    // Validate invite code
+    const invite = await prisma.inviteCode.findUnique({
+      where: { code: inviteCodeInput },
+    })
 
-      if (!isDefaultPass) {
+    if (!invite || !invite.isActive) {
+      return { success: false, error: 'Invalid or inactive invite code.' }
+    }
+    if (invite.currentUses >= invite.maxUses) {
+      return { success: false, error: 'This invite code has reached its maximum uses.' }
+    }
+    if (invite.expiresAt && new Date() > invite.expiresAt) {
+      return { success: false, error: 'This invite code has expired.' }
+    }
+
+    // Find or create user
+    let user = await prisma.user.findUnique({ where: { email } })
+    const targetDept = (invite.metadata as any)?.department || 'Regulatory Operations'
+    const targetRole = (invite.metadata as any)?.role || 'LEARNER'
+
+    if (!user) {
+      const emailParts = email.split('@')[0]
+      const displayName = emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
+
+      user = await prisma.user.create({
+        data: {
+          email,
+          name: displayName,
+          role: targetRole,
+          department: targetDept,
+          status: 'ACTIVE',
+          inviteCodeUsed: invite.code,
+          invitedBy: invite.createdBy,
+        },
+      })
+    } else {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          status: 'ACTIVE',
+          inviteCodeUsed: invite.code,
+          ...(targetDept && (!user.department || user.department === 'General') ? { department: targetDept } : {}),
+        },
+      })
+    }
+
+    // Securely hash and save password
+    await saveUserPasswordCredential(user.id, email, password)
+
+    // Increment invite code uses
+    await prisma.inviteCode.update({
+      where: { id: invite.id },
+      data: { currentUses: { increment: 1 } },
+    })
+
+    // Auto-assign mandatory courses (e.g. RAC-101)
+    await autoAssignMandatoryCourses(user.id)
+
+    // Send confirmation email with direct login link
+    const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qlms.netlify.app'
+    const loginLink = `${appBaseUrl}/login?email=${encodeURIComponent(email)}&activated=1`
+
+    try {
+      await queueEmailNotification({
+        recipientEmail: email,
+        subject: 'NAFDAC QMS Academy - Account Activated & Login Access',
+        body: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1e293b; line-height: 1.6;">
+            <div style="background-color: #0f5132; padding: 22px; border-radius: 8px 8px 0 0; text-align: center; color: white;">
+              <h1 style="margin: 0; font-size: 20px; font-weight: bold; letter-spacing: 0.5px;">NAFDAC QMS ACADEMY</h1>
+              <p style="margin: 6px 0 0; font-size: 13px; opacity: 0.9;">Federal Republic of Nigeria • Staff Learning Portal</p>
+            </div>
+            <div style="padding: 24px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px; background-color: #ffffff;">
+              <p style="font-size: 16px; font-weight: bold; color: #0f172a;">Dear Staff Officer,</p>
+              <p>Your NAFDAC Quality Management System (QMS) Academy account has been successfully activated using Invite Code <strong>${invite.code}</strong>.</p>
+              <p>Your password has been created. You can now log in at any time with your email address and password to access your mandatory curriculum, interactive lessons, and compliance tracking.</p>
+              <div style="text-align: center; margin: 28px 0;">
+                <a href="${loginLink}" style="display: inline-block; padding: 14px 28px; background-color: #0f5132; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 15px; box-shadow: 0 2px 6px rgba(15,81,50,0.25);">
+                  Log In to NAFDAC QMS Academy →
+                </a>
+              </div>
+              <div style="background-color: #f8fafc; border-left: 4px solid #0f5132; padding: 14px 16px; border-radius: 4px; font-size: 13px; color: #475569; margin-bottom: 20px;">
+                <strong style="color: #0f172a;">Your Account Information:</strong><br/>
+                • <strong>Email:</strong> ${email}<br/>
+                • <strong>Password:</strong> [Configured by you]<br/>
+                • <strong>Direct Login URL:</strong> <a href="${appBaseUrl}/login" style="color: #0f5132; font-weight: bold;">${appBaseUrl}/login</a>
+              </div>
+              <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
+              <p style="font-size: 12px; color: #64748b; text-align: center; margin: 0;">
+                National Agency for Food and Drug Administration and Control (NAFDAC)<br/>
+                Quality Management System Directorate
+              </p>
+            </div>
+          </div>
+        `,
+        userId: user.id,
+        metadata: { type: 'ACCOUNT_ACTIVATED', email, inviteCode: invite.code },
+      })
+    } catch (notifyErr) {
+      console.warn('[activateStaffAccountWithPasswordAction] Email notice warning:', notifyErr)
+    }
+
+    // Set 30-day session cookie
+    await createSessionCookie(user.id)
+
+    return {
+      success: true,
+      email,
+      message: `Account activated successfully! A confirmation link has been sent to ${email}.`,
+    }
+  } catch (err: any) {
+    console.error('activateStaffAccountWithPasswordAction error:', err)
+    return { success: false, error: err?.message || 'Failed to activate account. Please try again.' }
+  }
+}
+
+export async function loginWithPasswordAction(formData: FormData) {
+  try {
+    const email = (formData.get('email') as string)?.toLowerCase().trim()
+    const password = (formData.get('password') as string)?.trim()
+
+    if (!email || !email.includes('@')) {
+      return { success: false, error: 'Please enter a valid email address.' }
+    }
+    if (!password) {
+      return { success: false, error: 'Please enter your password.' }
+    }
+
+    const user = await prisma.user.findUnique({ where: { email } })
+
+    if (!user) {
+      return {
+        success: false,
+        error: 'No account found for this email address. Please activate your account with your Invite Code first.',
+        requiresInvite: true,
+      }
+    }
+
+    if (user.status !== 'ACTIVE') {
+      return { success: false, error: 'Your account is currently inactive. Please contact your training administrator.' }
+    }
+
+    // Check user password credential
+    const credential = await getUserPasswordCredential(email)
+
+    if (credential) {
+      const isValid = verifyPassword(password, credential.hash, credential.salt)
+      if (!isValid) {
+        return { success: false, error: 'Incorrect password. Please verify and try again.' }
+      }
+    } else {
+      // User has no custom password set yet
+      const DEFAULT_STAFF_PASSWORD = process.env.DEFAULT_STAFF_PASSWORD || 'Nafdac@2024'
+      const isDefault = password === DEFAULT_STAFF_PASSWORD || password === 'Nafdac@2024'
+
+      if (user.role === 'ADMIN' && isDefault) {
+        // Allow administrator access with default password
+      } else if (isDefault && user.inviteCodeUsed) {
+        // User was previously enrolled with invite code
+      } else {
         return {
           success: false,
-          error: 'Incorrect password. Please use the default password (Nafdac@2024) or use your invite code.',
+          error: 'Your account has not been activated with a password yet. Please activate with your Invite Code and create your password first.',
+          requiresInvite: true,
         }
       }
-
-      let user = await prisma.user.findUnique({ where: { email } })
-
-      if (!user) {
-        const emailParts = email.split('@')[0]
-        const displayName = emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
-
-        user = await prisma.user.create({
-          data: {
-            email,
-            name: displayName,
-            role: 'LEARNER',
-            status: 'ACTIVE',
-          },
-        })
-      }
-
-      if (user.status !== 'ACTIVE') {
-        return { success: false, error: 'Your account is currently inactive. Please contact the administrator.' }
-      }
-
-      await autoAssignMandatoryCourses(user.id)
-      await createSessionCookie(user.id)
-      return { success: true }
     }
 
-    return { success: false, error: 'Please enter your password or invite code to sign in.' }
+    await autoAssignMandatoryCourses(user.id)
+    await createSessionCookie(user.id)
+    return { success: true }
   } catch (err: any) {
-    console.error('loginWithCredentialsAction error:', err)
-    return { success: false, error: err?.message || 'Authentication failed. Please try again.' }
+    console.error('loginWithPasswordAction error:', err)
+    return { success: false, error: err?.message || 'Login failed. Please try again.' }
   }
+}
+
+// Backward-compatible alias
+export async function loginWithCredentialsAction(formData: FormData) {
+  const inviteCode = formData.get('inviteCode') as string
+  if (inviteCode) {
+    return activateStaffAccountWithPasswordAction(formData)
+  }
+  return loginWithPasswordAction(formData)
 }
 
 export async function requestMagicLinkAction(formData: FormData) {
