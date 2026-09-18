@@ -220,8 +220,8 @@ export default async function VerifyCertificatePage({
 
                 {/* QMS Lead Signature */}
                 <div className="cert-sign-block">
-                  <div className="cert-signature" style={{ fontSize: '2.2rem' }}>
-                    Pharm. Adesanya Oluwaseun
+                  <div className="cert-signature">
+                    Pharm. Adesanya
                   </div>
                   <div className="cert-sign-line" />
                   <div className="cert-sign-title">QM Manager</div>

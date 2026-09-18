@@ -6191,7 +6191,8 @@ iframe {
   grid-template-columns: 1.2fr 1fr 1.2fr;
   width: 100%;
   align-items: flex-end;
-  margin-top: 15px;
+  margin-top: clamp(12px, 2.5vw, 22px);
+  margin-bottom: 8px;
   z-index: 2;
 }
 
@@ -6200,31 +6201,43 @@ iframe {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  padding: 0 8px;
 }
 
 .cert-signature {
   font-family: 'Great Vibes', cursive;
-  font-size: clamp(1.8rem, 3.8vw, 2.8rem);
+  font-size: clamp(1.2rem, 2.4vw, 1.65rem);
   color: #1a4f85;
-  height: 45px;
-  line-height: 45px;
-  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: visible;
+  height: 38px;
+  line-height: 38px;
+  margin-bottom: 4px;
   user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 0.5px 1px rgba(26, 79, 133, 0.12);
 }
 
 .cert-sign-line {
-  width: 80%;
-  height: 1px;
-  background: #cbd5e1;
-  margin-bottom: 4px;
+  width: 85%;
+  max-width: 200px;
+  height: 1.5px;
+  background: #94a3b8;
+  margin-bottom: 5px;
 }
 
 .cert-sign-title {
   font-family: var(--font-sans);
-  font-size: clamp(0.55rem, 1.3vw, 0.75rem);
-  color: #64748b;
+  font-size: clamp(0.58rem, 1.2vw, 0.72rem);
+  font-weight: 700;
+  color: #475569;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.8px;
+  white-space: nowrap;
 }
 
 /* Gold Seal element */
