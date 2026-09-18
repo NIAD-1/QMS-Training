@@ -122,6 +122,11 @@ export function CreateCourseFormClient() {
       } catch (err: any) {
         if (err?.message === 'NEXT_REDIRECT') return
         const errorText = err?.message || 'Failed to create course. Please verify if the Course Code is unique.'
+        if (errorText.includes('Server Action') || errorText.includes('was not found')) {
+          alert('A new platform deployment was just completed. The page will reload now to connect to the latest version.')
+          window.location.reload()
+          return
+        }
         setErrorMsg(errorText)
         alert(errorText)
         console.error(err)
@@ -449,10 +454,14 @@ export function CreateCourseFormClient() {
               <input 
                 id="slide-deck-url"
                 name="initialStreamEmbedUrl" 
-                type="url"
-                placeholder="https://sharepoint.microsoft.com/..." 
+                type="text"
+                placeholder="https://sharepoint.microsoft.com/... or paste <iframe> embed code" 
                 value={initialStreamEmbedUrl}
-                onChange={e => setInitialStreamEmbedUrl(e.target.value)}
+                onChange={e => {
+                  const val = e.target.value
+                  const iframeMatch = val.match(/src=["']([^"']+)["']/i)?.[1]
+                  setInitialStreamEmbedUrl(iframeMatch || val)
+                }}
                 aria-describedby="url-help"
               />
               <p id="url-help" style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.5rem' }}>
@@ -481,14 +490,18 @@ export function CreateCourseFormClient() {
             <input 
               id="resource-url"
               name="initialStreamEmbedUrl" 
-              type="url"
+              type="text"
               required
               aria-required="true"
               aria-invalid={!!formErrors.streamEmbedUrl || !!formErrors.resourceUrl}
               aria-describedby={(formErrors.streamEmbedUrl || formErrors.resourceUrl) ? 'url-error' : 'resource-help'}
-              placeholder={initialLessonType === 'VIDEO' ? "https://stream.microsoft.com/embed/..." : "https://sharepoint.microsoft.com/document/..."}
+              placeholder={initialLessonType === 'VIDEO' ? "https://stream.microsoft.com/embed/... or paste <iframe> embed code" : "https://sharepoint.microsoft.com/document/..."}
               value={initialStreamEmbedUrl}
-              onChange={e => setInitialStreamEmbedUrl(e.target.value)}
+              onChange={e => {
+                const val = e.target.value
+                const iframeMatch = val.match(/src=["']([^"']+)["']/i)?.[1]
+                setInitialStreamEmbedUrl(iframeMatch || val)
+              }}
               style={{
                 borderColor: (formErrors.streamEmbedUrl || formErrors.resourceUrl) ? '#ef4444' : undefined,
                 backgroundColor: (formErrors.streamEmbedUrl || formErrors.resourceUrl) ? '#fef2f2' : undefined

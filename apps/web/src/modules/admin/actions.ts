@@ -103,9 +103,14 @@ export async function createCourseAction(formData: FormData) {
         const initialLessonTitle = (formData.get('initialLessonTitle') as string)?.trim() || 'Welcome & Overview'
         const initialLessonType = normalizeLessonType(formData.get('initialLessonType') as string)
         const initialLessonBody = (formData.get('initialLessonBody') as string)?.trim() || null
-        const initialSlideDeckUrl = (formData.get('initialSlideDeckUrl') as string)?.trim() || null
-        const initialResourceUrl = (formData.get('initialResourceUrl') as string)?.trim() || null
-        const initialStreamEmbedUrl = (formData.get('initialStreamEmbedUrl') as string)?.trim() || null
+        const rawSlideDeckUrl = (formData.get('initialSlideDeckUrl') as string)?.trim() || null
+        const initialSlideDeckUrl = rawSlideDeckUrl ? (rawSlideDeckUrl.match(/src=["']([^"']+)["']/i)?.[1] || rawSlideDeckUrl) : null
+
+        const rawResourceUrl = (formData.get('initialResourceUrl') as string)?.trim() || null
+        const initialResourceUrl = rawResourceUrl ? (rawResourceUrl.match(/src=["']([^"']+)["']/i)?.[1] || rawResourceUrl) : null
+
+        const rawStreamEmbedUrl = (formData.get('initialStreamEmbedUrl') as string)?.trim() || null
+        const initialStreamEmbedUrl = rawStreamEmbedUrl ? (rawStreamEmbedUrl.match(/src=["']([^"']+)["']/i)?.[1] || rawStreamEmbedUrl) : null
         const initialDurationMinutes = parseInt(formData.get('initialDurationMinutes') as string) || 15
 
         await prisma.lesson.create({
