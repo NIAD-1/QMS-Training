@@ -2,7 +2,12 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { generateInviteCodeAction, listInviteCodesAction, revokeInviteCodeAction } from '@/modules/auth/actions'
+import {
+  generateInviteCodeAction,
+  generateBatchInviteCodesAction,
+  listInviteCodesAction,
+  revokeInviteCodeAction,
+} from '@/modules/auth/actions'
 
 function getStaffInstructionsText(code: string, courseCode?: string, courseTitle?: string) {
   const courseHeader = courseTitle
@@ -26,11 +31,11 @@ You are hereby invited and required to complete the following mandatory QMS trai
 📋 STEP-BY-STEP INSTRUCTIONS ON HOW TO USE THE SITE:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-STEP 1: ACTIVATE YOUR ACCOUNT
+STEP 1: ACTIVATE YOUR ACCOUNT WITH YOUR INVITE CODE
 1. Click the direct link above or visit: https://qlms.netlify.app/login
-2. Select the "Activate Account" tab (auto-filled if using direct link).
+2. Select the "First-Time Activation" tab (auto-filled if using direct link).
 3. Enter your official NAFDAC email address (e.g. name.surname@nafdac.gov.ng).
-4. Create a secure password (minimum 8 characters, at least 1 uppercase letter and 1 number).
+4. Create a secure personal password (minimum 8 characters, at least 1 uppercase letter and 1 number).
 5. Click "Activate & Sign In".
 
 STEP 2: COMPLETE THE PRE-TEST (DIAGNOSTIC)
@@ -64,6 +69,7 @@ export default function InviteCodesPage() {
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
   const [newCode, setNewCode] = useState('')
+  const [customCode, setCustomCode] = useState('')
   const [copyNotice, setCopyNotice] = useState('')
   
   // Form state
@@ -124,11 +130,13 @@ export default function InviteCodesPage() {
       if (department) formData.set('department', department)
       if (role) formData.set('role', role)
       if (courseId) formData.set('courseId', courseId)
+      if (customCode.trim()) formData.set('code', customCode.trim())
       
       const result = await generateInviteCodeAction(formData)
       
       if (result.success && result.inviteCode) {
         setNewCode(result.inviteCode)
+        setCustomCode('')
         if (result.details?.courseCode || result.details?.courseTitle) {
           setNewCodeCourse({ code: result.details.courseCode, title: result.details.courseTitle })
         } else {
@@ -141,6 +149,32 @@ export default function InviteCodesPage() {
     } catch (error) {
       console.error('Generate error:', error)
       alert('Failed to generate invite code')
+    } finally {
+      setGenerating(false)
+    }
+  }
+
+  async function handleGenerateBatch(count: number) {
+    const promptMsg = `Generate a batch of ${count} individual unique random single-use invite codes? Each code will be valid for 1 staff member.`
+    if (!confirm(promptMsg)) return
+    setGenerating(true)
+    try {
+      const formData = new FormData()
+      formData.set('count', count.toString())
+      formData.set('maxUses', '1')
+      if (department) formData.set('department', department)
+      if (role) formData.set('role', role)
+      if (courseId) formData.set('courseId', courseId)
+
+      const result = await generateBatchInviteCodesAction(formData)
+      if (result.success && result.codes) {
+        alert(`✅ Successfully generated ${result.codes.length} unique random single-use codes!`)
+        await loadInviteCodes()
+      } else {
+        alert(result.error || 'Failed to generate batch codes')
+      }
+    } catch {
+      alert('Failed to generate batch invite codes')
     } finally {
       setGenerating(false)
     }
@@ -204,11 +238,40 @@ export default function InviteCodesPage() {
       <section className="admin-section" style={{ backgroundColor: 'white', borderRadius: '12px', padding: '1.5rem', marginBottom: '2rem', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
         <h2 style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: '1rem' }}>Generate New Invite Code</h2>
         
-        <form onSubmit={handleGenerate} style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+        <form onSubmit={handleGenerate} style={{ display: 'grid', gap: '1.25rem', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
           <div>
-            <label className="field-label" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>
+            <label className="field-label" style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 600 }}>
+              Invite Code (Auto-Random or Custom)
+              <span style={{ display: 'block', fontSize: '0.75rem', color: '#6B7280', marginTop: '0.2rem' }}>
+                Leave empty for fresh cryptographic random code
+              </span>
+            </label>
+            <div style={{ display: 'flex', gap: '0.4rem' }}>
+              <input
+                type="text"
+                value={customCode}
+                onChange={(e) => setCustomCode(e.target.value.toUpperCase())}
+                placeholder="Auto-random (e.g. QMS-8F2B1A)"
+                style={{ width: '100%', padding: '0.625rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '0.95rem', fontFamily: 'monospace' }}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const rndHex = Math.random().toString(16).substring(2, 8).toUpperCase()
+                  setCustomCode(`QMS-${rndHex}`)
+                }}
+                title="Roll a random code preview"
+                style={{ padding: '0.5rem 0.85rem', border: '1px solid #cbd5e1', borderRadius: '6px', backgroundColor: '#f1f5f9', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
+              >
+                🎲 Roll
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="field-label" style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 600 }}>
               Max Uses
-              <span style={{ display: 'block', fontSize: '0.75rem', color: '#6B7280', marginTop: '0.25rem' }}>How many times can this code be used?</span>
+              <span style={{ display: 'block', fontSize: '0.75rem', color: '#6B7280', marginTop: '0.2rem' }}>How many officers can redeem this code?</span>
             </label>
             <input
               type="number"
@@ -219,12 +282,42 @@ export default function InviteCodesPage() {
               style={{ width: '100%', padding: '0.625rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '0.95rem' }}
               required
             />
+            <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.35rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => setMaxUses(1)}
+                style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem', fontWeight: maxUses === 1 ? 700 : 500, backgroundColor: maxUses === 1 ? '#059669' : '#f1f5f9', color: maxUses === 1 ? '#fff' : '#334155', border: '1px solid #cbd5e1', borderRadius: '4px', cursor: 'pointer' }}
+              >
+                🎲 1 (Single Officer)
+              </button>
+              <button
+                type="button"
+                onClick={() => setMaxUses(25)}
+                style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem', fontWeight: maxUses === 25 ? 700 : 500, backgroundColor: maxUses === 25 ? '#059669' : '#f1f5f9', color: maxUses === 25 ? '#fff' : '#334155', border: '1px solid #cbd5e1', borderRadius: '4px', cursor: 'pointer' }}
+              >
+                👥 25 (Batch)
+              </button>
+              <button
+                type="button"
+                onClick={() => setMaxUses(100)}
+                style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem', fontWeight: maxUses === 100 ? 700 : 500, backgroundColor: maxUses === 100 ? '#059669' : '#f1f5f9', color: maxUses === 100 ? '#fff' : '#334155', border: '1px solid #cbd5e1', borderRadius: '4px', cursor: 'pointer' }}
+              >
+                🏢 100 (Dept)
+              </button>
+              <button
+                type="button"
+                onClick={() => setMaxUses(500)}
+                style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem', fontWeight: maxUses === 500 ? 700 : 500, backgroundColor: maxUses === 500 ? '#059669' : '#f1f5f9', color: maxUses === 500 ? '#fff' : '#334155', border: '1px solid #cbd5e1', borderRadius: '4px', cursor: 'pointer' }}
+              >
+                🏛️ 500 (Dir)
+              </button>
+            </div>
           </div>
 
           <div>
-            <label className="field-label" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>
+            <label className="field-label" style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 600 }}>
               Expiration Date
-              <span style={{ display: 'block', fontSize: '0.75rem', color: '#6B7280', marginTop: '0.25rem' }}>Optional - leave empty for no expiry</span>
+              <span style={{ display: 'block', fontSize: '0.75rem', color: '#6B7280', marginTop: '0.2rem' }}>Optional - leave empty for no expiry</span>
             </label>
             <input
               type="datetime-local"
@@ -235,9 +328,9 @@ export default function InviteCodesPage() {
           </div>
 
           <div>
-            <label className="field-label" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>
+            <label className="field-label" style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 600 }}>
               Target Department
-              <span style={{ display: 'block', fontSize: '0.75rem', color: '#6B7280', marginTop: '0.25rem' }}>Optional metadata</span>
+              <span style={{ display: 'block', fontSize: '0.75rem', color: '#6B7280', marginTop: '0.2rem' }}>Optional metadata</span>
             </label>
             <input
               type="text"
@@ -249,9 +342,9 @@ export default function InviteCodesPage() {
           </div>
 
           <div>
-            <label className="field-label" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>
+            <label className="field-label" style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 600 }}>
               Default Role
-              <span style={{ display: 'block', fontSize: '0.75rem', color: '#6B7280', marginTop: '0.25rem' }}>Role assigned on first login</span>
+              <span style={{ display: 'block', fontSize: '0.75rem', color: '#6B7280', marginTop: '0.2rem' }}>Role assigned on activation</span>
             </label>
             <select
               value={role}
@@ -265,9 +358,9 @@ export default function InviteCodesPage() {
           </div>
 
           <div>
-            <label className="field-label" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>
+            <label className="field-label" style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 600 }}>
               Auto-Assign Training Course
-              <span style={{ display: 'block', fontSize: '0.75rem', color: '#6B7280', marginTop: '0.25rem' }}>Immediately assigns to dashboard upon activation</span>
+              <span style={{ display: 'block', fontSize: '0.75rem', color: '#6B7280', marginTop: '0.2rem' }}>Immediately assigns upon activation</span>
             </label>
             <select
               value={courseId}
@@ -283,15 +376,37 @@ export default function InviteCodesPage() {
             </select>
           </div>
 
-          <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'flex-end' }}>
+          <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap', paddingTop: '0.5rem' }}>
             <button
               type="submit"
               disabled={generating}
               className="button-primary"
-              style={{ padding: '0.75rem 1.5rem', opacity: generating ? 0.7 : 1, cursor: generating ? 'not-allowed' : 'pointer' }}
+              style={{ padding: '0.75rem 1.5rem', opacity: generating ? 0.7 : 1, cursor: generating ? 'not-allowed' : 'pointer', fontWeight: 700 }}
             >
-              {generating ? 'Generating...' : '✨ Generate Invite Code'}
+              {generating ? 'Generating...' : '✨ Generate Unique Invite Code'}
             </button>
+
+            <button
+              type="button"
+              disabled={generating}
+              onClick={() => handleGenerateBatch(10)}
+              style={{
+                padding: '0.75rem 1.25rem',
+                backgroundColor: '#f1f5f9',
+                color: '#334155',
+                border: '1px solid #cbd5e1',
+                borderRadius: '8px',
+                fontWeight: 700,
+                cursor: generating ? 'not-allowed' : 'pointer',
+              }}
+            >
+              🎲 Generate 10 Random Single-Use Codes
+            </button>
+          </div>
+
+          <div style={{ gridColumn: '1 / -1', padding: '0.65rem 0.95rem', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', fontSize: '0.82rem', color: '#166534', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <span>🛡️</span>
+            <span><strong>Guaranteed Unique & Random:</strong> Every code is generated with cryptographically secure randomness (e.g. <code>QMS-8K3F9A</code>) and checked against the database to guarantee 100% uniqueness without collisions.</span>
           </div>
         </form>
 

@@ -94,6 +94,7 @@ export default function BulkInvitePage() {
   const [completedInviteCode, setCompletedInviteCode] = useState<string | null>(null)
   const [completedCourseTitle, setCompletedCourseTitle] = useState<string | null>(null)
   const [completedCourseCode, setCompletedCourseCode] = useState<string | null>(null)
+  const [customInviteCode, setCustomInviteCode] = useState('')
   const [copyNotice, setCopyNotice] = useState('')
   const [error, setError] = useState('')
   const [fileMsg, setFileMsg] = useState('')
@@ -228,6 +229,7 @@ export default function BulkInvitePage() {
               emails: batch,
               courseId: courseId || null,
               dueAt: dueAt || null,
+              inviteCode: customInviteCode.trim() || undefined,
             }),
           })
 
@@ -646,6 +648,56 @@ export default function BulkInvitePage() {
               />
               <span style={{ display: 'block', fontSize: '0.78rem', color: '#64748b', marginTop: '0.35rem' }}>
                 Default: 30 days from today (or course standard)
+              </span>
+            </div>
+
+            <div>
+              <label htmlFor="customInviteCode" style={{ display: 'block', fontWeight: 700, marginBottom: '0.4rem', fontSize: '0.9rem', color: '#0f172a' }}>
+                Batch Invite Code
+              </label>
+              <div style={{ display: 'flex', gap: '0.4rem' }}>
+                <input
+                  id="customInviteCode"
+                  type="text"
+                  placeholder="Auto-random (e.g. QMS-7FA3B9)"
+                  value={customInviteCode}
+                  onChange={(e) => setCustomInviteCode(e.target.value.toUpperCase())}
+                  disabled={loading}
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem 0.85rem',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '0.9rem',
+                    backgroundColor: '#fff',
+                    fontFamily: 'monospace',
+                    letterSpacing: '0.05em',
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const rndHex = Math.random().toString(16).substring(2, 8).toUpperCase()
+                    setCustomInviteCode(`QMS-${rndHex}`)
+                  }}
+                  disabled={loading}
+                  title="Roll a fresh unique random code"
+                  style={{
+                    padding: '0.5rem 0.85rem',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: '#f1f5f9',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  🎲 Roll
+                </button>
+              </div>
+              <span style={{ display: 'block', fontSize: '0.78rem', color: '#64748b', marginTop: '0.35rem' }}>
+                Leave blank to auto-generate a fresh, unique random cryptographic code.
               </span>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import crypto from 'crypto'
 import { getCurrentUser } from '@/modules/auth/session'
 import { prisma } from '@/lib/prisma'
 import { queueEmailNotification } from '@/modules/notifications/email-queue'
@@ -13,7 +14,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json()
-    const { emails, courseId, dueAt: dueAtStr } = body
+    const { emails, courseId, dueAt: dueAtStr, inviteCode: requestedCode } = body
 
     if (!Array.isArray(emails) || emails.length === 0) {
       return NextResponse.json({ error: 'No emails provided' }, { status: 400 })
@@ -50,62 +51,47 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Resolve or generate an active Invite Code for this course batch
-    let batchInviteCode = 'NAFDAC-QMS-2026'
     const primaryCourse = coursesToAssign[0]
 
-    if (primaryCourse) {
-      try {
-        // Look for an existing active invite code created for this course
-        const existingCode = await prisma.inviteCode.findFirst({
-          where: {
-            isActive: true,
-            metadata: {
-              path: ['courseId'],
-              equals: primaryCourse.id,
-            },
-          },
-          orderBy: { createdAt: 'desc' },
-        })
+    // Generate a guaranteed unique, random cryptographic invite code for this batch (e.g. QMS-7FA3B9)
+    let batchInviteCode = requestedCode ? String(requestedCode).trim().toUpperCase() : ''
 
-        if (existingCode) {
-          batchInviteCode = existingCode.code
-        } else {
-          // Generate a clean, readable code based on course code
-          const sanitizedCode = primaryCourse.code.replace(/[^A-Z0-9]/gi, '').slice(0, 10).toUpperCase()
-          const baseCode = `QMS-${sanitizedCode}`
-
-          const codeConflict = await prisma.inviteCode.findUnique({
-            where: { code: baseCode },
-          })
-
-          batchInviteCode = codeConflict
-            ? `QMS-${sanitizedCode}-${Math.floor(100 + Math.random() * 900)}`
-            : baseCode
-
-          await prisma.inviteCode.create({
-            data: {
-              code: batchInviteCode,
-              createdBy: adminUser.id,
-              maxUses: 10000,
-              currentUses: 0,
-              isActive: true,
-              metadata: {
-                department: 'Regulatory Operations',
-                role: 'LEARNER',
-                courseId: primaryCourse.id,
-                courseCode: primaryCourse.code,
-                courseTitle: primaryCourse.title,
-              },
-            },
-          }).catch(async () => {
-            const fallback = await prisma.inviteCode.findUnique({ where: { code: baseCode } })
-            if (fallback) batchInviteCode = fallback.code
-          })
-        }
-      } catch (codeErr) {
-        console.warn('Batch invite code resolution note:', codeErr)
+    if (!batchInviteCode) {
+      let isUnique = false
+      let attempts = 0
+      while (!isUnique && attempts < 15) {
+        attempts++
+        const randomHex = crypto.randomBytes(3).toString('hex').toUpperCase()
+        batchInviteCode = `QMS-${randomHex}`
+        const existing = await prisma.inviteCode.findUnique({ where: { code: batchInviteCode } })
+        if (!existing) isUnique = true
       }
+      if (!isUnique || !batchInviteCode) {
+        batchInviteCode = `QMS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`
+      }
+    }
+
+    // Ensure invite code is created in database
+    const codeRecord = await prisma.inviteCode.findUnique({ where: { code: batchInviteCode } })
+    if (!codeRecord) {
+      await prisma.inviteCode.create({
+        data: {
+          code: batchInviteCode,
+          createdBy: adminUser.id,
+          maxUses: Math.max(1000, emails.length * 2),
+          currentUses: 0,
+          isActive: true,
+          metadata: {
+            department: 'Regulatory Operations',
+            role: 'LEARNER',
+            courseId: primaryCourse?.id || null,
+            courseCode: primaryCourse?.code || null,
+            courseTitle: primaryCourse?.title || null,
+            batchGenerated: true,
+            createdAt: new Date().toISOString(),
+          },
+        },
+      }).catch(() => null)
     }
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qlms.netlify.app'

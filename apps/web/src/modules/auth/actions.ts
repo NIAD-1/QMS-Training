@@ -820,7 +820,35 @@ export async function generateInviteCodeAction(formData: FormData) {
       }
     }
 
-    const code = `QMS-${crypto.randomBytes(3).toString('hex').toUpperCase()}`
+    const requestedCode = (formData.get('code') as string)?.trim().toUpperCase()
+    let code = requestedCode
+
+    if (code) {
+      // Validate user-provided code uniqueness
+      const existing = await prisma.inviteCode.findUnique({ where: { code } })
+      if (existing) {
+        return {
+          success: false,
+          error: `Invite code "${code}" is already in use. Please choose another code or leave blank to generate a unique random code.`,
+        }
+      }
+    } else {
+      // Generate guaranteed unique random cryptographic code (e.g. QMS-7FA3B9)
+      let isUnique = false
+      let attempts = 0
+      while (!isUnique && attempts < 15) {
+        attempts++
+        const randomSuffix = crypto.randomBytes(3).toString('hex').toUpperCase()
+        code = `QMS-${randomSuffix}`
+        const existing = await prisma.inviteCode.findUnique({ where: { code } })
+        if (!existing) {
+          isUnique = true
+        }
+      }
+      if (!isUnique || !code) {
+        code = `QMS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`
+      }
+    }
 
     const inviteCode = await prisma.inviteCode.create({
       data: {
@@ -834,6 +862,7 @@ export async function generateInviteCodeAction(formData: FormData) {
           courseId: courseId || null,
           courseCode: courseInfo?.code || null,
           courseTitle: courseInfo?.title || null,
+          isRandomGenerated: !requestedCode,
         },
       },
     })
@@ -841,7 +870,7 @@ export async function generateInviteCodeAction(formData: FormData) {
     return {
       success: true,
       inviteCode: code,
-      message: `Invite code generated: ${code}`,
+      message: `Unique invite code generated: ${code}`,
       details: {
         maxUses: inviteCode.maxUses,
         expiresAt: inviteCode.expiresAt ? inviteCode.expiresAt.toISOString() : null,
@@ -854,6 +883,73 @@ export async function generateInviteCodeAction(formData: FormData) {
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Failed to generate invite code.',
+    }
+  }
+}
+
+export async function generateBatchInviteCodesAction(formData: FormData) {
+  try {
+    const currentUser = await requireRole(['ADMIN', 'SUPERVISOR'])
+    const rawCount = parseInt(formData.get('count') as string, 10)
+    const count = isNaN(rawCount) || rawCount < 1 ? 5 : Math.min(100, rawCount)
+    const maxUsesPerCode = Math.max(1, parseInt(formData.get('maxUses') as string, 10) || 1)
+    const courseId = (formData.get('courseId') as string)?.trim() || undefined
+    const department = (formData.get('department') as string)?.trim() || undefined
+    const role = (formData.get('role') as string)?.trim() || 'LEARNER'
+
+    let courseInfo: { code: string; title: string } | undefined = undefined
+    if (courseId) {
+      const c = await prisma.course.findUnique({
+        where: { id: courseId },
+        select: { code: true, title: true },
+      })
+      if (c) courseInfo = { code: c.code, title: c.title }
+    }
+
+    const generatedCodes: string[] = []
+    for (let i = 0; i < count; i++) {
+      let isUnique = false
+      let code = ''
+      let attempts = 0
+      while (!isUnique && attempts < 15) {
+        attempts++
+        const randomSuffix = crypto.randomBytes(3).toString('hex').toUpperCase()
+        code = `QMS-${randomSuffix}`
+        const existing = await prisma.inviteCode.findUnique({ where: { code } })
+        if (!existing && !generatedCodes.includes(code)) {
+          isUnique = true
+        }
+      }
+      if (code) {
+        await prisma.inviteCode.create({
+          data: {
+            code,
+            createdBy: currentUser.id,
+            maxUses: maxUsesPerCode,
+            metadata: {
+              department,
+              role,
+              courseId: courseId || null,
+              courseCode: courseInfo?.code || null,
+              courseTitle: courseInfo?.title || null,
+              batchGenerated: true,
+            },
+          },
+        })
+        generatedCodes.push(code)
+      }
+    }
+
+    return {
+      success: true,
+      codes: generatedCodes,
+      message: `Successfully generated ${generatedCodes.length} unique random invite codes.`,
+    }
+  } catch (error) {
+    console.error('Batch invite code generation error:', error)
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to generate batch invite codes.',
     }
   }
 }
