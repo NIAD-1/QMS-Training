@@ -72,7 +72,7 @@ export default function InviteCodesPage() {
   const [department, setDepartment] = useState('')
   const [role, setRole] = useState('LEARNER')
   const [courseId, setCourseId] = useState('')
-  const [publishedCourses, setPublishedCourses] = useState<{ id: string; code: string; title: string }[]>([])
+  const [publishedCourses, setPublishedCourses] = useState<{ id: string; code: string; title: string; status?: string }[]>([])
   const [newCodeCourse, setNewCodeCourse] = useState<{ code?: string; title?: string } | null>(null)
 
   function copyInstructions(code: string, cCode?: string, cTitle?: string) {
@@ -277,7 +277,7 @@ export default function InviteCodesPage() {
               <option value="">None (Account access only — assign courses later)</option>
               {publishedCourses.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.code} — {c.title}
+                  {c.code} — {c.title}{c.status === 'DRAFT' ? ' (Draft)' : ''}
                 </option>
               ))}
             </select>

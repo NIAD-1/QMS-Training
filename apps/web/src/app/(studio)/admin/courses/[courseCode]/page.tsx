@@ -11,6 +11,7 @@ import { LessonItemEditor } from './lesson-item-editor'
 import { AddContentClient } from './add-content-client'
 import { CurriculumSidebarClient } from './curriculum-sidebar-client'
 import { CurriculumOverviewClient } from './curriculum-overview-client'
+import { CourseAdminActions } from '../course-admin-actions'
 
 type Props = {
   params: Promise<{ courseCode: string }>
@@ -81,7 +82,8 @@ export default async function AdminCourseStudioPage({ params }: Props) {
             </span>
           </div>
         </div>
-        <div className="premium-nav-right">
+        <div className="premium-nav-right" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <CourseAdminActions courseId={course.id} courseCode={course.code} status={course.status} />
           <Link href={`/courses/${course.code}`} className="premium-action-btn" target="_blank">
              Preview Player
           </Link>

@@ -7,6 +7,7 @@ type PublishedCourse = {
   id: string
   code: string
   title: string
+  status?: string
 }
 
 type AggregatedResults = {
@@ -436,7 +437,7 @@ export default function BulkInvitePage() {
                 <option value="">All Mandatory Courses (includes RAC-101)</option>
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.code} — {c.title}
+                    {c.code} — {c.title}{c.status === 'DRAFT' ? ' (Draft)' : ''}
                   </option>
                 ))}
               </select>

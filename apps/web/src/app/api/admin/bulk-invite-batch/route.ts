@@ -22,12 +22,12 @@ export async function POST(req: NextRequest) {
     const dueAt = dueAtStr ? new Date(dueAtStr) : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
 
     // Find courses to assign
-    let coursesToAssign: { id: string; code: string; title: string; createdById: string; defaultDeadlineDays: number | null }[] = []
+    let coursesToAssign: { id: string; code: string; title: string; status?: string; createdById: string; defaultDeadlineDays: number | null }[] = []
 
     if (courseId) {
       const course = await prisma.course.findUnique({
         where: { id: courseId },
-        select: { id: true, code: true, title: true, createdById: true, defaultDeadlineDays: true },
+        select: { id: true, code: true, title: true, status: true, createdById: true, defaultDeadlineDays: true },
       })
       if (course) coursesToAssign = [course]
     } else {
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
           status: 'PUBLISHED',
           OR: [{ isMandatory: true }, { code: 'RAC-101' }],
         },
-        select: { id: true, code: true, title: true, createdById: true, defaultDeadlineDays: true },
+        select: { id: true, code: true, title: true, status: true, createdById: true, defaultDeadlineDays: true },
       })
     }
 
@@ -98,6 +98,13 @@ export async function POST(req: NextRequest) {
 
         // Assign courses
         for (const course of coursesToAssign) {
+          if (course.status === 'DRAFT') {
+            await prisma.course.update({
+              where: { id: course.id },
+              data: { status: 'PUBLISHED', publishedAt: new Date() },
+            }).catch(() => null)
+          }
+
           const courseDueAt = course.defaultDeadlineDays
             ? new Date(Date.now() + course.defaultDeadlineDays * 24 * 60 * 60 * 1000)
             : dueAt

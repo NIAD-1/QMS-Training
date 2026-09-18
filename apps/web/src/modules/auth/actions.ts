@@ -263,9 +263,16 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
       try {
         const targetCourse = await prisma.course.findUnique({
           where: { id: linkedCourseId },
-          select: { id: true, createdById: true, defaultDeadlineDays: true },
+          select: { id: true, status: true, createdById: true, defaultDeadlineDays: true },
         })
         if (targetCourse) {
+          if (targetCourse.status === 'DRAFT') {
+            await prisma.course.update({
+              where: { id: targetCourse.id },
+              data: { status: 'PUBLISHED', publishedAt: new Date() },
+            }).catch(() => null)
+          }
+
           const dueAt = targetCourse.defaultDeadlineDays
             ? new Date(Date.now() + targetCourse.defaultDeadlineDays * 24 * 60 * 60 * 1000)
             : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
