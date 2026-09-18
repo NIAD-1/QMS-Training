@@ -163,25 +163,74 @@ export function liveTrainingInviteTemplate(userName: string, sessionTitle: strin
 
 export function bulkTrainingInviteTemplate(userName: string, courseTitle: string, loginUrl: string) {
   const content = `
-    <h2 style="color: ${NAFDAC_BLUE}; margin-top: 0; font-size: 20px;">You Have Been Invited to Mandatory Training</h2>
+    <h2 style="color: ${NAFDAC_BLUE}; margin-top: 0; font-size: 20px;">Official Invitation to Mandatory QMS Training</h2>
     <p>Dear <strong>${userName}</strong>,</p>
-    <p>You have been enrolled in the following mandatory QMS training course:</p>
-    <div style="background-color: #f0fdf4; border-left: 4px solid ${NAFDAC_GREEN}; padding: 16px; margin: 24px 0; border-radius: 0 4px 4px 0;">
-      <h3 style="margin: 0; color: #0f172a; font-size: 18px;">📚 ${courseTitle}</h3>
-      <p style="margin: 8px 0 0 0; color: #475569; font-size: 14px;">This course has been automatically assigned to your account.</p>
+    <p>You have been enrolled in the following mandatory Quality Management System (QMS) training course on the official NAFDAC Training Portal:</p>
+    <div style="background-color: #f0fdf4; border-left: 4px solid ${NAFDAC_GREEN}; padding: 16px; margin: 20px 0; border-radius: 0 6px 6px 0;">
+      <h3 style="margin: 0; color: #065f46; font-size: 18px;">📚 ${courseTitle}</h3>
+      <p style="margin: 8px 0 0 0; color: #475569; font-size: 14px;">This training is required to maintain NAFDAC regulatory compliance and institutional quality standards.</p>
     </div>
 
-    <div style="background-color: #e0f2fe; border: 1px solid #bae6fd; padding: 16px; border-radius: 6px; margin: 24px 0;">
-      <h4 style="margin: 0 0 12px 0; color: #0369a1; font-size: 15px;">How to Access Your Training</h4>
-      <ol style="margin: 0; padding-left: 20px; font-size: 14px; color: #0f172a; line-height: 2;">
-        <li>Click the <strong>"Go to Training Portal"</strong> button below</li>
-        <li>Enter your <strong>NAFDAC email address</strong></li>
-        <li>Check your inbox for a secure login link</li>
-        <li>The course will appear on your <strong>Dashboard</strong> under "My Assigned Training"</li>
-      </ol>
+    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin: 24px 0;">
+      <h4 style="margin: 0 0 16px 0; color: ${NAFDAC_BLUE}; font-size: 16px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px;">
+        📋 How to Use the Platform & Complete Your Training
+      </h4>
+      
+      <div style="margin-bottom: 16px;">
+        <p style="margin: 0 0 4px 0; font-weight: 700; color: #0f172a; font-size: 14px;">
+          Step 1: Sign In to the Portal
+        </p>
+        <p style="margin: 0; font-size: 13px; color: #475569; line-height: 1.5;">
+          Click the <strong>"Go to Training Portal & Start"</strong> button below and enter your official NAFDAC email address. Sign in with your password or use the activation tab if joining for the first time.
+        </p>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <p style="margin: 0 0 4px 0; font-weight: 700; color: #0f172a; font-size: 14px;">
+          Step 2: Complete the Pre-Test (Diagnostic)
+        </p>
+        <p style="margin: 0; font-size: 13px; color: #475569; line-height: 1.5;">
+          When you open the course, take the brief diagnostic Pre-Test assessment. Submitting the pre-test immediately unlocks your course content.
+        </p>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <p style="margin: 0 0 4px 0; font-weight: 700; color: #0f172a; font-size: 14px;">
+          Step 3: Study the Training Module
+        </p>
+        <p style="margin: 0; font-size: 13px; color: #475569; line-height: 1.5;">
+          Watch the instructional video lecture and review the official Standard Operating Procedure (SOP) presentation slides.
+        </p>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <p style="margin: 0 0 4px 0; font-weight: 700; color: #0f172a; font-size: 14px;">
+          Step 4: Pass the Final Post-Test
+        </p>
+        <p style="margin: 0; font-size: 13px; color: #475569; line-height: 1.5;">
+          Complete the final mastery assessment. A pass score (typically 70%) is required to earn your compliance credential.
+        </p>
+      </div>
+
+      <div>
+        <p style="margin: 0 0 4px 0; font-weight: 700; color: #059669; font-size: 14px;">
+          Step 5: Download Your Certificate 🎓
+        </p>
+        <p style="margin: 0; font-size: 13px; color: #475569; line-height: 1.5;">
+          Upon passing, your official NAFDAC Certificate of Completion is auto-generated with a unique verification number, recorded in the central compliance audit registry, and available under the <strong>Certificates</strong> tab.
+        </p>
+      </div>
     </div>
 
-    <p style="font-size: 14px; color: #64748b;">Please complete this training within the specified deadline. A certificate will be automatically issued upon successful completion.</p>
+    <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; padding: 14px 16px; border-radius: 6px; margin: 20px 0;">
+      <p style="margin: 0; font-size: 13px; color: #166534;">
+        💡 <strong>Quick Navigation Guide:</strong> Access <strong>My Training</strong> to resume active courses, <strong>Certificates</strong> to view all earned qualifications, and <strong>Help</strong> for technical assistance.
+      </p>
+    </div>
+
+    <p style="font-size: 13px; color: #64748b; line-height: 1.5;">
+      Please complete this training within the specified timeline to maintain continuous institutional compliance.
+    </p>
   `
-  return getBaseTemplate(`Training Enrollment: ${courseTitle}`, content, { text: 'Go to Training Portal', url: loginUrl })
+  return getBaseTemplate(`NAFDAC Training Invitation: ${courseTitle}`, content, { text: 'Go to Training Portal & Start', url: loginUrl })
 }

@@ -503,15 +503,36 @@ export default function BulkInvitePage() {
         </form>
       </section>
 
+      {/* Email Preview Accordion */}
+      <section style={{ backgroundColor: '#f0fdf4', borderRadius: '12px', padding: '1.25rem 1.5rem', marginTop: '1.5rem', border: '1px solid #bbf7d0' }}>
+        <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#065f46', margin: '0 0 0.5rem' }}>
+          📧 What Staff Will Receive in Their Email:
+        </h3>
+        <p style={{ fontSize: '0.85rem', color: '#166534', margin: '0 0 0.75rem' }}>
+          Every invited staff member receives an official NAFDAC invitation containing:
+        </p>
+        <div style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '1rem', fontSize: '0.85rem', color: '#334155' }}>
+          <p style={{ margin: '0 0 0.4rem', fontWeight: 700, color: '#0f2d59' }}>🏛️ Official NAFDAC QMS Training Invitation</p>
+          <ul style={{ margin: 0, paddingLeft: '1.2rem', lineHeight: 1.7 }}>
+            <li><strong>Assigned Training Title:</strong> The exact course you selected above.</li>
+            <li><strong>Step 1 (Login):</strong> Direct link to access the portal at <code>qlms.netlify.app</code> with their NAFDAC email.</li>
+            <li><strong>Step 2 (Pre-Test):</strong> Complete the diagnostic pre-test assessment to unlock the lesson.</li>
+            <li><strong>Step 3 (Study):</strong> Watch the video lecture and review the SOP presentation slides.</li>
+            <li><strong>Step 4 (Post-Test):</strong> Pass the final mastery post-test assessment (70%+).</li>
+            <li><strong>Step 5 (Certificate):</strong> Auto-generated NAFDAC Certificate of Completion with verification ID.</li>
+          </ul>
+        </div>
+      </section>
+
       {/* Info card */}
-      <section style={{ backgroundColor: '#f8fafc', borderRadius: '12px', padding: '1.5rem', marginTop: '2rem', border: '1px solid #e2e8f0' }}>
+      <section style={{ backgroundColor: '#f8fafc', borderRadius: '12px', padding: '1.5rem', marginTop: '1.5rem', border: '1px solid #e2e8f0' }}>
         <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.75rem', color: '#0f172a' }}>
           💡 High-Volume Resilient Processing:
         </h3>
         <ul style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '0.9rem', lineHeight: 1.9, color: '#475569' }}>
           <li><strong>Zero Timeouts:</strong> Staff invitations are processed in background batches of 10, preventing serverless timeouts regardless of list size.</li>
           <li><strong>Auto-Creation:</strong> Any email not already registered has an active account automatically created.</li>
-          <li><strong>Instant Enrollment:</strong> Mandatory training (RAC-101) is assigned immediately to their learning record.</li>
+          <li><strong>Instant Enrollment:</strong> Mandatory training is assigned immediately to their learning record.</li>
           <li><strong>Email Invitation:</strong> Official NAFDAC invitation emails are dispatched with login link and instructions.</li>
           <li><strong>Dashboard Ready:</strong> When staff sign in at <a href="https://qlms.netlify.app" target="_blank" rel="noreferrer" style={{ color: '#059669', fontWeight: 600 }}>qlms.netlify.app</a>, the course is waiting under <strong>&quot;My Assigned Training&quot;</strong>.</li>
         </ul>

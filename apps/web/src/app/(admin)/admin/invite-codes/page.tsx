@@ -4,11 +4,67 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { generateInviteCodeAction, listInviteCodesAction, revokeInviteCodeAction } from '@/modules/auth/actions'
 
+function getStaffInstructionsText(code: string, courseCode?: string, courseTitle?: string) {
+  const courseHeader = courseTitle
+    ? `${courseCode ? `${courseCode} — ` : ''}${courseTitle}`
+    : courseCode || 'Mandatory NAFDAC QMS Training'
+
+  return `🏛️ NATIONAL AGENCY FOR FOOD AND DRUG ADMINISTRATION AND CONTROL (NAFDAC)
+QUALITY MANAGEMENT SYSTEM (QMS) TRAINING PORTAL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+MEMORANDUM: INVITATION TO COMPLETE MANDATORY TRAINING
+
+Dear Officer,
+
+You are hereby invited and required to complete the following mandatory QMS training course on the official NAFDAC Training Portal:
+
+📚 COURSE: ${courseHeader}
+🔗 DIRECT ENROLLMENT LINK: https://qlms.netlify.app/login?invite=${code}
+🔑 INVITE CODE: ${code}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📋 STEP-BY-STEP INSTRUCTIONS ON HOW TO USE THE SITE:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STEP 1: ACTIVATE YOUR ACCOUNT
+1. Click the direct link above or visit: https://qlms.netlify.app/login
+2. Select the "Activate Account" tab (auto-filled if using direct link).
+3. Enter your official NAFDAC email address (e.g. name.surname@nafdac.gov.ng).
+4. Create a secure password (minimum 8 characters, at least 1 uppercase letter and 1 number).
+5. Click "Activate & Sign In".
+
+STEP 2: COMPLETE THE PRE-TEST (DIAGNOSTIC)
+1. Your assigned course will appear directly on your Dashboard under "Assigned Training".
+2. Click "Start Course Now" and complete the brief Pre-Test Diagnostic Assessment.
+3. Submitting the Pre-Test automatically unlocks the training modules.
+
+STEP 3: STUDY THE TRAINING MODULE
+1. Watch the high-definition instructional video lecture.
+2. Review the official Standard Operating Procedure (SOP) presentation slides.
+3. Your lesson progress will automatically reach 100% upon completion.
+
+STEP 4: PASS THE FINAL POST-TEST
+1. Click "Proceed to Final Post-Test".
+2. Complete the mastery assessment questions.
+3. A score of 70% or higher is required to pass. Retakes are permitted if needed.
+
+STEP 5: EARN & DOWNLOAD YOUR OFFICIAL CERTIFICATE 🎓
+1. Immediately upon passing, your official Certificate of Completion is issued.
+2. Go to the "Certificates" tab to view, download, or print your certificate with its tamper-evident audit verification number.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PORTAL SUPPORT:
+If you experience any difficulties, contact the QMS Secretariat at:
+Email: qms.office@nafdac.gov.ng | Portal: https://qlms.netlify.app
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`
+}
+
 export default function InviteCodesPage() {
   const [inviteCodes, setInviteCodes] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
   const [newCode, setNewCode] = useState('')
+  const [copyNotice, setCopyNotice] = useState('')
   
   // Form state
   const [maxUses, setMaxUses] = useState(1)
@@ -18,6 +74,13 @@ export default function InviteCodesPage() {
   const [courseId, setCourseId] = useState('')
   const [publishedCourses, setPublishedCourses] = useState<{ id: string; code: string; title: string }[]>([])
   const [newCodeCourse, setNewCodeCourse] = useState<{ code?: string; title?: string } | null>(null)
+
+  function copyInstructions(code: string, cCode?: string, cTitle?: string) {
+    const text = getStaffInstructionsText(code, cCode, cTitle)
+    navigator.clipboard.writeText(text)
+    setCopyNotice(`✓ Copied complete staff instructions for code ${code} to clipboard! Paste into Email, WhatsApp, or Memo.`)
+    setTimeout(() => setCopyNotice(''), 6000)
+  }
 
   useEffect(() => {
     loadInviteCodes()
@@ -246,14 +309,42 @@ export default function InviteCodesPage() {
               </div>
             )}
             
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+            {copyNotice && (
+              <div style={{ padding: '0.65rem 1rem', backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '6px', color: '#065f46', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.75rem' }}>
+                {copyNotice}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
               <code style={{ fontSize: '1.6rem', fontWeight: 800, color: '#059669', letterSpacing: '0.1em' }}>{newCode}</code>
               <button
                 type="button"
-                onClick={() => navigator.clipboard.writeText(newCode)}
-                style={{ padding: '0.5rem 1rem', backgroundColor: 'white', border: '1px solid #059669', borderRadius: '6px', cursor: 'pointer', color: '#059669', fontWeight: 600, fontSize: '0.85rem' }}
+                onClick={() => {
+                  navigator.clipboard.writeText(newCode)
+                  setCopyNotice(`✓ Copied code ${newCode} to clipboard!`)
+                  setTimeout(() => setCopyNotice(''), 3000)
+                }}
+                style={{ padding: '0.5rem 0.85rem', backgroundColor: 'white', border: '1px solid #059669', borderRadius: '6px', cursor: 'pointer', color: '#059669', fontWeight: 600, fontSize: '0.85rem' }}
               >
                 📋 Copy Code
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(`https://qlms.netlify.app/login?invite=${newCode}`)
+                  setCopyNotice(`✓ Copied direct link to clipboard!`)
+                  setTimeout(() => setCopyNotice(''), 3000)
+                }}
+                style={{ padding: '0.5rem 0.85rem', backgroundColor: '#059669', border: 'none', borderRadius: '6px', cursor: 'pointer', color: '#ffffff', fontWeight: 600, fontSize: '0.85rem' }}
+              >
+                🔗 Copy Direct Link
+              </button>
+              <button
+                type="button"
+                onClick={() => copyInstructions(newCode, newCodeCourse?.code, newCodeCourse?.title)}
+                style={{ padding: '0.5rem 1rem', backgroundColor: '#0f2d59', border: 'none', borderRadius: '6px', cursor: 'pointer', color: '#ffffff', fontWeight: 700, fontSize: '0.85rem', boxShadow: '0 2px 4px rgba(15,45,89,0.2)' }}
+              >
+                📑 Copy Complete Staff Instructions (Email / WhatsApp / Memo)
               </button>
             </div>
 
@@ -263,7 +354,11 @@ export default function InviteCodesPage() {
               </span>
               <button
                 type="button"
-                onClick={() => navigator.clipboard.writeText(`https://qlms.netlify.app/login?invite=${newCode}`)}
+                onClick={() => {
+                  navigator.clipboard.writeText(`https://qlms.netlify.app/login?invite=${newCode}`)
+                  setCopyNotice(`✓ Copied direct link to clipboard!`)
+                  setTimeout(() => setCopyNotice(''), 3000)
+                }}
                 style={{ padding: '0.4rem 0.85rem', backgroundColor: '#059669', border: 'none', borderRadius: '6px', cursor: 'pointer', color: '#ffffff', fontWeight: 600, fontSize: '0.8rem', whiteSpace: 'nowrap' }}
               >
                 🔗 Copy Direct Link
@@ -271,7 +366,7 @@ export default function InviteCodesPage() {
             </div>
 
             <p style={{ fontSize: '0.78rem', color: '#6B7280', marginTop: '0.75rem' }}>
-              Share this code or direct link with staff. It will expire after {maxUses} use(s){expiresAt ? ` or on ${new Date(expiresAt).toLocaleDateString()}` : ''}.
+              Share this code, direct link, or complete instructions with staff. It will expire after {maxUses} use(s){expiresAt ? ` or on ${new Date(expiresAt).toLocaleDateString()}` : ''}.
             </p>
           </div>
         )}
@@ -338,7 +433,25 @@ export default function InviteCodesPage() {
                     <td style={{ padding: '0.75rem' }}>
                       <span style={{ fontSize: '0.875rem', color: '#6B7280' }}>{new Date(code.createdAt).toLocaleDateString()}</span>
                     </td>
-                    <td style={{ padding: '0.75rem', textAlign: 'right' }}>
+                    <td style={{ padding: '0.75rem', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => copyInstructions(code.code, code.metadata?.courseCode, code.metadata?.courseTitle)}
+                        title="Copy complete staff instructions and memo for this code"
+                        style={{
+                          marginRight: '0.5rem',
+                          padding: '0.45rem 0.75rem',
+                          backgroundColor: '#f1f5f9',
+                          border: '1px solid #cbd5e1',
+                          borderRadius: '6px',
+                          cursor: 'pointer',
+                          color: '#0f2d59',
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
+                        }}
+                      >
+                        📋 Instructions
+                      </button>
                       <button
                         onClick={() => handleRevoke(code.code)}
                         disabled={code.currentUses >= code.maxUses}
