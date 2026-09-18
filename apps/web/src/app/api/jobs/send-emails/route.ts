@@ -5,7 +5,8 @@ import { sendEmailViaWebhook } from '@/lib/email-sender'
 const MAX_JOBS_PER_RUN = 50
 
 function isAuthorized(request: NextRequest) {
-  const secret = process.env.JOB_SECRET || process.env.CRON_SECRET || 'qms_secure_job_secret_2026'
+  const secret = process.env.JOB_SECRET || process.env.CRON_SECRET
+  if (!secret) return false
   const provided = request.headers.get('x-job-secret') || request.headers.get('authorization')?.replace('Bearer ', '')
   return Boolean(provided && provided === secret)
 }

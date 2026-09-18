@@ -5,6 +5,16 @@ import crypto from 'crypto'
 import { prisma } from '@/lib/prisma'
 import { queueEmailNotification } from '@/modules/notifications/email-queue'
 import { createSessionCookie, clearSessionCookie, getCurrentUser } from './session'
+import { requireRole } from './authorization'
+
+function escapeHtml(str: string): string {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
+}
 
 const ALLOWED_DOMAIN = 'nafdac.gov.ng'
 
@@ -494,6 +504,14 @@ export async function verifyMagicLinkAction(formData: FormData) {
     
     const validated = verifyMagicLinkSchema.parse(rawInput)
     const token = validated.token.trim()
+
+    // Critical security guard: Reject credential tokens
+    if (!token || token.startsWith('pwd:') || token.includes(':')) {
+      return {
+        success: false,
+        error: 'Invalid or expired login link.',
+      }
+    }
     
     const magicToken = await prisma.magicToken.findUnique({
       where: { token },
@@ -582,6 +600,8 @@ export async function verifyMagicLinkAction(formData: FormData) {
 
 export async function generateInviteCodeAction(formData: FormData) {
   try {
+    const currentUser = await requireRole(['ADMIN', 'SUPERVISOR'])
+
     const rawMaxUses = parseInt(formData.get('maxUses') as string, 10)
     const maxUses = isNaN(rawMaxUses) || rawMaxUses < 1 ? 1 : rawMaxUses
     const expiresAtRaw = (formData.get('expiresAt') as string)?.trim()
@@ -598,42 +618,10 @@ export async function generateInviteCodeAction(formData: FormData) {
 
     const code = `QMS-${crypto.randomBytes(3).toString('hex').toUpperCase()}`
 
-    let createdById: string | null = null
-    try {
-      const currentUser = await getCurrentUser()
-      if (currentUser?.id) {
-        createdById = currentUser.id
-      }
-    } catch {
-      // ignore
-    }
-
-    if (!createdById) {
-      const admin = await prisma.user.findFirst({
-        where: { role: 'ADMIN' },
-        select: { id: true },
-      })
-      createdById = admin?.id || null
-    }
-
-    if (!createdById) {
-      const anyUser = await prisma.user.findFirst({
-        select: { id: true },
-      })
-      createdById = anyUser?.id || null
-    }
-
-    if (!createdById) {
-      return {
-        success: false,
-        error: 'No valid user found to author invite codes.',
-      }
-    }
-
     const inviteCode = await prisma.inviteCode.create({
       data: {
         code,
-        createdBy: createdById,
+        createdBy: currentUser.id,
         maxUses,
         expiresAt,
         metadata: {
@@ -663,6 +651,8 @@ export async function generateInviteCodeAction(formData: FormData) {
 
 export async function listInviteCodesAction() {
   try {
+    await requireRole(['ADMIN', 'SUPERVISOR'])
+
     const inviteCodes = await prisma.inviteCode.findMany({
       where: { isActive: true },
       orderBy: { createdAt: 'desc' },
@@ -693,6 +683,8 @@ export async function listInviteCodesAction() {
 
 export async function revokeInviteCodeAction(code: string) {
   try {
+    await requireRole(['ADMIN', 'SUPERVISOR'])
+
     await prisma.inviteCode.update({
       where: { code },
       data: { isActive: false },
