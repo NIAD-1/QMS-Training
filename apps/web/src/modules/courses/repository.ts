@@ -613,50 +613,14 @@ export async function getCertificateForUserCourse(userId: string, courseId: stri
 // ── Catalogue & Learning Views ───────────────────────────────
 
 export async function getCourseCatalog(userId: string): Promise<CourseCatalogItem[]> {
-  if (userId) {
-    try {
-      const publishedMandatory = await prisma.course.findMany({
-        where: {
-          status: 'PUBLISHED',
-          OR: [{ isMandatory: true }, { code: 'RAC-101' }],
-        },
-        select: { id: true, createdById: true, defaultDeadlineDays: true },
-      })
-      if (publishedMandatory.length > 0) {
-        const existingAssignments = await prisma.courseAssignment.findMany({
-          where: {
-            userId,
-            courseId: { in: publishedMandatory.map((c) => c.id) },
-          },
-          select: { courseId: true },
-        })
-        const existingIds = new Set(existingAssignments.map((a) => a.courseId))
-        const missing = publishedMandatory.filter((c) => !existingIds.has(c.id))
-        if (missing.length > 0) {
-          await Promise.all(
-            missing.map((c) => {
-              const dueAt = c.defaultDeadlineDays
-                ? new Date(Date.now() + c.defaultDeadlineDays * 24 * 60 * 60 * 1000)
-                : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-              return prisma.courseAssignment.create({
-                data: {
-                  userId,
-                  courseId: c.id,
-                  assignedById: c.createdById || userId,
-                  mandatory: true,
-                  status: 'ASSIGNED',
-                  dueAt,
-                },
-              }).catch(() => null)
-            })
-          )
-        }
-      }
-    } catch { /* non-blocking */ }
-  }
-
   const published = await prisma.course.findMany({
-    where: { status: 'PUBLISHED' },
+    where: {
+      status: 'PUBLISHED',
+      OR: [
+        { visibility: 'PUBLIC' },
+        ...(userId ? [{ assignments: { some: { userId } } }] : []),
+      ],
+    },
     include: {
       modules: {
         include: {
@@ -727,7 +691,10 @@ export async function getCourseCatalog(userId: string): Promise<CourseCatalogIte
 
 export async function getPublicCatalogue() {
   const published = await prisma.course.findMany({
-    where: { status: 'PUBLISHED' },
+    where: {
+      status: 'PUBLISHED',
+      visibility: 'PUBLIC',
+    },
     include: {
       modules: {
         include: {
@@ -771,54 +738,6 @@ export async function getPublicCatalogue() {
 
 export async function getMandatoryTrainingForUser(userId: string) {
   if (!userId) return []
-
-  try {
-    // 1. Auto-assign any published mandatory courses (including RAC-101) if not already assigned
-    const publishedCourses = await prisma.course.findMany({
-      where: {
-        status: 'PUBLISHED',
-        OR: [
-          { isMandatory: true },
-          { code: 'RAC-101' },
-        ],
-      },
-      select: { id: true, createdById: true, defaultDeadlineDays: true },
-    })
-
-    if (publishedCourses.length > 0) {
-      const existingAssignments = await prisma.courseAssignment.findMany({
-        where: {
-          userId,
-          courseId: { in: publishedCourses.map((c) => c.id) },
-        },
-        select: { courseId: true },
-      })
-      const existingIds = new Set(existingAssignments.map((a) => a.courseId))
-      const missing = publishedCourses.filter((c) => !existingIds.has(c.id))
-
-      if (missing.length > 0) {
-        await Promise.all(
-          missing.map((c) => {
-            const dueAt = c.defaultDeadlineDays
-              ? new Date(Date.now() + c.defaultDeadlineDays * 24 * 60 * 60 * 1000)
-              : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-            return prisma.courseAssignment.create({
-              data: {
-                userId,
-                courseId: c.id,
-                assignedById: c.createdById || userId,
-                mandatory: true,
-                status: 'ASSIGNED',
-                dueAt,
-              },
-            }).catch(() => null)
-          })
-        )
-      }
-    }
-  } catch (err) {
-    console.warn('[getMandatoryTrainingForUser] Auto-assignment notice:', err)
-  }
 
   const assignments = await prisma.courseAssignment.findMany({
     where: { userId, mandatory: true },

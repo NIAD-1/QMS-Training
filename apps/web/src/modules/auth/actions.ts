@@ -46,10 +46,13 @@ function isValidNafdacEmail(email: string): boolean {
 
 async function autoAssignMandatoryCourses(userId: string) {
   try {
+    // Only agency-wide PUBLIC mandatory courses are auto-assigned globally.
+    // Private mandatory courses are strictly targeted and must only be assigned via invite code or admin assignment.
     const publishedCourses = await prisma.course.findMany({
       where: {
         status: 'PUBLISHED',
-        OR: [{ isMandatory: true }, { code: 'RAC-101' }],
+        isMandatory: true,
+        visibility: 'PUBLIC',
       },
       select: { id: true, createdById: true, defaultDeadlineDays: true },
     })

@@ -211,7 +211,7 @@ export default function InviteCodesPage() {
               onChange={(e) => setCourseId(e.target.value)}
               style={{ width: '100%', padding: '0.625rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '0.95rem' }}
             >
-              <option value="">All Mandatory Courses (Default)</option>
+              <option value="">None (Account access only — assign courses later)</option>
               {publishedCourses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.code} — {c.title}
@@ -238,11 +238,11 @@ export default function InviteCodesPage() {
 
             {newCodeCourse ? (
               <div style={{ margin: '0.5rem 0 1rem', padding: '0.55rem 0.85rem', backgroundColor: '#e0f2fe', borderRadius: '6px', border: '1px solid #bae6fd', color: '#0369a1', fontSize: '0.85rem' }}>
-                🎯 <strong>Attached Training:</strong> {newCodeCourse.code} {newCodeCourse.title ? `— ${newCodeCourse.title}` : ''} (will be immediately assigned to staff upon activation)
+                🎯 <strong>Attached Training:</strong> {newCodeCourse.code} {newCodeCourse.title ? `— ${newCodeCourse.title}` : ''} (will be assigned to staff dashboard immediately upon activation)
               </div>
             ) : (
-              <div style={{ margin: '0.5rem 0 1rem', padding: '0.55rem 0.85rem', backgroundColor: '#f0fdf4', borderRadius: '6px', border: '1px solid #bbf7d0', color: '#166534', fontSize: '0.85rem' }}>
-                🎯 <strong>Attached Training:</strong> All published mandatory courses will be automatically assigned on activation.
+              <div style={{ margin: '0.5rem 0 1rem', padding: '0.55rem 0.85rem', backgroundColor: '#f8fafc', borderRadius: '6px', border: '1px solid #e2e8f0', color: '#475569', fontSize: '0.85rem' }}>
+                ℹ️ <strong>Attached Training:</strong> None selected. Staff will only receive trainings explicitly assigned to them by an administrator.
               </div>
             )}
             
@@ -320,7 +320,7 @@ export default function InviteCodesPage() {
                           🎓 {code.metadata.courseCode}
                         </span>
                       ) : (
-                        <span style={{ fontSize: '0.8rem', color: '#64748b' }}>All Mandatory</span>
+                        <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>None (General Access)</span>
                       )}
                     </td>
                     <td style={{ padding: '0.75rem' }}>
