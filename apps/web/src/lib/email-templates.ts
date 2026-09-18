@@ -122,27 +122,58 @@ export function courseAssignmentTemplate(userName: string, courseTitle: string, 
 export function certificateIssuedTemplate(userName: string, courseTitle: string, certNumber: string, verifyUrl: string) {
   const content = `
     <div style="text-align: center; margin-bottom: 24px;">
-      <div style="background-color: #ecfdf5; color: #059669; display: inline-block; padding: 8px 16px; border-radius: 20px; font-weight: bold; font-size: 14px; border: 1px solid #a7f3d0;">
-        Certificate Issued Successfully
+      <div style="background-color: #ecfdf5; color: #059669; display: inline-block; padding: 8px 20px; border-radius: 24px; font-weight: 800; font-size: 14px; border: 1px solid #a7f3d0; letter-spacing: 0.5px;">
+        🎉 COURSE COMPLETED & CERTIFICATE ISSUED
       </div>
     </div>
-    <p>Dear <strong>${userName}</strong>,</p>
-    <p>Congratulations on successfully completing the training course:</p>
-    <p style="font-weight: 600; font-size: 18px; color: ${NAFDAC_BLUE}; text-align: center; margin: 24px 0;">${courseTitle}</p>
-    <p>Your official Certificate of Completion has been generated and recorded in the central QMS registry.</p>
-    <table style="width: 100%; border-collapse: collapse; margin: 24px 0; background-color: #f8fafc; border-radius: 6px; overflow: hidden; border: 1px solid #e2e8f0;">
+
+    <p style="font-size: 16px; margin: 0 0 16px 0;">Dear <strong>${userName}</strong>,</p>
+
+    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 20px 0; color: #334155;">
+      Hearty congratulations! You have successfully satisfied all course prerequisites, completed the required instructional modules, and passed the final Quality Management System assessment for:
+    </p>
+
+    <div style="background-color: #f0fdf4; border-left: 5px solid ${NAFDAC_GREEN}; padding: 18px 20px; margin: 24px 0; border-radius: 0 8px 8px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+      <p style="margin: 0 0 4px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: #065f46;">Accredited Course</p>
+      <h3 style="margin: 0; color: #0f5132; font-size: 19px; line-height: 1.4;">${courseTitle}</h3>
+    </div>
+
+    <p style="font-size: 14px; color: #475569; margin: 0 0 16px 0;">
+      Your official <strong>NAFDAC Certificate of Completion</strong> has been cryptographically registered in the central institutional QMS compliance audit registry:
+    </p>
+
+    <table style="width: 100%; border-collapse: collapse; margin: 20px 0; background-color: #f8fafc; border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0;">
       <tr>
-        <td style="padding: 12px 16px; color: #64748b; font-size: 14px; border-bottom: 1px solid #e2e8f0;">Certificate ID</td>
-        <td style="padding: 12px 16px; font-family: monospace; font-weight: 600; color: #0f172a; border-bottom: 1px solid #e2e8f0;">${certNumber}</td>
+        <td style="padding: 12px 18px; color: #64748b; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e2e8f0; width: 38%;">Certificate ID</td>
+        <td style="padding: 12px 18px; font-family: monospace; font-weight: 700; color: #0f172a; font-size: 14px; border-bottom: 1px solid #e2e8f0;">${certNumber}</td>
       </tr>
       <tr>
-        <td style="padding: 12px 16px; color: #64748b; font-size: 14px;">Issue Date</td>
-        <td style="padding: 12px 16px; font-weight: 600; color: #0f172a;">${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+        <td style="padding: 12px 18px; color: #64748b; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e2e8f0;">Issue Date</td>
+        <td style="padding: 12px 18px; font-weight: 600; color: #0f172a; font-size: 14px; border-bottom: 1px solid #e2e8f0;">${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</td>
+      </tr>
+      <tr>
+        <td style="padding: 12px 18px; color: #64748b; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e2e8f0;">Status</td>
+        <td style="padding: 12px 18px; font-weight: 700; color: #059669; font-size: 14px; border-bottom: 1px solid #e2e8f0;">Verified & Valid (Director-General Endorsed)</td>
+      </tr>
+      <tr>
+        <td style="padding: 12px 18px; color: #64748b; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Registry Authority</td>
+        <td style="padding: 12px 18px; font-weight: 600; color: #0f172a; font-size: 14px;">Directorate of Quality Management Systems (QMS)</td>
       </tr>
     </table>
-    <p>You can view, download, or print your official certificate at any time using the link below.</p>
+
+    <div style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 16px; margin: 24px 0;">
+      <p style="margin: 0 0 6px 0; font-weight: 700; color: #1d4ed8; font-size: 14px;">🎓 How to Access & Save Your Certificate (PDF):</p>
+      <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">
+        Click the green <strong>"Download Certificate (PDF) 🎓"</strong> button below to open your verified credential. You can instantly download your high-resolution A4 landscape PDF or send it to your printer.
+      </p>
+    </div>
+
+    <p style="font-size: 13px; color: #64748b; line-height: 1.5; margin: 24px 0 0 0;">
+      Direct Certificate Link:<br/>
+      <a href="${verifyUrl}" style="color: #0284c7; word-break: break-all; font-size: 12px;">${verifyUrl}</a>
+    </p>
   `
-  return getBaseTemplate(`Certificate Issued: ${courseTitle}`, content, { text: 'View & Print Certificate', url: verifyUrl })
+  return getBaseTemplate(`🎉 Congratulations on Completing ${courseTitle}`, content, { text: 'Download Certificate (PDF) 🎓', url: verifyUrl })
 }
 
 export function liveTrainingInviteTemplate(userName: string, sessionTitle: string, startsAt: Date, sessionUrl: string) {

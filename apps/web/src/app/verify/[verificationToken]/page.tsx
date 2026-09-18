@@ -57,7 +57,7 @@ export default async function VerifyCertificatePage({
     <main className="verify-shell" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', padding: '2.5rem 1.5rem', alignItems: 'center' }}>
       
       {isSample && (
-        <div style={{
+        <div className="no-print" style={{
           width: '100%',
           maxWidth: '900px',
           padding: '0.85rem 1.25rem',
@@ -146,7 +146,11 @@ export default async function VerifyCertificatePage({
           )}
           
           {isValid && (
-            <PrintCertificateButton />
+            <PrintCertificateButton
+              certNumber={cert.certificateNumber}
+              courseCode={course?.code}
+              recipientName={user?.name}
+            />
           )}
         </div>
       </div>
@@ -309,7 +313,7 @@ export default async function VerifyCertificatePage({
         </dl>
       </section>
 
-      <div style={{ marginTop: '1rem' }}>
+      <div className="no-print" style={{ marginTop: '1rem' }}>
         <Link href="/dashboard" style={{ color: '#0d83c2', fontWeight: 600, fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           Return to Dashboard

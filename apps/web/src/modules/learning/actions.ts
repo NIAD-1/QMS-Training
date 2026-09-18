@@ -305,63 +305,91 @@ async function checkAndUpdateCourseCompletion(userId: string, courseId: string) 
 
 async function autoIssueCertificate(userId: string, courseId: string) {
   try {
-    const existingCert = await prisma.certificate.findFirst({
+    let cert = await prisma.certificate.findFirst({
       where: { userId, courseId },
     })
-
-    if (existingCert) return
 
     const course = await prisma.course.findUnique({
       where: { id: courseId },
     })
 
-    const certificateExpiryDays = course?.certificateExpiryDays ?? null
-    const now = new Date()
-    const expiresAt = certificateExpiryDays
-      ? new Date(now.getTime() + certificateExpiryDays * 24 * 60 * 60 * 1000)
-      : null
-
-    const certNumber = `NAFDAC-${course?.code || 'QMS'}-${Date.now().toString(36).toUpperCase()}`
-    const verificationToken = crypto.randomUUID()
-
-    await prisma.certificate.create({
-      data: {
-        userId,
-        courseId,
-        certificateNumber: certNumber,
-        verificationToken,
-        issuedAt: now,
-        expiresAt,
-      },
-    })
-
-    try {
-      await logAuditAction({
-        action: 'CERTIFICATE_ISSUED',
-        entityType: 'CERTIFICATE',
-        entityId: certNumber,
-        actorUserId: userId,
-        metadata: { courseId },
-      })
-    } catch (e) {}
-
     const user = await prisma.user.findUnique({
       where: { id: userId },
     })
 
-    if (user?.email) {
-      try {
-        const verifyUrl = process.env.NEXT_PUBLIC_APP_URL
-          ? `${process.env.NEXT_PUBLIC_APP_URL}/verify/${verificationToken}`
-          : `https://qlms.netlify.app/verify/${verificationToken}`
-        const emailBody = certificateIssuedTemplate(user.name || 'Learner', course?.title ?? 'QMS Course', certNumber, verifyUrl)
-        await queueEmailNotification({
-          recipientEmail: user.email,
-          subject: `Certificate Issued: ${course?.title ?? 'QMS Course'}`,
-          body: emailBody,
+    if (!cert) {
+      const certificateExpiryDays = course?.certificateExpiryDays ?? null
+      const now = new Date()
+      const expiresAt = certificateExpiryDays
+        ? new Date(now.getTime() + certificateExpiryDays * 24 * 60 * 60 * 1000)
+        : null
+
+      const certNumber = `NAFDAC-${course?.code || 'QMS'}-${Date.now().toString(36).toUpperCase()}`
+      const verificationToken = crypto.randomUUID()
+
+      cert = await prisma.certificate.create({
+        data: {
           userId,
-          metadata: { certificateId: certNumber },
+          courseId,
+          certificateNumber: certNumber,
+          verificationToken,
+          issuedAt: now,
+          expiresAt,
+        },
+      })
+
+      try {
+        await logAuditAction({
+          action: 'CERTIFICATE_ISSUED',
+          entityType: 'CERTIFICATE',
+          entityId: certNumber,
+          actorUserId: userId,
+          metadata: { courseId },
         })
+      } catch (e) {}
+    }
+
+    if (user?.email && cert) {
+      try {
+        // Prevent duplicate spam if completed multiple times in quick succession (5-minute window)
+        const recentEmail = await prisma.emailNotification.findFirst({
+          where: {
+            recipientEmail: user.email,
+            subject: { contains: course?.title ?? 'Course' },
+            createdAt: { gte: new Date(Date.now() - 5 * 60 * 1000) },
+          },
+        })
+
+        if (!recentEmail) {
+          const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qlms.netlify.app'
+          const verifyUrl = `${baseUrl}/verify/${cert.verificationToken}`
+          const emailBody = certificateIssuedTemplate(
+            user.name || 'Learner',
+            course?.title ?? 'QMS Course',
+            cert.certificateNumber,
+            verifyUrl,
+          )
+
+          // 1. Congratulatory email directly to the course completer
+          await queueEmailNotification({
+            recipientEmail: user.email,
+            subject: `🎉 Congratulations on Completing ${course?.title ?? 'QMS Course'}!`,
+            body: emailBody,
+            userId,
+            metadata: { certificateId: cert.certificateNumber, courseId },
+          })
+
+          // 2. Alert notification to QMS Directorate / Admin
+          const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || 'qms.office@nafdac.gov.ng'
+          if (adminEmail && adminEmail.toLowerCase() !== user.email.toLowerCase()) {
+            await queueEmailNotification({
+              recipientEmail: adminEmail,
+              subject: `🎓 Course Completion Notice: ${user.name || 'Officer'} completed ${course?.title ?? 'QMS Course'}`,
+              body: emailBody,
+              metadata: { certificateId: cert.certificateNumber, courseId, completedBy: user.email },
+            })
+          }
+        }
       } catch (emailErr) {
         console.warn('Non-critical: queueEmailNotification error in autoIssueCertificate:', emailErr)
       }
