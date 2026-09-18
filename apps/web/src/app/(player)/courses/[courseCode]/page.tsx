@@ -1,4 +1,5 @@
-import { notFound } from 'next/navigation'
+import Link from 'next/link'
+import Image from 'next/image'
 
 import { CourseReaderClient } from './course-reader-client'
 import { requireUser } from '@/modules/auth/authorization'
@@ -14,7 +15,68 @@ export default async function CoursePlayerPage({ params }: Props) {
   const course = await getCourseDetail(courseCode, user.id)
 
   if (!course) {
-    notFound()
+    return (
+      <main style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '2rem',
+        backgroundColor: '#f4f6f8',
+        fontFamily: 'Inter, system-ui, sans-serif'
+      }}>
+        <div style={{
+          maxWidth: '520px',
+          width: '100%',
+          backgroundColor: '#ffffff',
+          borderRadius: '16px',
+          padding: '2.5rem',
+          textAlign: 'center',
+          boxShadow: '0 10px 30px rgba(0,0,0,0.06)',
+          border: '1px solid #e2e8f0'
+        }}>
+          <Image src="/nafdac-logo.png" alt="NAFDAC Logo" width={72} height={72} style={{ margin: '0 auto 1.25rem' }} priority />
+          <h2 style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f5132', marginBottom: '0.6rem' }}>
+            Curriculum Module Not Found
+          </h2>
+          <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '2rem' }}>
+            Course code <strong style={{ color: '#0f172a' }}>{courseCode}</strong> is not published or could not be found in your assigned curriculum.
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <Link
+              href="/dashboard"
+              style={{
+                display: 'inline-block',
+                padding: '0.85rem 1.5rem',
+                backgroundColor: '#0f5132',
+                color: '#ffffff',
+                borderRadius: '8px',
+                fontWeight: 700,
+                textDecoration: 'none',
+                fontSize: '0.95rem'
+              }}
+            >
+              Return to Academy Dashboard →
+            </Link>
+            <Link
+              href="/dashboard/catalogue"
+              style={{
+                display: 'inline-block',
+                padding: '0.85rem 1.5rem',
+                backgroundColor: '#f1f5f9',
+                color: '#334155',
+                borderRadius: '8px',
+                fontWeight: 600,
+                textDecoration: 'none',
+                fontSize: '0.95rem'
+              }}
+            >
+              Browse Course Catalogue
+            </Link>
+          </div>
+        </div>
+      </main>
+    )
   }
 
   return (
