@@ -481,10 +481,8 @@ export async function loginWithPasswordAction(formData: FormData) {
       }
     } else {
       // User has no custom password set yet
-      if ((user.role === 'ADMIN' || isMasterAdmin) && isDefault) {
-        await saveUserPasswordCredential(user.id, email, password)
-      } else if (isDefault && user.inviteCodeUsed) {
-        // User was previously enrolled with invite code
+      if (isDefault) {
+        // User was provisioned by administrator (e.g. bulk invite or staff directory)
         await saveUserPasswordCredential(user.id, email, password)
       } else {
         await recordFailedLoginInRedis(clientIp)

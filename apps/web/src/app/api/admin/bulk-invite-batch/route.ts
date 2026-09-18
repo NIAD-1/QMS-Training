@@ -40,6 +40,74 @@ export async function POST(req: NextRequest) {
       })
     }
 
+    // Auto-publish any draft courses being assigned
+    for (const course of coursesToAssign) {
+      if (course.status === 'DRAFT') {
+        await prisma.course.update({
+          where: { id: course.id },
+          data: { status: 'PUBLISHED', publishedAt: new Date() },
+        }).catch(() => null)
+      }
+    }
+
+    // Resolve or generate an active Invite Code for this course batch
+    let batchInviteCode = 'NAFDAC-QMS-2026'
+    const primaryCourse = coursesToAssign[0]
+
+    if (primaryCourse) {
+      try {
+        // Look for an existing active invite code created for this course
+        const existingCode = await prisma.inviteCode.findFirst({
+          where: {
+            isActive: true,
+            metadata: {
+              path: ['courseId'],
+              equals: primaryCourse.id,
+            },
+          },
+          orderBy: { createdAt: 'desc' },
+        })
+
+        if (existingCode) {
+          batchInviteCode = existingCode.code
+        } else {
+          // Generate a clean, readable code based on course code
+          const sanitizedCode = primaryCourse.code.replace(/[^A-Z0-9]/gi, '').slice(0, 10).toUpperCase()
+          const baseCode = `QMS-${sanitizedCode}`
+
+          const codeConflict = await prisma.inviteCode.findUnique({
+            where: { code: baseCode },
+          })
+
+          batchInviteCode = codeConflict
+            ? `QMS-${sanitizedCode}-${Math.floor(100 + Math.random() * 900)}`
+            : baseCode
+
+          await prisma.inviteCode.create({
+            data: {
+              code: batchInviteCode,
+              createdBy: adminUser.id,
+              maxUses: 10000,
+              currentUses: 0,
+              isActive: true,
+              metadata: {
+                department: 'Regulatory Operations',
+                role: 'LEARNER',
+                courseId: primaryCourse.id,
+                courseCode: primaryCourse.code,
+                courseTitle: primaryCourse.title,
+              },
+            },
+          }).catch(async () => {
+            const fallback = await prisma.inviteCode.findUnique({ where: { code: baseCode } })
+            if (fallback) batchInviteCode = fallback.code
+          })
+        }
+      } catch (codeErr) {
+        console.warn('Batch invite code resolution note:', codeErr)
+      }
+    }
+
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qlms.netlify.app'
     const results = {
       total: emails.length,
@@ -80,31 +148,24 @@ export async function POST(req: NextRequest) {
               role: 'LEARNER',
               status: 'ACTIVE',
               invitedBy: adminUser.id,
+              inviteCodeUsed: batchInviteCode,
             },
           })
           results.created++
         } else {
           results.existing++
-          if (recipient.name && (!user.name || user.name.includes('@'))) {
-            await prisma.user.update({
-              where: { id: user.id },
-              data: {
-                name: recipient.name,
-                ...(recipient.department ? { department: recipient.department } : {}),
-              },
-            }).catch(() => null)
-          }
+          await prisma.user.update({
+            where: { id: user.id },
+            data: {
+              inviteCodeUsed: user.inviteCodeUsed || batchInviteCode,
+              ...(recipient.name && (!user.name || user.name.includes('@')) ? { name: recipient.name } : {}),
+              ...(recipient.department ? { department: recipient.department } : {}),
+            },
+          }).catch(() => null)
         }
 
         // Assign courses
         for (const course of coursesToAssign) {
-          if (course.status === 'DRAFT') {
-            await prisma.course.update({
-              where: { id: course.id },
-              data: { status: 'PUBLISHED', publishedAt: new Date() },
-            }).catch(() => null)
-          }
-
           const courseDueAt = course.defaultDeadlineDays
             ? new Date(Date.now() + course.defaultDeadlineDays * 24 * 60 * 60 * 1000)
             : dueAt
@@ -128,15 +189,15 @@ export async function POST(req: NextRequest) {
 
         // Send email
         const courseTitle = coursesToAssign.map((c) => c.title).join(', ') || 'NAFDAC QMS Training'
-        const loginUrl = `${appUrl}/login`
-        const emailBody = bulkTrainingInviteTemplate(user.name, courseTitle, loginUrl)
+        const loginUrl = `${appUrl}/login?invite=${batchInviteCode}`
+        const emailBody = bulkTrainingInviteTemplate(user.name, courseTitle, loginUrl, batchInviteCode)
 
         await queueEmailNotification({
           recipientEmail: email,
           subject: `NAFDAC Training Enrollment: ${courseTitle}`,
           body: emailBody,
           userId: user.id,
-          metadata: { bulkInvite: true, courseIds: coursesToAssign.map((c) => c.id) },
+          metadata: { bulkInvite: true, courseIds: coursesToAssign.map((c) => c.id), inviteCode: batchInviteCode },
         }).catch(() => null)
         results.emailsSent++
 
@@ -147,7 +208,7 @@ export async function POST(req: NextRequest) {
           body: `You have been enrolled in: ${courseTitle}`,
           href: coursesToAssign.length === 1 ? `/courses/${coursesToAssign[0].code}` : '/dashboard',
           tone: 'INFO',
-          metadata: { bulkInvite: true },
+          metadata: { bulkInvite: true, inviteCode: batchInviteCode },
         }).catch(() => null)
 
       } catch (itemErr: any) {
@@ -155,7 +216,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ success: true, results })
+    return NextResponse.json({
+      success: true,
+      results,
+      batchInviteCode,
+      courseTitle: primaryCourse?.title || coursesToAssign.map((c) => c.title).join(', ') || 'Mandatory QMS Training',
+      courseCode: primaryCourse?.code || 'QMS',
+    })
   } catch (err: any) {
     return NextResponse.json({ error: err?.message || 'Batch processing failed' }, { status: 500 })
   }

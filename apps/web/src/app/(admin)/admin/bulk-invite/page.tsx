@@ -27,6 +27,72 @@ type StaffRecipient = {
 
 const BATCH_SIZE = 15
 
+function getStaffInstructionsText(code: string, courseCode?: string, courseTitle?: string) {
+  const courseHeader = courseTitle
+    ? `${courseCode ? `${courseCode} — ` : ''}${courseTitle}`
+    : courseCode || 'Mandatory NAFDAC QMS Training'
+
+  return `🏛️ NATIONAL AGENCY FOR FOOD AND DRUG ADMINISTRATION AND CONTROL (NAFDAC)
+QUALITY MANAGEMENT SYSTEM (QMS) TRAINING PORTAL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+MEMORANDUM: INVITATION TO COMPLETE MANDATORY TRAINING
+
+Dear Officer,
+
+You are hereby invited and required to complete the following mandatory QMS training course on the official NAFDAC Training Portal:
+
+📚 COURSE: ${courseHeader}
+🔗 DIRECT ENROLLMENT LINK: https://qlms.netlify.app/login?invite=${code}
+🔑 INVITE CODE: ${code}
+🔐 DEFAULT STAFF PASSWORD: Nafdac@2024
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📋 HOW TO ACCESS AND COMPLETE YOUR TRAINING:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+OPTION A: ACTIVATE WITH DIRECT LINK / INVITE CODE (RECOMMENDED)
+1. Click the direct link above or visit: https://qlms.netlify.app/login
+2. Select "First-Time Activation" (auto-filled if using direct link).
+3. Enter your official email address and create your personal password.
+4. Click "Activate & Sign In".
+
+OPTION B: SIGN IN WITH DEFAULT PASSWORD
+1. Visit: https://qlms.netlify.app/login
+2. Click "Password Sign-In".
+3. Enter your official email and default password: Nafdac@2024
+4. You will be logged straight in to your dashboard!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📋 STEP-BY-STEP COURSE COMPLETION GUIDE:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STEP 1: ACCESS YOUR DASHBOARD
+• Your assigned course will appear under "Assigned Training".
+• Click "Start Course Now".
+
+STEP 2: COMPLETE THE PRE-TEST (DIAGNOSTIC)
+• Complete the brief diagnostic Pre-Test assessment.
+• Submitting the Pre-Test automatically unlocks the training module.
+
+STEP 3: STUDY THE TRAINING MODULE
+• Watch the instructional video lecture and review the official SOP presentation slides.
+• Lesson progress will reach 100% upon study completion.
+
+STEP 4: PASS THE FINAL POST-TEST
+• Click "Proceed to Final Post-Test".
+• Complete the mastery assessment questions (pass score 70% or higher).
+
+STEP 5: EARN & DOWNLOAD YOUR OFFICIAL CERTIFICATE 🎓
+• Immediately upon passing, your official Certificate of Completion is issued with a unique audit verification number.
+• Download or print your certificate directly from the "Certificates" tab.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PORTAL SUPPORT:
+If you experience any difficulties, contact the QMS Secretariat at:
+Email: qms.office@nafdac.gov.ng | Portal: https://qlms.netlify.app
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`
+}
+
 export default function BulkInvitePage() {
   const [emails, setEmails] = useState('')
   const [staffList, setStaffList] = useState<StaffRecipient[]>([])
@@ -35,6 +101,10 @@ export default function BulkInvitePage() {
   const [loading, setLoading] = useState(false)
   const [progress, setProgress] = useState<{ current: number; total: number; percent: number } | null>(null)
   const [result, setResult] = useState<AggregatedResults | null>(null)
+  const [completedInviteCode, setCompletedInviteCode] = useState<string | null>(null)
+  const [completedCourseTitle, setCompletedCourseTitle] = useState<string | null>(null)
+  const [completedCourseCode, setCompletedCourseCode] = useState<string | null>(null)
+  const [copyNotice, setCopyNotice] = useState('')
   const [error, setError] = useState('')
   const [fileMsg, setFileMsg] = useState('')
   const [courses, setCourses] = useState<PublishedCourse[]>([])
@@ -128,6 +198,10 @@ export default function BulkInvitePage() {
 
     setLoading(true)
     setResult(null)
+    setCompletedInviteCode(null)
+    setCompletedCourseTitle(null)
+    setCompletedCourseCode(null)
+    setCopyNotice('')
     setError('')
     setProgress({ current: 0, total: parsedEmails.length, percent: 0 })
 
@@ -181,6 +255,15 @@ export default function BulkInvitePage() {
             if (Array.isArray(data.results.errors)) {
               aggregated.errors.push(...data.results.errors)
             }
+          }
+          if (data.batchInviteCode) {
+            setCompletedInviteCode(data.batchInviteCode)
+          }
+          if (data.courseTitle) {
+            setCompletedCourseTitle(data.courseTitle)
+          }
+          if (data.courseCode) {
+            setCompletedCourseCode(data.courseCode)
           }
         } catch (batchErr: any) {
           aggregated.errors.push(`Batch ${bIndex + 1} (${batch.join(', ')}): ${batchErr?.message || 'Failed'}`)
@@ -315,6 +398,112 @@ export default function BulkInvitePage() {
               {result.errors.map((err: string, i: number) => (
                 <p key={i} style={{ fontSize: '0.8rem', color: '#7f1d1d', margin: '0.2rem 0' }}>{err}</p>
               ))}
+            </div>
+          )}
+
+          {completedInviteCode && (
+            <div style={{
+              marginTop: '1.25rem',
+              padding: '1.5rem',
+              backgroundColor: '#ffffff',
+              border: '2px solid #059669',
+              borderRadius: '12px',
+              boxShadow: '0 4px 12px rgba(5, 150, 105, 0.08)',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
+                <div>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#065f46', backgroundColor: '#ecfdf5', padding: '0.25rem 0.6rem', borderRadius: '4px', border: '1px solid #a7f3d0' }}>
+                    🔑 Course Access Code & Direct Link
+                  </span>
+                  <h4 style={{ margin: '0.4rem 0 0', fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>
+                    {completedCourseCode ? `${completedCourseCode} — ` : ''}{completedCourseTitle || 'Mandatory QMS Training'}
+                  </h4>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const memo = getStaffInstructionsText(completedInviteCode, completedCourseCode || undefined, completedCourseTitle || undefined)
+                    navigator.clipboard.writeText(memo)
+                    setCopyNotice('✓ Copied complete staff instructions to clipboard! Paste into Email, WhatsApp, or Memo.')
+                    setTimeout(() => setCopyNotice(''), 6000)
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    padding: '0.65rem 1.25rem',
+                    backgroundColor: '#0f6c4e',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '8px',
+                    fontWeight: 700,
+                    fontSize: '0.9rem',
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 8px rgba(15, 108, 78, 0.25)',
+                  }}
+                >
+                  📑 Copy Complete Staff Instructions (Email / WhatsApp / Memo)
+                </button>
+              </div>
+
+              {copyNotice && (
+                <div style={{ padding: '0.65rem 1rem', backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '8px', color: '#065f46', fontSize: '0.85rem', fontWeight: 700, marginBottom: '1rem' }}>
+                  {copyNotice}
+                </div>
+              )}
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+                <div style={{ padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+                    🔑 Invite Code
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.35rem' }}>
+                    <code style={{ fontSize: '1.25rem', fontWeight: 800, color: '#065f46', backgroundColor: '#ecfdf5', padding: '0.25rem 0.6rem', borderRadius: '6px', border: '1px solid #a7f3d0', letterSpacing: '0.05em' }}>
+                      {completedInviteCode}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(completedInviteCode)
+                        setCopyNotice(`✓ Copied code ${completedInviteCode}`)
+                        setTimeout(() => setCopyNotice(''), 3000)
+                      }}
+                      style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem', fontWeight: 600, border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', cursor: 'pointer' }}
+                    >
+                      Copy Code
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+                    🔗 Direct Enrollment Link
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.35rem' }}>
+                    <input
+                      type="text"
+                      readOnly
+                      value={`https://qlms.netlify.app/login?invite=${completedInviteCode}`}
+                      style={{ width: '100%', fontSize: '0.8rem', padding: '0.35rem 0.5rem', backgroundColor: '#fff', border: '1px solid #cbd5e1', borderRadius: '6px', color: '#334155' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(`https://qlms.netlify.app/login?invite=${completedInviteCode}`)
+                        setCopyNotice('✓ Copied direct link to clipboard')
+                        setTimeout(() => setCopyNotice(''), 3000)
+                      }}
+                      style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem', fontWeight: 600, border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                    >
+                      Copy Link
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ marginTop: '0.85rem', padding: '0.75rem 1rem', backgroundColor: '#eff6ff', borderRadius: '8px', border: '1px solid #bfdbfe', fontSize: '0.85rem', color: '#1e40af' }}>
+                💡 <strong>Dual Access Note:</strong> Staff who already have accounts or cannot find their email can also sign in directly on the <strong>Password Sign-In</strong> tab using their email and default password: <code>Nafdac@2024</code>.
+              </div>
             </div>
           )}
         </div>
