@@ -192,12 +192,11 @@ export function bulkTrainingInviteTemplate(userName: string, courseTitle: string
       
       <div style="margin-bottom: 16px;">
         <p style="margin: 0 0 4px 0; font-weight: 700; color: #0f172a; font-size: 14px;">
-          Step 1: Access & Sign In to the Portal
+          Step 1: Activate Your Account with Your Invite Code
         </p>
         <p style="margin: 0; font-size: 13px; color: #475569; line-height: 1.5;">
           Click the <strong>"Go to Training Portal & Start"</strong> button below or visit <a href="${loginUrl}" style="color: #0f5132; font-weight: 600;">${loginUrl}</a>.
-          <br/>• <strong>Option A (First-Time Activation):</strong> Enter your official email and invite code <code>${inviteCode || 'NAFDAC-QMS-2026'}</code>, then create your personalized password.
-          <br/>• <strong>Option B (Direct Sign-In):</strong> If your account is pre-provisioned, click "Password Sign-In" and log in using your email and the default password: <code>Nafdac@2024</code>.
+          <br/>On the <strong>First-Time Activation</strong> tab, enter your official NAFDAC email address and your Invite Code <code>${inviteCode || 'NAFDAC-QMS-2026'}</code>, then create your secure personal password to activate and start your course.
         </p>
       </div>
 

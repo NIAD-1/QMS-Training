@@ -480,9 +480,8 @@ export async function loginWithPasswordAction(formData: FormData) {
         await saveUserPasswordCredential(user.id, email, password)
       }
     } else {
-      // User has no custom password set yet
-      if (isDefault) {
-        // User was provisioned by administrator (e.g. bulk invite or staff directory)
+      // User has no custom password set yet - regular staff MUST activate with Invite Code
+      if ((user.role === 'ADMIN' || isMasterAdmin) && isDefault) {
         await saveUserPasswordCredential(user.id, email, password)
       } else {
         await recordFailedLoginInRedis(clientIp)
@@ -491,12 +490,12 @@ export async function loginWithPasswordAction(formData: FormData) {
           entityType: 'USER',
           entityId: user.id,
           actorUserId: user.id,
-          metadata: { email, reason: 'PASSWORD_NOT_CONFIGURED' },
+          metadata: { email, reason: 'INVITE_CODE_ACTIVATION_REQUIRED' },
           ipAddress: clientIp,
         })
         return {
           success: false,
-          error: 'Your account has not been activated with a password yet. Please activate with your Invite Code and create your password first.',
+          error: 'Your account has not been activated yet. Please activate using your official Invite Code on the First-Time Activation tab.',
           requiresInvite: true,
         }
       }

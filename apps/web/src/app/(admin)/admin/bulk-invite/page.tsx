@@ -44,27 +44,17 @@ You are hereby invited and required to complete the following mandatory QMS trai
 📚 COURSE: ${courseHeader}
 🔗 DIRECT ENROLLMENT LINK: https://qlms.netlify.app/login?invite=${code}
 🔑 INVITE CODE: ${code}
-🔐 DEFAULT STAFF PASSWORD: Nafdac@2024
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-📋 HOW TO ACCESS AND COMPLETE YOUR TRAINING:
+📋 STEP-BY-STEP INSTRUCTIONS ON HOW TO USE THE SITE:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-OPTION A: ACTIVATE WITH DIRECT LINK / INVITE CODE (RECOMMENDED)
+STEP 1: ACTIVATE YOUR ACCOUNT WITH YOUR INVITE CODE
 1. Click the direct link above or visit: https://qlms.netlify.app/login
-2. Select "First-Time Activation" (auto-filled if using direct link).
-3. Enter your official email address and create your personal password.
-4. Click "Activate & Sign In".
-
-OPTION B: SIGN IN WITH DEFAULT PASSWORD
-1. Visit: https://qlms.netlify.app/login
-2. Click "Password Sign-In".
-3. Enter your official email and default password: Nafdac@2024
-4. You will be logged straight in to your dashboard!
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-📋 STEP-BY-STEP COURSE COMPLETION GUIDE:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+2. Select the "First-Time Activation" tab (auto-filled if using direct link).
+3. Enter your official NAFDAC email address (e.g. name.surname@nafdac.gov.ng).
+4. Create a secure personal password (minimum 8 characters, at least 1 uppercase letter and 1 number).
+5. Click "Activate & Sign In".
 
 STEP 1: ACCESS YOUR DASHBOARD
 • Your assigned course will appear under "Assigned Training".
@@ -501,8 +491,8 @@ export default function BulkInvitePage() {
                 </div>
               </div>
 
-              <div style={{ marginTop: '0.85rem', padding: '0.75rem 1rem', backgroundColor: '#eff6ff', borderRadius: '8px', border: '1px solid #bfdbfe', fontSize: '0.85rem', color: '#1e40af' }}>
-                💡 <strong>Dual Access Note:</strong> Staff who already have accounts or cannot find their email can also sign in directly on the <strong>Password Sign-In</strong> tab using their email and default password: <code>Nafdac@2024</code>.
+              <div style={{ marginTop: '0.85rem', padding: '0.75rem 1rem', backgroundColor: '#f0fdf4', borderRadius: '8px', border: '1px solid #bbf7d0', fontSize: '0.85rem', color: '#166534' }}>
+                ℹ️ <strong>Staff Activation:</strong> All officers must activate their account on the <strong>First-Time Activation</strong> tab using their official email and this Invite Code (or the direct link) to create their password and access their course.
               </div>
             </div>
           )}
