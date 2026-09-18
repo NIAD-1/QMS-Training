@@ -23,15 +23,35 @@ export default async function CertificatesPage() {
         <p className="header-copy">
           View and verify your earned training completion certificates.
         </p>
+        <div style={{ marginTop: '1rem' }}>
+          <a
+            href="/verify/sample"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="button-secondary"
+            style={{ padding: '0.45rem 1rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', textDecoration: 'none' }}
+          >
+            👁️ Preview Official Certificate Template
+          </a>
+        </div>
       </header>
 
       {certificateViews.length === 0 ? (
         <section className="feature-panel" style={{ textAlign: 'center', padding: '3rem 2rem' }}>
           <p className="panel-label" style={{ margin: '0 auto', width: 'fit-content' }}>No Certificates</p>
           <h3>No certificates earned yet</h3>
-          <p className="panel-copy" style={{ maxWidth: '32rem', margin: '0 auto' }}>
+          <p className="panel-copy" style={{ maxWidth: '32rem', margin: '0 auto 1.5rem' }}>
             Complete assigned training courses and pass assessments to earn certificates. Your certificates will appear here.
           </p>
+          <a
+            href="/verify/sample"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="button-primary"
+            style={{ padding: '0.6rem 1.25rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', textDecoration: 'none' }}
+          >
+            👁️ View Sample Certificate Preview →
+          </a>
         </section>
       ) : (
         <section className="certificate-library-grid">

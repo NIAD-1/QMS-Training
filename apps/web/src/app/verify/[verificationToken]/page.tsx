@@ -13,21 +13,75 @@ export default async function VerifyCertificatePage({
   const { verificationToken } = await params
   const token = decodeURIComponent(verificationToken)
 
-  const cert = await prisma.certificate.findUnique({
-    where: { verificationToken: token },
-  })
+  let cert: any
+  let user: any
+  let course: any
+  let isValid = true
+  const isSample = token === 'sample' || token === 'preview'
 
-  if (!cert) {
-    notFound()
+  if (isSample) {
+    cert = {
+      id: 'sample-cert-id',
+      certificateNumber: 'NAF-QMS-2026-00892',
+      verificationToken: 'sample',
+      issuedAt: new Date(),
+      expiresAt: null,
+      revokedAt: null,
+    }
+    user = {
+      id: 'sample-user',
+      name: 'Dr. Fatima Abdullahi',
+      email: 'f.abdullahi@nafdac.gov.ng',
+      department: 'Planning, Research & Statistics',
+    }
+    course = {
+      id: 'sample-course',
+      title: 'Standard Operating Procedures (SOPs) of SOP',
+      code: 'QMS-AWT-026-01',
+    }
+  } else {
+    cert = await prisma.certificate.findUnique({
+      where: { verificationToken: token },
+    })
+
+    if (!cert) {
+      notFound()
+    }
+
+    user = await getUserById(cert.userId)
+    course = await getCourseById(cert.courseId)
+    isValid = !cert.revokedAt
   }
-
-  const user = await getUserById(cert.userId)
-  const course = await getCourseById(cert.courseId)
-
-  const isValid = !cert.revokedAt
 
   return (
     <main className="verify-shell" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', padding: '2.5rem 1.5rem', alignItems: 'center' }}>
+      
+      {isSample && (
+        <div style={{
+          width: '100%',
+          maxWidth: '900px',
+          padding: '0.85rem 1.25rem',
+          backgroundColor: '#eff6ff',
+          border: '1px solid #bfdbfe',
+          borderRadius: '10px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '1rem',
+          flexWrap: 'wrap',
+          color: '#1e40af',
+          fontSize: '0.88rem',
+          fontWeight: 600,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <span style={{ fontSize: '1.2rem' }}>👁️</span>
+            <span>Official Certificate Template Preview — This is exactly how certificates appear for all officers upon completing courses and passing post-tests.</span>
+          </div>
+          <Link href="/dashboard" style={{ fontSize: '0.82rem', color: '#1d4ed8', textDecoration: 'underline' }}>
+            Return to Dashboard →
+          </Link>
+        </div>
+      )}
       
       {/* 1. Header controls (Verification Badge and Print Button) */}
       <div className="verify-action-bar" style={{ 

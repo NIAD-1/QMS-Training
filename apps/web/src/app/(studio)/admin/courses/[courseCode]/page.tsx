@@ -336,10 +336,18 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                   <span>Post-Test</span>
                 </div>
                 <div className="pipeline-connector"></div>
-                <div className="pipeline-step">
-                  <div className="pipeline-number">🎓</div>
-                  <span>Certificate</span>
-                </div>
+                <a
+                  href="/verify/sample"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ textDecoration: 'none', color: 'inherit' }}
+                  title="Click to preview official certificate template"
+                >
+                  <div className="pipeline-step configured" style={{ cursor: 'pointer' }}>
+                    <div className="pipeline-number">🎓</div>
+                    <span>Certificate ↗</span>
+                  </div>
+                </a>
               </div>
 
               <div className="quiz-builders-container">
