@@ -300,7 +300,7 @@ export default async function DashboardPage() {
   const firstName = user.name.split(' ')[0]
 
   return (
-    <div style={{ backgroundColor: '#fcfcfc', minHeight: '100vh', fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div className="home-page-simple" style={{ backgroundColor: '#fcfcfc', minHeight: '100vh', fontFamily: 'Inter, system-ui, sans-serif' }}>
       
       {/* ── Top Notice Bar (From Reference Screenshot) ────────────────────────── */}
       <div style={{
@@ -322,142 +322,36 @@ export default async function DashboardPage() {
         <span style={{ cursor: 'pointer', opacity: 0.6, fontSize: '0.9rem' }}>✕</span>
       </div>
 
-      {/* ── Iconic iLearn Colorful Hero Banner ───────────────────────────────── */}
-      <section
-        style={{
-          position: 'relative',
-          overflow: 'hidden',
-          minHeight: '220px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '2.5rem 1.5rem',
-          // Distinct organic color bands matching Image 2: Coral Red -> Sand Apricot -> Royal Azure Blue
-          background: 'linear-gradient(105deg, #e65142 0%, #eb5b4a 30%, #f4ac79 33%, #f3ba88 64%, #1f72ba 67%, #1a64a8 100%)',
-          color: '#ffffff',
-          boxShadow: 'inset 0 -4px 12px rgba(0,0,0,0.06)',
-        }}
-        role="banner"
-      >
-        {/* Left hand-drawn white doodle whirl */}
-        <div style={{
-          position: 'absolute',
-          left: '8%',
-          top: '30%',
-          opacity: 0.85,
-          pointerEvents: 'none',
-        }}>
-          <svg width="84" height="64" viewBox="0 0 100 80" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round">
-            <path d="M20,15 C45,5 85,10 80,30 C75,50 30,55 35,65 C40,75 70,75 75,70" />
-            <ellipse cx="50" cy="20" rx="35" ry="12" strokeWidth="2.5" />
-            <path d="M40 32 L48 70" strokeWidth="2.5" />
-            <path d="M60 32 L54 70" strokeWidth="2.5" />
-          </svg>
+      {/* ── NAFDAC Green Hero Banner ────────────────────────────────────────── */}
+      <section className="home-banner" aria-label="Welcome banner" role="banner">
+        <div className="home-banner-art" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <span />
         </div>
-
-        {/* Right hand-drawn white doodle whirl */}
-        <div style={{
-          position: 'absolute',
-          right: '8%',
-          top: '30%',
-          opacity: 0.85,
-          pointerEvents: 'none',
-        }}>
-          <svg width="84" height="64" viewBox="0 0 100 80" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round">
-            <path d="M20,15 C45,5 85,10 80,30 C75,50 30,55 35,65 C40,75 70,75 75,70" />
-            <ellipse cx="50" cy="20" rx="35" ry="12" strokeWidth="2.5" />
-            <path d="M40 32 L48 70" strokeWidth="2.5" />
-            <path d="M60 32 L54 70" strokeWidth="2.5" />
-          </svg>
-        </div>
-
-        {/* Center Text: GET CURIOUS with handwritten looped underline */}
-        <div style={{ position: 'relative', zIndex: 2, textAlign: 'center' }}>
-          <h1
-            style={{
-              fontFamily: "'Comic Sans MS', 'Chalkboard SE', 'Caveat', 'Marker Felt', cursive, sans-serif",
-              fontSize: 'clamp(3.2rem, 7vw, 5.2rem)',
-              fontWeight: 900,
-              color: '#111827',
-              margin: '0',
-              lineHeight: 1,
-              letterSpacing: '-0.02em',
-              display: 'inline-block',
-              position: 'relative',
-              textShadow: '0 1px 2px rgba(255,255,255,0.4)',
-            }}
-          >
-            GET CURIOUS
-            {/* Hand-drawn white looped underline matching reference */}
-            <svg
-              style={{
-                position: 'absolute',
-                left: '-5%',
-                bottom: '-24px',
-                width: '110%',
-                height: '42px',
-                pointerEvents: 'none',
-              }}
-              viewBox="0 0 320 40"
-              fill="none"
-              stroke="#ffffff"
-              strokeWidth="4.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M10 24 C 60 12, 140 8, 220 18 C 260 23, 290 26, 310 18 C 300 32, 240 34, 180 30 C 100 24, 40 30, 20 26" />
-            </svg>
-          </h1>
-
-          <p
-            style={{
-              fontFamily: "'Comic Sans MS', 'Chalkboard SE', 'Marker Felt', cursive, sans-serif",
-              fontSize: 'clamp(1.4rem, 3.2vw, 2.3rem)',
-              fontWeight: 800,
-              color: '#111827',
-              margin: '1.75rem 0 0',
-              letterSpacing: '-0.01em',
-              textShadow: '0 1px 2px rgba(255,255,255,0.4)',
-            }}
-          >
-            When iLearn, NAFDAC learns
+        <div className="home-banner-copy">
+          <div className="home-banner-eyebrow">
+            Federal Republic of Nigeria • NAFDAC QMS Academy
+          </div>
+          <h2>
+            LEARN<span className="home-banner-highlight">&nbsp;MORE,</span>
+          </h2>
+          <h2>Deliver Excellence</h2>
+          <p className="home-banner-tagline">
+            When you learn, the nation benefits.
           </p>
         </div>
       </section>
 
-      {/* ── Solid Blue Greeting Ribbon (Reference Style) ────────────────────── */}
-      <section
-        style={{
-          backgroundColor: '#0072bc',
-          color: '#ffffff',
-          padding: '0.85rem 1.5rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '0.75rem',
-          fontSize: '0.98rem',
-          fontWeight: 600,
-          letterSpacing: '0.01em',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.05)',
-        }}
-        aria-label="Personalized greeting"
-      >
+      {/* ── NAFDAC Green Greeting Strip ─────────────────────────────────────── */}
+      <section className="home-greeting-strip" aria-label="Personalized greeting">
         <span>Hello {firstName}, what sparks your curiosity today?</span>
         {unreadNotifications > 0 && (
           <Link
             href="/notifications"
-            style={{
-              backgroundColor: 'rgba(255, 255, 255, 0.25)',
-              color: '#ffffff',
-              padding: '0.15rem 0.65rem',
-              borderRadius: '999px',
-              fontSize: '0.78rem',
-              fontWeight: 800,
-              textDecoration: 'none',
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-            }}
+            className="home-greeting-badge"
+            aria-label={`${unreadNotifications} new notifications`}
           >
             {unreadNotifications} new
           </Link>
@@ -538,8 +432,8 @@ export default async function DashboardPage() {
             <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span style={{ fontSize: '1.4rem' }}>🎓</span> My Assigned Curriculum ({assignedTraining.length})
             </h2>
-            <Link href="/dashboard/mandatory" style={{ color: '#0072bc', fontWeight: 700, fontSize: '0.9rem', textDecoration: 'none' }}>
-              View All Courses →
+            <Link href="/dashboard/mandatory" style={{ color: '#0f5132', fontWeight: 700, fontSize: '0.9rem', textDecoration: 'none' }}>
+              View All Mandatory Courses →
             </Link>
           </div>
 
@@ -562,10 +456,10 @@ export default async function DashboardPage() {
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0072bc', backgroundColor: '#e0f2fe', padding: '0.2rem 0.55rem', borderRadius: '4px' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#065f46', backgroundColor: '#e8f5e9', padding: '0.2rem 0.55rem', borderRadius: '4px' }}>
                     {item.code}
                   </span>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: item.status === 'COMPLETED' ? '#065f46' : '#0369a1', backgroundColor: item.status === 'COMPLETED' ? '#ecfdf5' : '#f0f9ff', padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: item.status === 'COMPLETED' ? '#065f46' : '#047857', backgroundColor: item.status === 'COMPLETED' ? '#ecfdf5' : '#f0fdf4', padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
                     {item.statusLabel}
                   </span>
                 </div>
@@ -588,7 +482,7 @@ export default async function DashboardPage() {
                     <span>{item.progressPercent}%</span>
                   </div>
                   <div style={{ width: '100%', height: '8px', backgroundColor: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
-                    <div style={{ width: `${item.progressPercent}%`, height: '100%', backgroundColor: '#0072bc', borderRadius: '999px' }} />
+                    <div style={{ width: `${item.progressPercent}%`, height: '100%', backgroundColor: '#0f5132', borderRadius: '999px' }} />
                   </div>
                 </div>
 
@@ -597,7 +491,7 @@ export default async function DashboardPage() {
                     marginTop: '0.5rem',
                     padding: '0.7rem 1rem',
                     borderRadius: '8px',
-                    backgroundColor: item.status === 'COMPLETED' ? '#f0fdf4' : '#0072bc',
+                    backgroundColor: item.status === 'COMPLETED' ? '#f0fdf4' : '#0f5132',
                     color: item.status === 'COMPLETED' ? '#065f46' : '#ffffff',
                     fontWeight: 800,
                     fontSize: '0.88rem',
@@ -613,92 +507,24 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      {/* ── Solid Blue Quick Footer (Matching Reference Screenshot) ──────────── */}
-      <footer
-        style={{
-          backgroundColor: '#0072bc',
-          color: '#ffffff',
-          padding: '2.5rem 1.5rem',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '1.5rem',
-          marginTop: '3rem',
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '2rem', alignItems: 'center' }}>
-          {/* Support / Contact Icon */}
-          <Link
-            href="/help"
-            style={{
-              width: '52px',
-              height: '52px',
-              borderRadius: '50%',
-              border: '2px solid rgba(255,255,255,0.7)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              textDecoration: 'none',
-              transition: 'background 0.2s',
-            }}
-            title="Contact Support"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-            </svg>
-          </Link>
-
-          {/* FAQ Bubble Icon */}
-          <Link
-            href="/help"
-            style={{
-              width: '52px',
-              height: '52px',
-              borderRadius: '50%',
-              border: '2px solid rgba(255,255,255,0.7)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              textDecoration: 'none',
-              fontWeight: 800,
-              fontSize: '0.85rem',
-              letterSpacing: '0.05em',
-            }}
-            title="Frequently Asked Questions"
-          >
-            FAQ
-          </Link>
-
-          {/* Video Tutorial Icon */}
-          <Link
-            href="/dashboard/live"
-            style={{
-              width: '52px',
-              height: '52px',
-              borderRadius: '50%',
-              border: '2px solid rgba(255,255,255,0.7)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              textDecoration: 'none',
-            }}
-            title="Video Tutorials & Live Training"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
-              <line x1="8" y1="21" x2="16" y2="21" />
-              <line x1="12" y1="17" x2="12" y2="21" />
-              <polygon points="10,8 16,10 10,12" fill="currentColor" />
-            </svg>
-          </Link>
-        </div>
-
-        <div style={{ fontSize: '0.78rem', opacity: 0.8, textAlign: 'center' }}>
-          National Agency for Food and Drug Administration and Control (NAFDAC) • Quality Management System Academy
-        </div>
+      {/* ── Quick-Access Footer (NAFDAC Style) ─────────────────────── */}
+      <footer className="home-quick-footer" role="contentinfo" aria-label="Quick links">
+        <Link href="/certificates" className="home-footer-link" aria-label="View your certificates">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" /></svg>
+          <span>Certificates</span>
+        </Link>
+        <Link href="/help" className="home-footer-link" aria-label="Help and Frequently Asked Questions">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z" /></svg>
+          <span>Help &amp; FAQ</span>
+        </Link>
+        <Link href="/courses" className="home-footer-link" aria-label="Browse all available courses">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z" /></svg>
+          <span>All Courses</span>
+        </Link>
+        <Link href="/dashboard/live" className="home-footer-link" aria-label="Microsoft Teams Live Training">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.5 4h-15A2.5 2.5 0 002 6.5v11A2.5 2.5 0 004.5 20h15a2.5 2.5 0 002.5-2.5v-11A2.5 2.5 0 0019.5 4zm-9 11.5l-5-3.5 5-3.5v7zm9 0l-5-3.5 5-3.5v7z"/></svg>
+          <span>Teams Live Hub</span>
+        </Link>
       </footer>
 
       <style>{`

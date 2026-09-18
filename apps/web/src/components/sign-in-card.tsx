@@ -139,9 +139,7 @@ export function SignInCard() {
 
       const res = await loginWithPasswordAction(formData)
       if (res.success) {
-        const fromParam = searchParams?.get('from')
-        const target = fromParam && fromParam.startsWith('/') ? fromParam : '/dashboard'
-        router.push(target)
+        router.push('/dashboard')
         router.refresh()
       } else {
         setError(res.error || 'Login failed. Please check your password.')

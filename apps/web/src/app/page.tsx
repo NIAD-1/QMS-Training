@@ -1,7 +1,14 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { getCurrentUser } from '@/modules/auth/session'
 
-export default function HomePage() {
+export default async function HomePage() {
+  const user = await getCurrentUser()
+  if (user) {
+    redirect('/dashboard')
+  }
+
   return (
     <main style={{
       minHeight: '100vh',
