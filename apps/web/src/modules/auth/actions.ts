@@ -254,6 +254,36 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
     // Auto-assign mandatory courses (e.g. RAC-101)
     await autoAssignMandatoryCourses(user.id)
 
+    // Auto-assign course explicitly attached to this invite code
+    const linkedCourseId = (invite.metadata as any)?.courseId
+    if (linkedCourseId) {
+      try {
+        const targetCourse = await prisma.course.findUnique({
+          where: { id: linkedCourseId },
+          select: { id: true, createdById: true, defaultDeadlineDays: true },
+        })
+        if (targetCourse) {
+          const dueAt = targetCourse.defaultDeadlineDays
+            ? new Date(Date.now() + targetCourse.defaultDeadlineDays * 24 * 60 * 60 * 1000)
+            : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+          await prisma.courseAssignment.upsert({
+            where: { courseId_userId: { courseId: targetCourse.id, userId: user.id } },
+            create: {
+              userId: user.id,
+              courseId: targetCourse.id,
+              assignedById: targetCourse.createdById || invite.createdBy || user.id,
+              mandatory: true,
+              status: 'ASSIGNED',
+              dueAt,
+            },
+            update: {},
+          }).catch(() => null)
+        }
+      } catch (e) {
+        console.warn('[activateStaffAccountWithPasswordAction] Attached course assignment error:', e)
+      }
+    }
+
     // Send confirmation email with direct login link
     const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qlms.netlify.app'
     const loginLink = `${appBaseUrl}/login?email=${encodeURIComponent(email)}&activated=1`
@@ -762,12 +792,24 @@ export async function generateInviteCodeAction(formData: FormData) {
     const expiresAtRaw = (formData.get('expiresAt') as string)?.trim()
     const department = (formData.get('department') as string)?.trim() || undefined
     const role = (formData.get('role') as string)?.trim() || 'LEARNER'
+    const courseId = (formData.get('courseId') as string)?.trim() || undefined
 
     let expiresAt: Date | null = null
     if (expiresAtRaw) {
       const parsed = new Date(expiresAtRaw)
       if (!isNaN(parsed.getTime())) {
         expiresAt = parsed
+      }
+    }
+
+    let courseInfo: { code: string; title: string } | undefined = undefined
+    if (courseId) {
+      const c = await prisma.course.findUnique({
+        where: { id: courseId },
+        select: { code: true, title: true },
+      })
+      if (c) {
+        courseInfo = { code: c.code, title: c.title }
       }
     }
 
@@ -782,6 +824,9 @@ export async function generateInviteCodeAction(formData: FormData) {
         metadata: {
           department,
           role,
+          courseId: courseId || null,
+          courseCode: courseInfo?.code || null,
+          courseTitle: courseInfo?.title || null,
         },
       },
     })
@@ -793,6 +838,8 @@ export async function generateInviteCodeAction(formData: FormData) {
       details: {
         maxUses: inviteCode.maxUses,
         expiresAt: inviteCode.expiresAt ? inviteCode.expiresAt.toISOString() : null,
+        courseCode: courseInfo?.code,
+        courseTitle: courseInfo?.title,
       },
     }
   } catch (error) {

@@ -15,10 +15,26 @@ export default function InviteCodesPage() {
   const [expiresAt, setExpiresAt] = useState('')
   const [department, setDepartment] = useState('')
   const [role, setRole] = useState('LEARNER')
+  const [courseId, setCourseId] = useState('')
+  const [publishedCourses, setPublishedCourses] = useState<{ id: string; code: string; title: string }[]>([])
+  const [newCodeCourse, setNewCodeCourse] = useState<{ code?: string; title?: string } | null>(null)
 
   useEffect(() => {
     loadInviteCodes()
+    loadCourses()
   }, [])
+
+  async function loadCourses() {
+    try {
+      const res = await fetch('/api/courses/published')
+      const data = await res.json()
+      if (data.courses) {
+        setPublishedCourses(data.courses)
+      }
+    } catch (e) {
+      console.warn('Failed to load courses:', e)
+    }
+  }
 
   async function loadInviteCodes() {
     setLoading(true)
@@ -44,11 +60,17 @@ export default function InviteCodesPage() {
       if (expiresAt) formData.set('expiresAt', expiresAt)
       if (department) formData.set('department', department)
       if (role) formData.set('role', role)
+      if (courseId) formData.set('courseId', courseId)
       
       const result = await generateInviteCodeAction(formData)
       
       if (result.success && result.inviteCode) {
         setNewCode(result.inviteCode)
+        if (result.details?.courseCode || result.details?.courseTitle) {
+          setNewCodeCourse({ code: result.details.courseCode, title: result.details.courseTitle })
+        } else {
+          setNewCodeCourse(null)
+        }
         await loadInviteCodes()
       } else {
         alert(result.error || 'Failed to generate invite code')
@@ -179,6 +201,25 @@ export default function InviteCodesPage() {
             </select>
           </div>
 
+          <div>
+            <label className="field-label" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>
+              Auto-Assign Training Course
+              <span style={{ display: 'block', fontSize: '0.75rem', color: '#6B7280', marginTop: '0.25rem' }}>Immediately assigns to dashboard upon activation</span>
+            </label>
+            <select
+              value={courseId}
+              onChange={(e) => setCourseId(e.target.value)}
+              style={{ width: '100%', padding: '0.625rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '0.95rem' }}
+            >
+              <option value="">All Mandatory Courses (Default)</option>
+              {publishedCourses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.code} — {c.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'flex-end' }}>
             <button
               type="submit"
@@ -194,6 +235,16 @@ export default function InviteCodesPage() {
         {newCode && (
           <div style={{ marginTop: '1.5rem', padding: '1.25rem', backgroundColor: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: '10px' }}>
             <p style={{ fontSize: '0.9rem', fontWeight: 700, color: '#065F46', marginBottom: '0.75rem' }}>✅ Invite code generated successfully!</p>
+
+            {newCodeCourse ? (
+              <div style={{ margin: '0.5rem 0 1rem', padding: '0.55rem 0.85rem', backgroundColor: '#e0f2fe', borderRadius: '6px', border: '1px solid #bae6fd', color: '#0369a1', fontSize: '0.85rem' }}>
+                🎯 <strong>Attached Training:</strong> {newCodeCourse.code} {newCodeCourse.title ? `— ${newCodeCourse.title}` : ''} (will be immediately assigned to staff upon activation)
+              </div>
+            ) : (
+              <div style={{ margin: '0.5rem 0 1rem', padding: '0.55rem 0.85rem', backgroundColor: '#f0fdf4', borderRadius: '6px', border: '1px solid #bbf7d0', color: '#166534', fontSize: '0.85rem' }}>
+                🎯 <strong>Attached Training:</strong> All published mandatory courses will be automatically assigned on activation.
+              </div>
+            )}
             
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
               <code style={{ fontSize: '1.6rem', fontWeight: 800, color: '#059669', letterSpacing: '0.1em' }}>{newCode}</code>
@@ -244,6 +295,7 @@ export default function InviteCodesPage() {
                 <tr style={{ borderBottom: '2px solid #E5E7EB' }}>
                   <th style={{ textAlign: 'left', padding: '0.75rem', fontWeight: 600, fontSize: '0.875rem' }}>Code</th>
                   <th style={{ textAlign: 'left', padding: '0.75rem', fontWeight: 600, fontSize: '0.875rem' }}>Uses</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', fontWeight: 600, fontSize: '0.875rem' }}>Attached Training</th>
                   <th style={{ textAlign: 'left', padding: '0.75rem', fontWeight: 600, fontSize: '0.875rem' }}>Department</th>
                   <th style={{ textAlign: 'left', padding: '0.75rem', fontWeight: 600, fontSize: '0.875rem' }}>Expires</th>
                   <th style={{ textAlign: 'left', padding: '0.75rem', fontWeight: 600, fontSize: '0.875rem' }}>Created</th>
@@ -260,6 +312,15 @@ export default function InviteCodesPage() {
                       <span style={{ fontSize: '0.875rem' }}>{code.currentUses} / {code.maxUses}</span>
                       {code.currentUses >= code.maxUses && (
                         <span style={{ display: 'block', fontSize: '0.75rem', color: '#DC2626' }}>⚠️ Max reached</span>
+                      )}
+                    </td>
+                    <td style={{ padding: '0.75rem' }}>
+                      {code.metadata?.courseCode ? (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.2rem 0.55rem', background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '4px', fontSize: '0.8rem', color: '#065f46', fontWeight: 600 }}>
+                          🎓 {code.metadata.courseCode}
+                        </span>
+                      ) : (
+                        <span style={{ fontSize: '0.8rem', color: '#64748b' }}>All Mandatory</span>
                       )}
                     </td>
                     <td style={{ padding: '0.75rem' }}>
