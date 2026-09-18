@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createPrePostTestAction } from '@/modules/admin/actions'
 
@@ -79,6 +79,25 @@ export function QuizBuilderClient({
     }
     setIsOpen(!isOpen)
   }
+
+  // Restore draft questions if a platform deployment or page refresh happened
+  useEffect(() => {
+    try {
+      const storageKey = `nafdac_draft_quiz_${courseId}_${stage}_${moduleId || 'main'}`
+      const saved = sessionStorage.getItem(storageKey)
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        if (Array.isArray(parsed.questions) && parsed.questions.length > 0) {
+          setQuestions(parsed.questions)
+          setIsOpen(true)
+          setParseStatusMsg({
+            type: 'success',
+            text: `✓ Restored ${parsed.questions.length} question${parsed.questions.length > 1 ? 's' : ''} from your draft.`,
+          })
+        }
+      }
+    } catch (_) {}
+  }, [courseId, stage, moduleId])
 
   // Smart Parser / Importer states
   const [importText, setImportText] = useState('')
@@ -396,10 +415,22 @@ export function QuizBuilderClient({
     }
 
     setIsSubmitting(true)
+    const storageKey = `nafdac_draft_quiz_${courseId}_${stage}_${moduleId || 'main'}`
     try {
+      // Save draft immediately to prevent data loss if the server was recently redeployed
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify({ questions }))
+      } catch (_) {}
+
       const formData = new FormData(e.currentTarget)
       const actionFn = createAction || createPrePostTestAction
       await actionFn(courseId, stage, formData)
+
+      // Clear draft on successful save
+      try {
+        sessionStorage.removeItem(storageKey)
+      } catch (_) {}
+
       setIsOpen(false)
       setQuestions([{ questionText: '', options: ['', '', '', ''], correctAnswer: '' }])
       setImportText('')
@@ -409,6 +440,11 @@ export function QuizBuilderClient({
       router.refresh()
     } catch (err: any) {
       console.error('Failed to save quiz:', err)
+      if (err?.message?.includes('Server Action') || err?.message?.includes('not found')) {
+        alert('A platform update was deployed while you were editing. Your questions have been saved! Clicking OK will reload the page and restore them automatically.')
+        window.location.reload()
+        return
+      }
       alert(err?.message || 'Failed to save quiz. Please try again.')
     } finally {
       setIsSubmitting(false)
