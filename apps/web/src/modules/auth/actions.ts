@@ -78,6 +78,8 @@ async function autoAssignMandatoryCourses(userId: string) {
 }
 
 import { saveUserPasswordCredential, getUserPasswordCredential, verifyPassword } from './password'
+import { logAuditAction } from '@/modules/audit/actions'
+import { getClientIp, checkLoginRateLimit, recordFailedLoginInRedis, clearLoginRateLimit } from './rate-limiter'
 
 export async function verifyInviteCodeAction(code: string, email: string) {
   try {
@@ -145,8 +147,14 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
     if (!inviteCodeInput) {
       return { success: false, error: 'Invite code is required.' }
     }
-    if (!password || password.length < 6) {
-      return { success: false, error: 'Password must be at least 6 characters long.' }
+    if (!password || password.length < 8) {
+      return { success: false, error: 'Password must be at least 8 characters long.' }
+    }
+    if (!/[A-Z]/.test(password)) {
+      return { success: false, error: 'Password must contain at least one uppercase letter (A-Z).' }
+    }
+    if (!/[0-9]/.test(password)) {
+      return { success: false, error: 'Password must contain at least one number (0-9).' }
     }
     if (password !== confirmPassword) {
       return { success: false, error: 'Passwords do not match. Please re-enter your password.' }
@@ -257,6 +265,26 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
     // Set 30-day session cookie
     await createSessionCookie(user.id)
 
+    // Centralized Audit Logging
+    const clientIp = await getClientIp()
+    await logAuditAction({
+      action: 'ACCOUNT_ACTIVATED',
+      entityType: 'USER',
+      entityId: user.id,
+      actorUserId: user.id,
+      metadata: { email, inviteCode: invite.code, department: user.department, role: user.role },
+      ipAddress: clientIp,
+    })
+
+    await logAuditAction({
+      action: 'PASSWORD_SET',
+      entityType: 'USER',
+      entityId: user.id,
+      actorUserId: user.id,
+      metadata: { email, method: 'INVITE_ACTIVATION' },
+      ipAddress: clientIp,
+    })
+
     return {
       success: true,
       email,
@@ -280,9 +308,29 @@ export async function loginWithPasswordAction(formData: FormData) {
       return { success: false, error: 'Please enter your password.' }
     }
 
+    const clientIp = await getClientIp()
+
+    // 1. Enforce Rate Limiting (5 failed attempts per 15 minutes per IP)
+    const rateLimit = await checkLoginRateLimit(clientIp)
+    if (!rateLimit.allowed) {
+      return {
+        success: false,
+        error: rateLimit.error || 'Too many failed login attempts. For security reasons, please wait 15 minutes before trying again.',
+      }
+    }
+
     const user = await prisma.user.findUnique({ where: { email } })
 
     if (!user) {
+      await recordFailedLoginInRedis(clientIp)
+      await logAuditAction({
+        action: 'LOGIN_FAILED',
+        entityType: 'USER',
+        entityId: 'anonymous',
+        actorUserId: null,
+        metadata: { email, reason: 'USER_NOT_FOUND' },
+        ipAddress: clientIp,
+      })
       return {
         success: false,
         error: 'No account found for this email address. Please activate your account with your Invite Code first.',
@@ -291,6 +339,15 @@ export async function loginWithPasswordAction(formData: FormData) {
     }
 
     if (user.status !== 'ACTIVE') {
+      await recordFailedLoginInRedis(clientIp)
+      await logAuditAction({
+        action: 'LOGIN_FAILED',
+        entityType: 'USER',
+        entityId: user.id,
+        actorUserId: user.id,
+        metadata: { email, reason: 'ACCOUNT_INACTIVE' },
+        ipAddress: clientIp,
+      })
       return { success: false, error: 'Your account is currently inactive. Please contact your training administrator.' }
     }
 
@@ -300,6 +357,15 @@ export async function loginWithPasswordAction(formData: FormData) {
     if (credential) {
       const isValid = verifyPassword(password, credential.hash, credential.salt)
       if (!isValid) {
+        await recordFailedLoginInRedis(clientIp)
+        await logAuditAction({
+          action: 'LOGIN_FAILED',
+          entityType: 'USER',
+          entityId: user.id,
+          actorUserId: user.id,
+          metadata: { email, reason: 'INCORRECT_PASSWORD' },
+          ipAddress: clientIp,
+        })
         return { success: false, error: 'Incorrect password. Please verify and try again.' }
       }
     } else {
@@ -312,6 +378,15 @@ export async function loginWithPasswordAction(formData: FormData) {
       } else if (isDefault && user.inviteCodeUsed) {
         // User was previously enrolled with invite code
       } else {
+        await recordFailedLoginInRedis(clientIp)
+        await logAuditAction({
+          action: 'LOGIN_FAILED',
+          entityType: 'USER',
+          entityId: user.id,
+          actorUserId: user.id,
+          metadata: { email, reason: 'PASSWORD_NOT_CONFIGURED' },
+          ipAddress: clientIp,
+        })
         return {
           success: false,
           error: 'Your account has not been activated with a password yet. Please activate with your Invite Code and create your password first.',
@@ -319,6 +394,17 @@ export async function loginWithPasswordAction(formData: FormData) {
         }
       }
     }
+
+    // Login successful - Clear rate limit counters and log audit event
+    await clearLoginRateLimit(clientIp)
+    await logAuditAction({
+      action: 'LOGIN_SUCCESS',
+      entityType: 'USER',
+      entityId: user.id,
+      actorUserId: user.id,
+      metadata: { email, method: 'PASSWORD' },
+      ipAddress: clientIp,
+    })
 
     await autoAssignMandatoryCourses(user.id)
     await createSessionCookie(user.id)

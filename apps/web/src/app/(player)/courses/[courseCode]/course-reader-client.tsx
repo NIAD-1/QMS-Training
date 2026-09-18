@@ -890,10 +890,23 @@ export function CourseReaderClient({
                             sections={parsedSections} 
                             courseTitle={activeLesson.title} 
                             onSectionChange={(idx) => {
-                              if (idx === parsedSections.length - 1) {
+                              if (idx >= parsedSections.length - 1) {
                                 setCanComplete(true)
                               }
                             }}
+                            onStartQuiz={() => {
+                              if (moduleQuiz && !isModuleQuizPassed) {
+                                openQuiz(moduleQuiz.id)
+                              } else {
+                                completeLesson()
+                              }
+                            }}
+                            quizButtonLabel={
+                              moduleQuiz && !isModuleQuizPassed
+                                ? (modules.length === 1 ? 'Take Course Assessment →' : `Take Module ${currentModIdx + 1} Quiz →`)
+                                : nextButtonLabel
+                            }
+                            isQuizPassed={Boolean(isModuleQuizPassed)}
                           />
                         )
                       }

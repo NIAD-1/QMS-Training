@@ -85,8 +85,16 @@ export function SignInCard() {
     setError('')
     setSuccessMsg('')
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters long.')
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters long.')
+      return
+    }
+    if (!/[A-Z]/.test(password)) {
+      setError('Password must contain at least one uppercase letter (A-Z).')
+      return
+    }
+    if (!/[0-9]/.test(password)) {
+      setError('Password must contain at least one number (0-9).')
       return
     }
     if (password !== confirmPassword) {
@@ -475,6 +483,29 @@ export function SignInCard() {
                     width: '100%',
                   }}
                 />
+              </div>
+
+              {/* Real-time Password Entropy Checklist */}
+              <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '0.75rem 0.9rem', fontSize: '0.78rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                <span style={{ fontWeight: 700, color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.1rem' }}>Password Requirements:</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: password.length >= 8 ? '#059669' : '#64748b', fontWeight: password.length >= 8 ? 700 : 500 }}>
+                  <span style={{ fontSize: '0.85rem' }}>{password.length >= 8 ? '✓' : '•'}</span>
+                  <span>At least 8 characters</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: /[A-Z]/.test(password) ? '#059669' : '#64748b', fontWeight: /[A-Z]/.test(password) ? 700 : 500 }}>
+                  <span style={{ fontSize: '0.85rem' }}>{/[A-Z]/.test(password) ? '✓' : '•'}</span>
+                  <span>At least one uppercase letter (A-Z)</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: /[0-9]/.test(password) ? '#059669' : '#64748b', fontWeight: /[0-9]/.test(password) ? 700 : 500 }}>
+                  <span style={{ fontSize: '0.85rem' }}>{/[0-9]/.test(password) ? '✓' : '•'}</span>
+                  <span>At least one number (0-9)</span>
+                </div>
+                {confirmPassword.length > 0 && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: password === confirmPassword ? '#059669' : '#dc2626', fontWeight: password === confirmPassword ? 700 : 500 }}>
+                    <span style={{ fontSize: '0.85rem' }}>{password === confirmPassword ? '✓' : '✗'}</span>
+                    <span>{password === confirmPassword ? 'Passwords match' : 'Passwords do not match'}</span>
+                  </div>
+                )}
               </div>
 
               <button
