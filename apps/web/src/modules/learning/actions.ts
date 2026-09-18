@@ -68,7 +68,17 @@ export async function markLessonProgressAction(
     })
   }
 
+  const course = await prisma.course.findUnique({
+    where: { id: courseId },
+    select: { code: true },
+  })
+
   revalidatePath('/courses')
+  revalidatePath(`/courses/${courseId}`)
+  if (course?.code) {
+    revalidatePath(`/courses/${course.code}`)
+  }
+  revalidatePath('/dashboard')
   return { success: true }
 }
 
@@ -132,8 +142,17 @@ export async function submitAssessmentAction(courseId: string, assessmentId: str
     metadata: { courseId, score, attemptNumber },
   })
 
+  const course = await prisma.course.findUnique({
+    where: { id: courseId },
+    select: { code: true },
+  })
+
   revalidatePath('/courses')
   revalidatePath(`/courses/${courseId}`)
+  if (course?.code) {
+    revalidatePath(`/courses/${course.code}`)
+  }
+  revalidatePath('/dashboard')
 
   return { success: true, passed, score, attemptId: attempt.id }
 }
@@ -377,8 +396,16 @@ export async function resetCourseProgressAction(courseId: string) {
       },
     })
 
+    const course = await prisma.course.findUnique({
+      where: { id: courseId },
+      select: { code: true },
+    })
+
     revalidatePath('/courses')
     revalidatePath(`/courses/${courseId}`)
+    if (course?.code) {
+      revalidatePath(`/courses/${course.code}`)
+    }
     revalidatePath('/dashboard')
     revalidatePath('/dashboard/progress')
 

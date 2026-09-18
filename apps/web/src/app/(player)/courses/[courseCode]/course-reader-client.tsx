@@ -65,6 +65,11 @@ function AssessmentPanel({
   const [isPending, startTransition] = useTransition()
   const [result, setResult] = useState<{ passed: boolean; score: number } | null>(null)
 
+  useEffect(() => {
+    setAnswers({})
+    setResult(null)
+  }, [test.id])
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     startTransition(async () => {
@@ -197,6 +202,18 @@ export function CourseReaderClient({
     return unlocked
   })
 
+  // Keep unlockedModuleIds in sync whenever server sends fresh module props
+  useEffect(() => {
+    setUnlockedModuleIds((prev) => {
+      const next = new Set(prev)
+      if (modules[0]) next.add(modules[0].id)
+      modules.forEach((m) => {
+        if (!m.isLocked) next.add(m.id)
+      })
+      return next
+    })
+  }, [modules])
+
   const flatLessons = useMemo<FlatLesson[]>(() => {
     return modules.flatMap((module, mIdx) => (
       module.lessons.map((lesson) => ({
@@ -216,6 +233,27 @@ export function CourseReaderClient({
   const [activeQuizId, setActiveQuizId] = useState<string | null>(null)
   const [isResetting, setIsResetting] = useState(false)
 
+  // Search across ALL module assessments so activeQuiz is NEVER null if activeQuizId is set
+  const activeQuiz = activeQuizId
+    ? (modules.flatMap((m) => m.assessments || []).find((a) => a.id === activeQuizId) ?? null)
+    : null
+  const activeLesson = activeLessonId ? (flatLessons.find((l) => l.id === activeLessonId) ?? flatLessons[0] ?? null) : null
+  const activeModule = activeQuizId
+    ? (modules.find((m) => m.assessments?.some((a) => a.id === activeQuizId)) ?? modules[0])
+    : (modules.find((m) => m.id === activeLesson?.moduleId) ?? modules[0])
+  const activeModIdx = modules.findIndex((m) => m.id === activeModule?.id)
+
+  // Self-healing recovery: never get trapped on blank screen or missing lesson/quiz
+  useEffect(() => {
+    if (phase === 'TRAINING' && !activeLesson && !activeQuiz && flatLessons.length > 0) {
+      const fallback = firstIncompleteLesson ?? firstAvailableLesson ?? flatLessons[0]
+      if (fallback) {
+        setActiveLessonId(fallback.id)
+        setActiveQuizId(null)
+      }
+    }
+  }, [phase, activeLesson, activeQuiz, flatLessons, firstIncompleteLesson, firstAvailableLesson])
+
   async function handleResetProgress() {
     if (!window.confirm('Are you sure you want to reset your progress and assessment attempts for this course? You will start fresh from 0% with the Pre-Test.')) {
       return
@@ -234,13 +272,6 @@ export function CourseReaderClient({
       setIsResetting(false)
     }
   }
-
-  const activeLesson = activeLessonId ? (flatLessons.find((l) => l.id === activeLessonId) ?? flatLessons[0] ?? null) : null
-  const activeModule = activeQuizId
-    ? (modules.find((m) => m.assessments?.some((a) => a.id === activeQuizId)) ?? modules[0])
-    : (modules.find((m) => m.id === activeLesson?.moduleId) ?? modules[0])
-  const activeModIdx = modules.findIndex((m) => m.id === activeModule?.id)
-  const activeQuiz = activeQuizId ? (activeModule?.assessments?.find((a) => a.id === activeQuizId) ?? null) : null
 
   const currentModIdx = activeModIdx >= 0 ? activeModIdx : 0
   const currentModule = modules[currentModIdx] || modules[0]
@@ -379,18 +410,42 @@ export function CourseReaderClient({
   function handleModuleQuizPassed(quizId: string) {
     setPassedQuizzes((prev) => ({ ...prev, [quizId]: true }))
 
-    if (nextModule) {
-      setUnlockedModuleIds((prev) => new Set([...prev, nextModule.id]))
-      if (nextModule.lessons[0]) {
-        setActiveLessonId(nextModule.lessons[0].id)
+    // Determine what module this quiz belonged to
+    const quizModIdx = modules.findIndex((m) => m.assessments?.some((a) => a.id === quizId))
+    const modIdx = quizModIdx >= 0 ? quizModIdx : currentModIdx
+    const nextMod = modules[modIdx + 1] || null
+
+    if (nextMod) {
+      setUnlockedModuleIds((prev) => new Set([...prev, nextMod.id]))
+      if (nextMod.lessons && nextMod.lessons.length > 0) {
+        setActiveLessonId(nextMod.lessons[0].id)
         setActiveQuizId(null)
-      } else if (nextModule.assessments?.[0]) {
-        setActiveQuizId(nextModule.assessments[0].id)
+      } else if (nextMod.assessments && nextMod.assessments.length > 0) {
+        setActiveQuizId(nextMod.assessments[0].id)
         setActiveLessonId(null)
+      } else {
+        const futureMod = modules.slice(modIdx + 2).find((m) => (m.lessons && m.lessons.length > 0) || (m.assessments && m.assessments.length > 0))
+        if (futureMod?.lessons?.[0]) {
+          setUnlockedModuleIds((prev) => new Set([...prev, futureMod.id]))
+          setActiveLessonId(futureMod.lessons[0].id)
+          setActiveQuizId(null)
+        } else if (postTest && !postTest.isPassed) {
+          setActiveLessonId(null)
+          setActiveQuizId(null)
+          setPhase('POST_TEST')
+        } else {
+          setActiveLessonId(null)
+          setActiveQuizId(null)
+          setPhase('COMPLETED')
+        }
       }
     } else if (postTest && !postTest.isPassed) {
+      setActiveLessonId(null)
+      setActiveQuizId(null)
       setPhase('POST_TEST')
     } else {
+      setActiveLessonId(null)
+      setActiveQuizId(null)
       setPhase('COMPLETED')
     }
 
@@ -569,6 +624,7 @@ export function CourseReaderClient({
             <Link href="/dashboard" className="button-exit">Exit course</Link>
           </div>
           <AssessmentPanel
+            key={preTest.id}
             courseId={courseId}
             test={preTest}
             label="Pre-Test"
@@ -588,6 +644,7 @@ export function CourseReaderClient({
             <Link href="/dashboard" className="button-exit">Exit course</Link>
           </div>
           <AssessmentPanel
+            key={postTest.id}
             courseId={courseId}
             test={postTest}
             label="Final Post-Test"
@@ -771,6 +828,7 @@ export function CourseReaderClient({
         {activeQuizId && activeQuiz ? (
           <div style={{ padding: '2rem 1.5rem' }}>
             <AssessmentPanel
+              key={activeQuiz.id}
               courseId={courseId}
               test={activeQuiz}
               label={`Module ${currentModIdx + 1} Quiz`}
