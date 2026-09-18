@@ -62,7 +62,7 @@ export const portalLinks: PortalLink[] = [
     href: '/audit',
     label: 'Audit Trail',
     description: 'Evidence retrieval and compliance verification.',
-    roles: ['AUDITOR'],
+    roles: ['ADMIN', 'AUDITOR'],
   },
 ]
 

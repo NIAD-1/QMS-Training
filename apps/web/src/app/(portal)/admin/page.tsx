@@ -57,6 +57,14 @@ export default async function AdminPage() {
         stat: 'Performance data',
         primary: false,
       },
+      {
+        label: 'Assessment Evidence',
+        title: 'View all staff test scores and quiz attempts',
+        description: 'Access complete, unalterable evidence logs for pre-tests, module quizzes, and post-tests with scores and timestamps.',
+        href: '/audit/assessments',
+        stat: 'Score records',
+        primary: false,
+      },
     )
   }
 
