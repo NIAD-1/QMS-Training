@@ -50,22 +50,33 @@ export async function POST(req: NextRequest) {
       errors: [] as string[],
     }
 
-    const sanitizedEmails = emails
-      .map((e: string) => e.trim().toLowerCase())
-      .filter((e: string) => e.includes('@'))
+    const sanitizedRecipients: { email: string; name?: string; department?: string }[] = emails
+      .map((item: any) => {
+        if (typeof item === 'string') {
+          return { email: item.trim().toLowerCase() }
+        }
+        return {
+          email: item?.email ? String(item.email).trim().toLowerCase() : '',
+          name: item?.name ? String(item.name).trim() : undefined,
+          department: item?.department ? String(item.department).trim() : undefined,
+        }
+      })
+      .filter((r) => r.email && r.email.includes('@'))
 
-    for (const email of sanitizedEmails) {
+    for (const recipient of sanitizedRecipients) {
+      const email = recipient.email
       try {
         let user = await prisma.user.findUnique({ where: { email } })
 
         if (!user) {
           const emailParts = email.split('@')[0]
-          const displayName = emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
+          const fallbackName = emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
 
           user = await prisma.user.create({
             data: {
               email,
-              name: displayName,
+              name: recipient.name || fallbackName,
+              department: recipient.department || 'Regulatory Operations',
               role: 'LEARNER',
               status: 'ACTIVE',
               invitedBy: adminUser.id,
@@ -74,6 +85,15 @@ export async function POST(req: NextRequest) {
           results.created++
         } else {
           results.existing++
+          if (recipient.name && (!user.name || user.name.includes('@'))) {
+            await prisma.user.update({
+              where: { id: user.id },
+              data: {
+                name: recipient.name,
+                ...(recipient.department ? { department: recipient.department } : {}),
+              },
+            }).catch(() => null)
+          }
         }
 
         // Assign courses

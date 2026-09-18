@@ -18,10 +18,17 @@ type AggregatedResults = {
   errors: string[]
 }
 
-const BATCH_SIZE = 10
+type StaffRecipient = {
+  email: string
+  name?: string
+  department?: string
+}
+
+const BATCH_SIZE = 15
 
 export default function BulkInvitePage() {
   const [emails, setEmails] = useState('')
+  const [staffList, setStaffList] = useState<StaffRecipient[]>([])
   const [courseId, setCourseId] = useState('')
   const [dueAt, setDueAt] = useState('')
   const [loading, setLoading] = useState(false)
@@ -58,22 +65,52 @@ export default function BulkInvitePage() {
       const text = evt.target?.result as string
       if (!text) return
 
-      const found = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g)
+      // Attempt CSV table parse first
+      const lines = text.split(/\r\n|\n|\r/).map((l) => l.trim()).filter((l) => l.length > 0)
+      const parsedStaff: StaffRecipient[] = []
 
-      if (found && found.length > 0) {
-        const unique = Array.from(new Set(found.map((e) => e.toLowerCase())))
-        setEmails((prev) => {
-          const existingList = prev
-            .split(/[,;\n\r\s]+/)
-            .map((e) => e.trim().toLowerCase())
-            .filter((e) => e.includes('@'))
+      if (lines.length > 1 && (lines[0].includes(',') || lines[0].includes(';') || lines[0].includes('\t'))) {
+        const delimiter = lines[0].includes('\t') ? '\t' : lines[0].includes(';') ? ';' : ','
+        const headers = lines[0].toLowerCase().split(delimiter).map((h) => h.replace(/["']/g, '').trim())
 
-          const merged = Array.from(new Set([...existingList, ...unique]))
-          return merged.join('\n')
-        })
-        setFileMsg(`✅ Loaded ${unique.length} email address${unique.length !== 1 ? 'es' : ''} from "${file.name}"`)
+        const emailIdx = headers.findIndex((h) => h.includes('email') || h.includes('mail'))
+        const nameIdx = headers.findIndex((h) => h.includes('name') || h.includes('officer') || h.includes('staff'))
+        const deptIdx = headers.findIndex((h) => h.includes('dept') || h.includes('department') || h.includes('directorate') || h.includes('unit'))
+
+        if (emailIdx !== -1) {
+          for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(delimiter).map((c) => c.replace(/["']/g, '').trim())
+            const emailVal = cols[emailIdx]?.toLowerCase()
+            if (emailVal && emailVal.includes('@')) {
+              parsedStaff.push({
+                email: emailVal,
+                name: nameIdx !== -1 && cols[nameIdx] ? cols[nameIdx] : undefined,
+                department: deptIdx !== -1 && cols[deptIdx] ? cols[deptIdx] : undefined,
+              })
+            }
+          }
+        }
+      }
+
+      if (parsedStaff.length > 0) {
+        const uniqueMap = new Map<string, StaffRecipient>()
+        parsedStaff.forEach((s) => uniqueMap.set(s.email, s))
+        const uniqueList = Array.from(uniqueMap.values())
+
+        setStaffList(uniqueList)
+        setEmails(uniqueList.map((s) => s.email).join('\n'))
+        setFileMsg(`✅ Loaded ${uniqueList.length} staff records (with names & departments) from "${file.name}"`)
       } else {
-        setFileMsg('⚠️ No valid email addresses found in the selected file.')
+        const found = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g)
+        if (found && found.length > 0) {
+          const unique = Array.from(new Set(found.map((e) => e.toLowerCase())))
+          const basicStaff = unique.map((em) => ({ email: em }))
+          setStaffList(basicStaff)
+          setEmails(unique.join('\n'))
+          setFileMsg(`✅ Loaded ${unique.length} email address${unique.length !== 1 ? 'es' : ''} from "${file.name}"`)
+        } else {
+          setFileMsg('⚠️ No valid email addresses found in the selected file.')
+        }
       }
 
       if (fileInputRef.current) {
@@ -102,10 +139,14 @@ export default function BulkInvitePage() {
       errors: [],
     }
 
-    // Split emails into manageable batches to prevent 502 serverless timeouts
-    const batches: string[][] = []
-    for (let i = 0; i < parsedEmails.length; i += BATCH_SIZE) {
-      batches.push(parsedEmails.slice(i, i + BATCH_SIZE))
+    // Determine payload: structured recipients if available, otherwise email strings
+    const itemsToSend: (string | StaffRecipient)[] = staffList.length === parsedEmails.length
+      ? staffList
+      : parsedEmails
+
+    const batches: (string | StaffRecipient)[][] = []
+    for (let i = 0; i < itemsToSend.length; i += BATCH_SIZE) {
+      batches.push(itemsToSend.slice(i, i + BATCH_SIZE))
     }
 
     let processedSoFar = 0

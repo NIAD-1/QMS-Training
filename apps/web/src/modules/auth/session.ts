@@ -8,7 +8,7 @@ import type { SessionUser, UserRole } from '@/modules/users/types'
 import crypto from 'crypto'
 
 const SESSION_COOKIE_NAME = process.env.AUTH_COOKIE_NAME || 'qms_session'
-const SESSION_EXPIRY_MS = 5 * 24 * 60 * 60 * 1000 // 5 days
+const SESSION_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000 // 30 days persistent session
 
 export async function createSessionCookie(userId: string) {
   'use server'

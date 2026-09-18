@@ -332,3 +332,59 @@ export async function updateWatchProgressAction(
 
   return { success: true }
 }
+
+export async function resetCourseProgressAction(courseId: string) {
+  const user = await requireUser()
+
+  try {
+    const lessons = await prisma.lesson.findMany({
+      where: { module: { courseId } },
+      select: { id: true },
+    })
+    const lessonIds = lessons.map((l) => l.id)
+
+    if (lessonIds.length > 0) {
+      await prisma.lessonProgress.deleteMany({
+        where: {
+          userId: user.id,
+          lessonId: { in: lessonIds },
+        },
+      })
+    }
+
+    await prisma.assessmentAttempt.deleteMany({
+      where: {
+        userId: user.id,
+        courseId,
+      },
+    })
+
+    await prisma.courseAssignment.updateMany({
+      where: {
+        userId: user.id,
+        courseId,
+      },
+      data: {
+        status: 'ASSIGNED',
+        completedAt: null,
+      },
+    })
+
+    await prisma.certificate.deleteMany({
+      where: {
+        userId: user.id,
+        courseId,
+      },
+    })
+
+    revalidatePath('/courses')
+    revalidatePath(`/courses/${courseId}`)
+    revalidatePath('/dashboard')
+    revalidatePath('/dashboard/progress')
+
+    return { success: true, message: 'Course progress and assessment attempts have been reset.' }
+  } catch (err: any) {
+    console.error('resetCourseProgressAction error:', err)
+    return { success: false, error: err?.message || 'Failed to reset course progress.' }
+  }
+}

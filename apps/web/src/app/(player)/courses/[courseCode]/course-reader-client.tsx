@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
-import { markLessonProgressAction, submitAssessmentAction, updateWatchProgressAction } from '@/modules/learning/actions'
+import { markLessonProgressAction, submitAssessmentAction, updateWatchProgressAction, resetCourseProgressAction } from '@/modules/learning/actions'
 import type { CourseModuleView, CourseTrainingPhase, LessonView, LessonProgressState, PrePostTestView, Certificate, Assessment } from '@/modules/courses/types'
 import { SmartDeckPlayer } from './smart-deck-player'
 import { PptxViewerClient } from './pptx-viewer-client'
@@ -214,6 +214,26 @@ export function CourseReaderClient({
   const firstIncompleteLesson = flatLessons.find((l) => !l.isLocked && (localStatuses[l.id] ?? l.progressStatus) !== 'COMPLETED')
   const [activeLessonId, setActiveLessonId] = useState<string | null>((firstIncompleteLesson ?? firstAvailableLesson)?.id ?? flatLessons[0]?.id ?? null)
   const [activeQuizId, setActiveQuizId] = useState<string | null>(null)
+  const [isResetting, setIsResetting] = useState(false)
+
+  async function handleResetProgress() {
+    if (!window.confirm('Are you sure you want to reset your progress and assessment attempts for this course? You will start fresh from 0% with the Pre-Test.')) {
+      return
+    }
+    setIsResetting(true)
+    try {
+      const res = await resetCourseProgressAction(courseId)
+      if (res.success) {
+        window.location.reload()
+      } else {
+        alert(res.error || 'Failed to reset progress.')
+      }
+    } catch {
+      alert('Error resetting course progress.')
+    } finally {
+      setIsResetting(false)
+    }
+  }
 
   const activeLesson = activeLessonId ? (flatLessons.find((l) => l.id === activeLessonId) ?? flatLessons[0] ?? null) : null
   const activeModule = activeQuizId
@@ -508,19 +528,31 @@ export function CourseReaderClient({
                     {preTest ? (preTest.isCompleted ? '✓ Completed' : 'Required') : 'None'}
                   </span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span>Post-Test</span>
-                  <span style={{ fontWeight: 600, color: postTest ? (postTest.isPassed ? '#059669' : '#0f172a') : '#64748b' }}>
-                    {postTest ? (postTest.isPassed ? '✓ Passed' : 'Pass Required') : 'None'}
+                  <span style={{ fontWeight: 600, color: progress.percent < 100 ? '#b45309' : (postTest?.isPassed ? '#059669' : '#0f172a') }}>
+                    {postTest ? (
+                      progress.percent < 100 
+                        ? '🔒 Locked (Complete lessons)' 
+                        : (postTest.isPassed ? `✓ Passed (${postTest.bestScore ?? 100}%)` : 'Ready to Take')
+                    ) : 'None'}
                   </span>
                 </div>
               </div>
 
               <button
                 onClick={() => setViewMode('PLAYER')}
-                style={{ width: '100%', padding: '0.75rem', fontSize: '0.95rem', fontWeight: 700, borderRadius: '8px', background: '#2563eb', border: 'none', color: '#ffffff', cursor: 'pointer', textAlign: 'center' }}
+                style={{ width: '100%', padding: '0.85rem', fontSize: '0.95rem', fontWeight: 800, borderRadius: '8px', background: '#0f5132', border: 'none', color: '#ffffff', cursor: 'pointer', textAlign: 'center', marginBottom: '0.75rem', boxShadow: '0 2px 6px rgba(15,81,50,0.2)' }}
               >
-                {progress.percent > 0 ? 'Resume Training' : 'Start Course Now'}
+                {progress.percent > 0 ? 'Resume Training →' : 'Start Course Now ▶'}
+              </button>
+
+              <button
+                onClick={handleResetProgress}
+                disabled={isResetting}
+                style={{ width: '100%', padding: '0.6rem', fontSize: '0.82rem', fontWeight: 600, borderRadius: '8px', background: '#f8fafc', border: '1px solid #cbd5e1', color: '#64748b', cursor: isResetting ? 'not-allowed' : 'pointer', textAlign: 'center' }}
+              >
+                {isResetting ? 'Resetting…' : '🔄 Reset Progress & Retake Course'}
               </button>
             </div>
           </div>
@@ -742,7 +774,7 @@ export function CourseReaderClient({
               courseId={courseId}
               test={activeQuiz}
               label={`Module ${currentModIdx + 1} Quiz`}
-              continueLabel={nextModule ? `Proceed to Module ${currentModIdx + 2}: ${nextModule.title} →` : (postTest && !postTest.isPassed ? 'Proceed to Final Post-Test →' : 'Finish Course 🎓')}
+              continueLabel={nextModule ? `Proceed to Module ${currentModIdx + 2}: ${nextModule.title} →` : (postTest ? 'Proceed to Final Post-Test →' : 'Finish Course 🎓')}
               onComplete={() => handleModuleQuizPassed(activeQuiz.id)}
             />
           </div>

@@ -9,57 +9,121 @@ export default async function CoursesPage() {
   const courses = await getCourseCatalog(user.id)
 
   return (
-    <div className="page-stack">
-      <header className="portal-header">
-        <div>
-          <p className="eyebrow">Courses</p>
-          <h2>Course Catalog</h2>
+    <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '1.5rem 1.25rem', fontFamily: 'Inter, system-ui, sans-serif' }}>
+      <header style={{ marginBottom: '2rem' }}>
+        <Link 
+          href="/dashboard" 
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#0f5132', fontWeight: 700, fontSize: '0.88rem', textDecoration: 'none', marginBottom: '1rem' }}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" /></svg>
+          Back to Executive Dashboard
+        </Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.5rem' }}>
+          <span style={{ backgroundColor: '#eaf5ee', color: '#0f5132', fontSize: '0.75rem', fontWeight: 800, padding: '0.25rem 0.65rem', borderRadius: '6px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            NAFDAC Training Portal
+          </span>
+          <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
+            Official Agency Curriculum
+          </span>
         </div>
-        <p className="header-copy">
-          Open active assigned training, track progress, and continue lessons before the completion window closes.
+        <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.5rem', letterSpacing: '-0.02em' }}>
+          Assigned Course Catalog
+        </h1>
+        <p style={{ margin: 0, fontSize: '0.95rem', color: '#64748b', maxWidth: '44rem', lineHeight: 1.5 }}>
+          Access your active assigned curriculum courses, track completion percentages, and review standard operating procedure modules.
         </p>
       </header>
 
       {courses.length === 0 ? (
-        <section className="feature-panel" style={{ textAlign: 'center', padding: '3rem 2rem' }}>
-          <p className="panel-label" style={{ margin: '0 auto', width: 'fit-content' }}>No Courses</p>
-          <h3>No courses available</h3>
-          <p className="panel-copy" style={{ maxWidth: '32rem', margin: '0 auto' }}>
+        <section style={{ textAlign: 'center', padding: '4rem 2rem', backgroundColor: '#f8fafc', borderRadius: '14px', border: '1px dashed #cbd5e1' }}>
+          <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>No Courses Assigned</p>
+          <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', margin: '0.5rem 0' }}>No active training assignments</h3>
+          <p style={{ color: '#64748b', maxWidth: '32rem', margin: '0 auto', fontSize: '0.92rem' }}>
             There are no active assigned courses at this time. Completed and overdue records remain available to administrators for reporting.
           </p>
         </section>
       ) : (
-        <section className="course-grid">
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.5rem' }}>
           {courses.map((course) => (
-            <Link key={course.code} href={`/courses/${encodeURIComponent(course.code)}`} className="course-card course-catalog-card">
-              <div className="course-topline">
-                <span className="course-code">{course.code}</span>
+            <Link 
+              key={course.code} 
+              href={`/courses/${encodeURIComponent(course.code)}`} 
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                textDecoration: 'none',
+                color: 'inherit',
+                padding: '1.5rem',
+                backgroundColor: '#ffffff',
+                borderRadius: '14px',
+                border: '1px solid #e2e8f0',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
+                transition: 'border-color 0.2s, box-shadow 0.2s',
+                gap: '0.85rem',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0f5132', backgroundColor: '#eaf5ee', padding: '0.2rem 0.55rem', borderRadius: '4px' }}>
+                  {course.code}
+                </span>
                 <span className="status-pill" data-tone={course.statusTone}>
                   {course.statusLabel}
                 </span>
               </div>
 
-              <div className="course-card-body">
-                <h3>{course.title}</h3>
-                <p>{course.summary}</p>
+              <div>
+                <h3 style={{ margin: '0 0 0.4rem 0', fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.35 }}>
+                  {course.title}
+                </h3>
+                <p style={{ margin: 0, fontSize: '0.88rem', color: '#64748b', lineHeight: 1.45 }}>
+                  {course.summary}
+                </p>
               </div>
 
-              <div className="progress-block">
-                <div className="progress-copy-row">
+              <div style={{ marginTop: 'auto', paddingTop: '0.5rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.4rem' }}>
                   <span>{course.progressLabel}</span>
                   <span>{course.durationLabel}</span>
                 </div>
-                <ProgressMeter value={course.progressPercent} label={`${course.title} progress`} />
+                <div style={{ width: '100%', height: '8px', backgroundColor: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
+                  <div style={{ width: `${course.progressPercent}%`, height: '100%', backgroundColor: '#0f5132', borderRadius: '999px' }} />
+                </div>
               </div>
 
-              <footer className="course-card-footer">
-                <span>{course.moduleCount} module{course.moduleCount !== 1 ? 's' : ''}</span>
-                <span>{course.lessonCount} lesson{course.lessonCount !== 1 ? 's' : ''}</span>
-                {course.category && <span>{course.category}</span>}
+              <footer style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem', color: '#64748b', borderTop: '1px solid #f1f5f9', paddingTop: '0.85rem' }}>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <span>{course.moduleCount} modules</span>
+                  <span>•</span>
+                  <span>{course.lessonCount} lessons</span>
+                </div>
+                {course.category && (
+                  <span style={{ fontWeight: 600, color: '#0f5132' }}>{course.category}</span>
+                )}
               </footer>
+
+              {(() => {
+                const isCompleted = course.statusTone === 'success' || course.progressPercent === 100
+                return (
+                  <div 
+                    style={{ 
+                      marginTop: '0.25rem', 
+                      padding: '0.65rem 1rem', 
+                      borderRadius: '8px', 
+                      backgroundColor: isCompleted ? '#f0fdf4' : '#0f5132', 
+                      color: isCompleted ? '#0f5132' : '#ffffff', 
+                      fontWeight: 800, 
+                      fontSize: '0.88rem', 
+                      textAlign: 'center',
+                      border: isCompleted ? '1px solid #86efac' : 'none'
+                    }}
+                  >
+                    {isCompleted ? 'Review Course 🎓' : course.progressPercent > 0 ? 'Resume Training →' : 'Start Course ▶'}
+                  </div>
+                )
+              })()}
             </Link>
           ))}
-        </section>
+        </div>
       )}
     </div>
   )

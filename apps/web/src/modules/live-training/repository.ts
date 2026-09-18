@@ -148,3 +148,20 @@ export async function getRegistrationsForSession(sessionId: string): Promise<Tra
   })
   return regs.map(mapRegistration)
 }
+
+export async function getAllTrainingSessions(): Promise<(TrainingSession & { courseTitle?: string; courseCode?: string })[]> {
+  try {
+    const sessions = await prisma.trainingSession.findMany({
+      orderBy: { startsAt: 'asc' },
+      include: { course: { select: { title: true, code: true } } },
+    })
+    return sessions.map((s: any) => ({
+      ...mapSession(s),
+      courseTitle: s.course?.title || 'QMS Training',
+      courseCode: s.course?.code || 'QMS',
+    }))
+  } catch (err) {
+    console.error('getAllTrainingSessions error:', err)
+    return []
+  }
+}

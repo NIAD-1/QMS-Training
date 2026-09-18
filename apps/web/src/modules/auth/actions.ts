@@ -34,6 +34,140 @@ function isValidNafdacEmail(email: string): boolean {
   return email.toLowerCase().endsWith(`@${ALLOWED_DOMAIN}`)
 }
 
+async function autoAssignMandatoryCourses(userId: string) {
+  try {
+    const publishedCourses = await prisma.course.findMany({
+      where: {
+        status: 'PUBLISHED',
+        OR: [{ isMandatory: true }, { code: 'RAC-101' }],
+      },
+      select: { id: true, createdById: true, defaultDeadlineDays: true },
+    })
+    for (const c of publishedCourses) {
+      const dueAt = c.defaultDeadlineDays
+        ? new Date(Date.now() + c.defaultDeadlineDays * 24 * 60 * 60 * 1000)
+        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      await prisma.courseAssignment.upsert({
+        where: {
+          courseId_userId: { courseId: c.id, userId },
+        },
+        create: {
+          userId,
+          courseId: c.id,
+          assignedById: c.createdById || userId,
+          mandatory: true,
+          status: 'ASSIGNED',
+          dueAt,
+        },
+        update: {},
+      }).catch(() => null)
+    }
+  } catch (err) {
+    console.warn('[autoAssignMandatoryCourses] Error:', err)
+  }
+}
+
+export async function loginWithCredentialsAction(formData: FormData) {
+  try {
+    const email = (formData.get('email') as string)?.toLowerCase().trim()
+    const password = (formData.get('password') as string)?.trim()
+    const inviteCodeInput = (formData.get('inviteCode') as string)?.trim().toUpperCase()
+
+    if (!email || !email.includes('@')) {
+      return { success: false, error: 'Please enter a valid email address.' }
+    }
+
+    const DEFAULT_STAFF_PASSWORD = process.env.DEFAULT_STAFF_PASSWORD || 'Nafdac@2024'
+
+    // ── Scenario A: Direct Invite Code Login ────────────────────
+    if (inviteCodeInput) {
+      const invite = await prisma.inviteCode.findUnique({
+        where: { code: inviteCodeInput },
+      })
+
+      if (!invite || !invite.isActive) {
+        return { success: false, error: 'Invalid or deactivated invite code.' }
+      }
+      if (invite.currentUses >= invite.maxUses) {
+        return { success: false, error: 'This invite code has reached its maximum uses.' }
+      }
+      if (invite.expiresAt && new Date() > invite.expiresAt) {
+        return { success: false, error: 'This invite code has expired.' }
+      }
+
+      let user = await prisma.user.findUnique({ where: { email } })
+      if (!user) {
+        const emailParts = email.split('@')[0]
+        const displayName = emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
+        const targetDept = (invite.metadata as any)?.department || 'Regulatory Operations'
+        const targetRole = (invite.metadata as any)?.role || 'LEARNER'
+
+        user = await prisma.user.create({
+          data: {
+            email,
+            name: displayName,
+            role: targetRole,
+            department: targetDept,
+            status: 'ACTIVE',
+            inviteCodeUsed: invite.code,
+            invitedBy: invite.createdBy,
+          },
+        })
+      }
+
+      await prisma.inviteCode.update({
+        where: { id: invite.id },
+        data: { currentUses: { increment: 1 } },
+      })
+
+      await autoAssignMandatoryCourses(user.id)
+      await createSessionCookie(user.id)
+      return { success: true }
+    }
+
+    // ── Scenario B: Password Login ──────────────────────────────
+    if (password) {
+      const isDefaultPass = password === DEFAULT_STAFF_PASSWORD || password === 'Nafdac@2024'
+
+      if (!isDefaultPass) {
+        return {
+          success: false,
+          error: 'Incorrect password. Please use the default password (Nafdac@2024) or use your invite code.',
+        }
+      }
+
+      let user = await prisma.user.findUnique({ where: { email } })
+
+      if (!user) {
+        const emailParts = email.split('@')[0]
+        const displayName = emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
+
+        user = await prisma.user.create({
+          data: {
+            email,
+            name: displayName,
+            role: 'LEARNER',
+            status: 'ACTIVE',
+          },
+        })
+      }
+
+      if (user.status !== 'ACTIVE') {
+        return { success: false, error: 'Your account is currently inactive. Please contact the administrator.' }
+      }
+
+      await autoAssignMandatoryCourses(user.id)
+      await createSessionCookie(user.id)
+      return { success: true }
+    }
+
+    return { success: false, error: 'Please enter your password or invite code to sign in.' }
+  } catch (err: any) {
+    console.error('loginWithCredentialsAction error:', err)
+    return { success: false, error: err?.message || 'Authentication failed. Please try again.' }
+  }
+}
+
 export async function requestMagicLinkAction(formData: FormData) {
   try {
     const rawInput = {
