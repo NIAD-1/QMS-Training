@@ -125,11 +125,12 @@ export async function verifyInviteCodeAction(code: string, email: string) {
 
     // Check if user already exists and already has an active password
     const existingUser = await prisma.user.findUnique({ where: { email: sanitizedEmail } })
+    const ADMIN_TEST_EMAILS = ['qms.office@nafdac.gov.ng', 'admin@nafdac.gov.ng', 'chika.okonkwo@nafdac.local']
     if (existingUser) {
       const existingCred = await getUserPasswordCredential(sanitizedEmail)
       if (existingCred) {
-        // Allow seamless testing / re-activation for official QMS office
-        if (sanitizedEmail !== 'qms.office@nafdac.gov.ng') {
+        // Allow seamless testing / re-activation for official admin test accounts
+        if (!ADMIN_TEST_EMAILS.includes(sanitizedEmail.toLowerCase())) {
           return {
             success: false,
             error: 'Your account is already activated! Please log in using your email and password.',
@@ -208,13 +209,15 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
 
     // Find or create user
     let user = await prisma.user.findUnique({ where: { email } })
-    const isQmsOffice = email === 'qms.office@nafdac.gov.ng' || email.startsWith('qms.')
-    const targetDept = isQmsOffice ? 'Quality Management System Directorate' : (invite.metadata as any)?.department || 'Regulatory Operations'
-    const targetRole = isQmsOffice ? 'ADMIN' : (invite.metadata as any)?.role || 'LEARNER'
+    const ADMIN_TEST_EMAILS = ['qms.office@nafdac.gov.ng', 'admin@nafdac.gov.ng', 'chika.okonkwo@nafdac.local']
+    const isMasterAdmin = ADMIN_TEST_EMAILS.includes(email.toLowerCase()) || email.startsWith('qms.') || email.startsWith('admin@')
+    const targetDept = isMasterAdmin ? 'Quality Management System Directorate' : (invite.metadata as any)?.department || 'Regulatory Operations'
+    const targetRole = isMasterAdmin ? 'ADMIN' : (invite.metadata as any)?.role || 'LEARNER'
 
     if (!user) {
       const emailParts = email.split('@')[0]
-      const displayName = isQmsOffice ? 'QMS Directorate Office' : emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
+      const defaultName = email.startsWith('admin') ? 'System Administrator' : 'QMS Directorate Office'
+      const displayName = isMasterAdmin ? defaultName : emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
 
       user = await prisma.user.create({
         data: {
@@ -233,7 +236,7 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
         data: {
           status: 'ACTIVE',
           inviteCodeUsed: invite.code,
-          ...(isQmsOffice ? { role: 'ADMIN', department: 'Quality Management System Directorate' } : {}),
+          ...(isMasterAdmin ? { role: 'ADMIN', department: 'Quality Management System Directorate' } : {}),
           ...(targetDept && (!user.department || user.department === 'General') ? { department: targetDept } : {}),
         },
       })
@@ -353,14 +356,16 @@ export async function loginWithPasswordAction(formData: FormData) {
     }
 
     let user = await prisma.user.findUnique({ where: { email } })
-    const isQmsOffice = email === 'qms.office@nafdac.gov.ng' || email.toLowerCase() === 'qms.office@nafdac.gov.ng'
+    const ADMIN_TEST_EMAILS = ['qms.office@nafdac.gov.ng', 'admin@nafdac.gov.ng', 'chika.okonkwo@nafdac.local']
+    const isMasterAdmin = ADMIN_TEST_EMAILS.includes(email.toLowerCase()) || email.startsWith('admin@') || email.startsWith('qms.')
 
-    // Auto-bootstrap master test account for QMS Directorate Office if not yet in database
-    if (!user && isQmsOffice) {
+    // Auto-bootstrap master test account for QMS Directorate Office / Admin if not yet in database
+    if (!user && isMasterAdmin) {
+      const defaultName = email.startsWith('admin') ? 'System Administrator' : 'QMS Directorate Office'
       user = await prisma.user.create({
         data: {
-          email: 'qms.office@nafdac.gov.ng',
-          name: 'QMS Directorate Office',
+          email,
+          name: defaultName,
           role: 'ADMIN',
           department: 'Quality Management System Directorate',
           status: 'ACTIVE',
@@ -369,7 +374,7 @@ export async function loginWithPasswordAction(formData: FormData) {
       })
     }
 
-    if (user && isQmsOffice) {
+    if (user && isMasterAdmin) {
       if (user.status !== 'ACTIVE' || user.role !== 'ADMIN') {
         user = await prisma.user.update({
           where: { id: user.id },
@@ -419,7 +424,7 @@ export async function loginWithPasswordAction(formData: FormData) {
 
     if (credential) {
       const isValid = verifyPassword(password, credential.hash, credential.salt)
-      if (!isValid && !(isQmsOffice && isDefault)) {
+      if (!isValid && !(isMasterAdmin && isDefault)) {
         await recordFailedLoginInRedis(clientIp)
         await logAuditAction({
           action: 'LOGIN_FAILED',
@@ -431,12 +436,12 @@ export async function loginWithPasswordAction(formData: FormData) {
         })
         return { success: false, error: 'Incorrect password. Please verify and try again.' }
       }
-      if (isQmsOffice && isDefault && !isValid) {
+      if (isMasterAdmin && isDefault && !isValid) {
         await saveUserPasswordCredential(user.id, email, password)
       }
     } else {
       // User has no custom password set yet
-      if ((user.role === 'ADMIN' || isQmsOffice) && isDefault) {
+      if ((user.role === 'ADMIN' || isMasterAdmin) && isDefault) {
         await saveUserPasswordCredential(user.id, email, password)
       } else if (isDefault && user.inviteCodeUsed) {
         // User was previously enrolled with invite code

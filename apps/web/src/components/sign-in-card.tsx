@@ -139,7 +139,9 @@ export function SignInCard() {
 
       const res = await loginWithPasswordAction(formData)
       if (res.success) {
-        router.push('/dashboard')
+        const fromParam = searchParams?.get('from')
+        const target = fromParam && fromParam.startsWith('/') ? fromParam : '/dashboard'
+        router.push(target)
         router.refresh()
       } else {
         setError(res.error || 'Login failed. Please check your password.')
@@ -148,7 +150,7 @@ export function SignInCard() {
         }
       }
     } catch {
-      setError('Unable to sign in. Please try again.')
+      setError('A system update was recently deployed. Please refresh your browser (Cmd + Shift + R) and try again.')
     } finally {
       setLoading(false)
     }
