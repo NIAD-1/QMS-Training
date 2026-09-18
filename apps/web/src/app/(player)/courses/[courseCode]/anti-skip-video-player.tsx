@@ -6,6 +6,7 @@ type Props = {
   videoUrl: string
   title: string
   durationMinutes: number | null
+  initialWatchedSeconds?: number
   isAlreadyComplete: boolean
   onProgress?: (secondsWatched: number) => void
   onComplete: () => void
@@ -43,12 +44,13 @@ export function AntiSkipVideoPlayer({
   videoUrl,
   title,
   durationMinutes,
+  initialWatchedSeconds = 0,
   isAlreadyComplete,
   onProgress,
   onComplete,
 }: Props) {
-  const [maxWatchedTime, setMaxWatchedTime] = useState(0)
-  const [currentTime, setCurrentTime] = useState(0)
+  const [maxWatchedTime, setMaxWatchedTime] = useState(initialWatchedSeconds)
+  const [currentTime, setCurrentTime] = useState(initialWatchedSeconds)
   const [duration, setDuration] = useState((durationMinutes ?? 1) * 60)
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
@@ -57,11 +59,11 @@ export function AntiSkipVideoPlayer({
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const maxWatchedRef = useRef(0)
+  const maxWatchedRef = useRef(initialWatchedSeconds)
   const ytPlayerRef = useRef<any>(null)
   const ytIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const iframeTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const elapsedRef = useRef(0)
+  const elapsedRef = useRef(initialWatchedSeconds)
 
   // Stable callback refs to prevent any timer resets on parent re-renders
   const onProgressRef = useRef(onProgress)
@@ -79,14 +81,15 @@ export function AntiSkipVideoPlayer({
     }
   }, [isCompletedState])
 
-  // Reset internal tracking when videoUrl changes
+  // Reset or restore internal tracking when videoUrl or initialWatchedSeconds changes
   useEffect(() => {
-    elapsedRef.current = 0
-    maxWatchedRef.current = 0
-    setMaxWatchedTime(0)
-    setCurrentTime(0)
+    const initSecs = initialWatchedSeconds ?? 0
+    elapsedRef.current = initSecs
+    maxWatchedRef.current = initSecs
+    setMaxWatchedTime(initSecs)
+    setCurrentTime(initSecs)
     setIsCompletedState(isAlreadyComplete)
-  }, [videoUrl, isAlreadyComplete])
+  }, [videoUrl, isAlreadyComplete, initialWatchedSeconds])
 
   // ─────────────────────────────────────────────────────────────
   // 1. Direct HTML5 Video Player Logic (MP4/WebM)
@@ -257,11 +260,23 @@ export function AntiSkipVideoPlayer({
       return
     }
 
+    const initSecs = initialWatchedSeconds ?? 0
+    if (elapsedRef.current < initSecs) {
+      elapsedRef.current = initSecs
+      setCurrentTime(initSecs)
+      setMaxWatchedTime(initSecs)
+    }
+
     if (iframeTimerRef.current) {
       clearInterval(iframeTimerRef.current)
     }
 
     iframeTimerRef.current = setInterval(() => {
+      // Pause progress if user switches away from the browser tab
+      if (typeof document !== 'undefined' && document.hidden) {
+        return
+      }
+
       elapsedRef.current += 1
       const elapsed = elapsedRef.current
       setCurrentTime(elapsed)
@@ -283,7 +298,7 @@ export function AntiSkipVideoPlayer({
         iframeTimerRef.current = null
       }
     }
-  }, [videoUrl, isDirect, ytId, durationMinutes, isAlreadyComplete, markComplete])
+  }, [videoUrl, isDirect, ytId, durationMinutes, isAlreadyComplete, initialWatchedSeconds, markComplete])
 
   // Helpers for custom controls
   const togglePlay = () => {

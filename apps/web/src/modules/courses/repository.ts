@@ -955,6 +955,7 @@ export async function getCourseDetail(courseIdOrCode: string, userId: string): P
         streamVideoUrl: les.streamVideoUrl,
         streamEmbedUrl: les.streamEmbedUrl,
         streamVideoId: les.streamVideoId,
+        watchSeconds: p ? p.watchSeconds : null,
         progressStatus: pStatus,
         progressLabel: pStatus === 'COMPLETED' ? 'Completed' : pStatus === 'IN_PROGRESS' ? 'In Progress' : 'Not Started',
         progressTone: pTone,

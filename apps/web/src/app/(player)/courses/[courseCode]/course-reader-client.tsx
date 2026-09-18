@@ -294,8 +294,9 @@ export function CourseReaderClient({
     prevLessonIdRef.current = activeLessonId
     prevQuizIdRef.current = activeQuizId
 
+    const initWatched = activeLesson ? (activeLesson.watchSeconds ?? 0) : 0
     setCanComplete(false)
-    setWatchedSeconds(0)
+    setWatchedSeconds(initWatched)
     setScrollPercent(0)
     if (watchIntervalRef.current) {
       clearInterval(watchIntervalRef.current)
@@ -305,14 +306,34 @@ export function CourseReaderClient({
     if (!activeLesson) return
 
     const status = localStatuses[activeLesson.id] ?? activeLesson.progressStatus
-    if (status === 'COMPLETED') {
+    const requiredDurationSecs = Math.max(10, (activeLesson.durationMinutes ?? 1) * 60 * 0.95)
+
+    if (status === 'COMPLETED' || initWatched >= requiredDurationSecs) {
       setCanComplete(true)
       return
     }
 
-    if (activeLesson.lessonType !== 'VIDEO' && activeLesson.lessonType !== 'READING' && activeLesson.lessonType !== 'DOCUMENT' && activeLesson.lessonType !== 'SLIDE_DECK') {
-      let elapsed = 0
+    // 1. Reading and Document modules: enforce minimum scheduled reading engagement
+    if (activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT') {
+      let elapsed = initWatched
       watchIntervalRef.current = setInterval(() => {
+        if (typeof document !== 'undefined' && document.hidden) return
+        elapsed += 1
+        setWatchedSeconds(elapsed)
+        if (activeLesson.id && elapsed > 0 && elapsed % 15 === 0) {
+          updateWatchProgressAction(activeLesson.id, courseId, elapsed)
+        }
+        if (elapsed >= requiredDurationSecs) {
+          setCanComplete(true)
+        }
+      }, 1000)
+    }
+
+    // 2. Generic other content
+    if (activeLesson.lessonType !== 'VIDEO' && activeLesson.lessonType !== 'READING' && activeLesson.lessonType !== 'DOCUMENT' && activeLesson.lessonType !== 'SLIDE_DECK') {
+      let elapsed = initWatched
+      watchIntervalRef.current = setInterval(() => {
+        if (typeof document !== 'undefined' && document.hidden) return
         elapsed += 1
         setWatchedSeconds(elapsed)
         if (elapsed >= 10) {
@@ -331,15 +352,18 @@ export function CourseReaderClient({
         watchIntervalRef.current = null
       }
     }
-  }, [activeLessonId, activeQuizId, activeLesson, localStatuses])
+  }, [activeLessonId, activeQuizId, activeLesson, localStatuses, courseId])
 
   const handleReadingScroll = useCallback(() => {
     const el = readingRef.current
-    if (!el) return
+    if (!el || !activeLesson) return
     const percent = Math.round(((el.scrollTop + el.clientHeight) / el.scrollHeight) * 100)
     setScrollPercent(percent)
-    if (percent >= 95) setCanComplete(true)
-  }, [])
+    const required = Math.max(10, (activeLesson.durationMinutes ?? 1) * 60 * 0.95)
+    if (percent >= 85 && watchedSeconds >= required) {
+      setCanComplete(true)
+    }
+  }, [activeLesson, watchedSeconds])
 
   const handleVideoProgress = useCallback((elapsed: number) => {
     setWatchedSeconds(elapsed)
@@ -500,6 +524,45 @@ export function CourseReaderClient({
               <p style={{ color: '#475569', fontSize: '1rem', lineHeight: 1.6, margin: 0 }}>
                 {courseDescription}
               </p>
+            </div>
+
+            {/* Mandatory Compliance & Anti-Skip Notice Banner */}
+            <div style={{
+              background: 'linear-gradient(to right, #f0fdf4, #eff6ff)',
+              border: '1px solid #86efac',
+              borderRadius: '12px',
+              padding: '1.25rem 1.5rem',
+              marginBottom: '2rem',
+              boxShadow: '0 2px 8px rgba(15, 81, 50, 0.04)',
+              display: 'flex',
+              gap: '1rem',
+              alignItems: 'flex-start',
+            }}>
+              <div style={{
+                background: '#0f5132',
+                color: '#ffffff',
+                borderRadius: '8px',
+                width: '38px',
+                height: '38px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '1.2rem',
+                flexShrink: 0,
+              }}>
+                ⏱️
+              </div>
+              <div>
+                <h4 style={{ margin: '0 0 0.35rem 0', fontSize: '0.98rem', fontWeight: 800, color: '#0f5132', letterSpacing: '0.2px' }}>
+                  Mandatory Training Attendance & Engagement Notice
+                </h4>
+                <p style={{ margin: 0, fontSize: '0.88rem', color: '#334155', lineHeight: 1.55 }}>
+                  In compliance with NAFDAC QMS regulatory standards, all modules enforce active attendance matching scheduled lesson durations (e.g., 10 minutes). 
+                  <strong> Fast-forwarding, skipping, or scrubbing video playback controls will NOT unlock the completion button early.</strong> 
+                  You must spend the complete scheduled time on each lesson before proceeding to the Next Lesson or Post-Test. 
+                  <em> Your progress is automatically recorded every 15 seconds—if you pause or leave midway, you will resume from where you stopped.</em>
+                </p>
+              </div>
             </div>
 
             <div style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem', marginBottom: '2rem' }}>
@@ -850,12 +913,33 @@ export function CourseReaderClient({
             {activeLesson.lessonType !== 'SLIDE_DECK' && (
               <div className="modern-module-banner">
                 <h2>{activeLesson.title}</h2>
-                {activeLesson.lessonType === 'VIDEO' && !isAlreadyComplete && (
+                {(activeLesson.lessonType === 'VIDEO' || activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT') && !isAlreadyComplete && (
                   <div className="anti-skip-indicator">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                     <span>{Math.floor(watchedSeconds / 60)}:{String(watchedSeconds % 60).padStart(2, '0')} / {activeLesson.durationMinutes ?? 1}:00</span>
                   </div>
                 )}
+              </div>
+            )}
+
+            {activeLesson.lessonType !== 'SLIDE_DECK' && !isAlreadyComplete && (
+              <div style={{
+                background: '#f8fafc',
+                border: '1px solid #cbd5e1',
+                borderRadius: '8px',
+                padding: '0.65rem 1rem',
+                margin: '0.5rem 1.5rem 1rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.65rem',
+                fontSize: '0.82rem',
+                color: '#334155',
+                lineHeight: 1.45,
+              }}>
+                <span style={{ fontSize: '1.1rem' }}>⏱️</span>
+                <span>
+                  <strong>Active Engagement Policy:</strong> You must spend the scheduled time ({activeLesson.durationMinutes ?? 10} minutes) on this lesson before the continue button unlocks. Skipping or fast-forwarding playback will not bypass the timer. Your progress auto-saves every 15 seconds.
+                </span>
               </div>
             )}
 
@@ -870,6 +954,7 @@ export function CourseReaderClient({
                         videoUrl={frameUrl || activeLesson.streamEmbedUrl || activeLesson.streamVideoUrl || ''}
                         title={activeLesson.title}
                         durationMinutes={activeLesson.durationMinutes}
+                        initialWatchedSeconds={activeLesson.watchSeconds ?? 0}
                         isAlreadyComplete={isAlreadyComplete}
                         onProgress={handleVideoProgress}
                         onComplete={handleVideoComplete}
@@ -1005,8 +1090,12 @@ export function CourseReaderClient({
                       >
                         {isPending ? 'Saving...' : !canComplete && !isAlreadyComplete
                           ? (activeLesson.lessonType === 'VIDEO'
-                              ? `Watch to continue (${Math.round((watchedSeconds / requiredDuration) * 100)}%)`
-                              : 'Complete the content to continue')
+                              ? `Watch to continue (${Math.min(100, Math.round((watchedSeconds / requiredDuration) * 100))}%)`
+                              : (activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT'
+                                  ? (scrollPercent < 85 && watchedSeconds >= requiredDuration * 0.95
+                                      ? 'Scroll to end of document to continue'
+                                      : `Read to continue (${Math.min(100, Math.round((watchedSeconds / requiredDuration) * 100))}%)`)
+                                  : 'Complete the content to continue'))
                           : nextButtonLabel}
                       </button>
                     </div>

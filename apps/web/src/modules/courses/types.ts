@@ -179,6 +179,7 @@ export type LessonView = {
   streamVideoUrl: string | null
   streamEmbedUrl: string | null
   streamVideoId: string | null
+  watchSeconds?: number | null
   progressStatus: LessonProgressState
   progressLabel: string
   progressTone: StatusTone
