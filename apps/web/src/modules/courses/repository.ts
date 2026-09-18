@@ -55,13 +55,33 @@ function assignmentTone(status: AssignmentStatus): StatusTone {
 
 // ── Entity Mappers ───────────────────────────────────────────
 
+function safeOptionString(opt: any): string {
+  if (typeof opt === 'string') return opt.trim()
+  if (typeof opt === 'number') return String(opt)
+  if (opt && typeof opt === 'object') {
+    return (opt.text || opt.label || opt.option || opt.value || opt.title || JSON.stringify(opt)).trim()
+  }
+  return String(opt ?? '').trim()
+}
+
 function parseJsonArray(raw: any): string[] {
-  if (Array.isArray(raw)) return raw.filter((item): item is string => typeof item === 'string')
+  if (!raw) return []
+  if (Array.isArray(raw)) {
+    return raw.map(safeOptionString).filter(Boolean)
+  }
+  if (typeof raw === 'object') {
+    return Object.values(raw).map(safeOptionString).filter(Boolean)
+  }
   if (typeof raw === 'string') {
     try {
       const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed)) return parsed.filter((item): item is string => typeof item === 'string')
-      return [raw]
+      if (Array.isArray(parsed)) {
+        return parsed.map(safeOptionString).filter(Boolean)
+      }
+      if (typeof parsed === 'object' && parsed !== null) {
+        return Object.values(parsed).map(safeOptionString).filter(Boolean)
+      }
+      return [raw.trim()]
     } catch {
       return raw.split('\n').map((s) => s.trim()).filter(Boolean)
     }

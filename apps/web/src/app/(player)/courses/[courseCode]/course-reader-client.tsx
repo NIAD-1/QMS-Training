@@ -47,6 +47,40 @@ function readingParagraphs(content: string | null, fallback: string | null) {
   return source.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
 }
 
+function safeOptionString(opt: any): string {
+  if (typeof opt === 'string') return opt.trim()
+  if (typeof opt === 'number') return String(opt)
+  if (opt && typeof opt === 'object') {
+    return (opt.text || opt.label || opt.option || opt.value || opt.title || JSON.stringify(opt)).trim()
+  }
+  return String(opt ?? '').trim()
+}
+
+function parseAnswerOptions(raw: any): string[] {
+  if (!raw) return []
+  if (Array.isArray(raw)) {
+    return raw.map(safeOptionString).filter(Boolean)
+  }
+  if (typeof raw === 'object') {
+    return Object.values(raw).map(safeOptionString).filter(Boolean)
+  }
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) {
+        return parsed.map(safeOptionString).filter(Boolean)
+      }
+      if (typeof parsed === 'object' && parsed !== null) {
+        return Object.values(parsed).map(safeOptionString).filter(Boolean)
+      }
+      return [raw.trim()]
+    } catch {
+      return raw.split('\n').map((s) => s.trim()).filter(Boolean)
+    }
+  }
+  return []
+}
+
 // ── Assessment Panel (used for pre-test, module quiz, and post-test) ──
 function AssessmentPanel({
   courseId,
@@ -64,20 +98,66 @@ function AssessmentPanel({
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [isPending, startTransition] = useTransition()
   const [result, setResult] = useState<{ passed: boolean; score: number } | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   useEffect(() => {
     setAnswers({})
     setResult(null)
+    setSubmitError(null)
   }, [test.id])
+
+  const questions = useMemo(() => {
+    return (test.questions || []).filter((q: any) => q && (q.questionText || typeof q === 'string'))
+  }, [test.questions])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    setSubmitError(null)
     startTransition(async () => {
-      const res = await submitAssessmentAction(courseId, test.id, answers)
-      if (res.success) {
-        setResult({ passed: res.passed, score: res.score })
+      try {
+        const res = await submitAssessmentAction(courseId, test.id, answers)
+        if (res && res.success) {
+          setResult({ passed: res.passed, score: res.score })
+        } else {
+          setSubmitError(res?.error || 'Unable to submit assessment. Please try again.')
+        }
+      } catch (err: any) {
+        setSubmitError(err?.message || 'A network error occurred while submitting. Please try again.')
       }
     })
+  }
+
+  // Graceful fallback if assessment has no questions configured
+  if (questions.length === 0) {
+    return (
+      <div className="phase-gate-panel">
+        <div className="phase-gate-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--brand-green-600)" strokeWidth="1.5"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <h2 className="phase-gate-title">{label}</h2>
+        <p className="phase-gate-subtitle">{test.title || 'Course Assessment'}</p>
+        <div style={{
+          background: '#f0fdf4',
+          border: '1px solid #bbf7d0',
+          borderRadius: '10px',
+          padding: '1.25rem',
+          margin: '1.5rem 0',
+          color: '#166534',
+          fontSize: '0.92rem',
+          lineHeight: 1.5,
+          textAlign: 'center',
+        }}>
+          <strong>Requirement Fulfilled:</strong> All required lesson content has been completed. There are no additional assessment questions required. You may proceed immediately to finish and claim your certificate.
+        </div>
+        <button
+          type="button"
+          className="button-complete-continue"
+          onClick={() => onComplete({ passed: true, score: 100 })}
+        >
+          {continueLabel || 'Proceed to Certificate 🎓'}
+        </button>
+      </div>
+    )
   }
 
   return (
@@ -123,26 +203,51 @@ function AssessmentPanel({
         <form onSubmit={handleSubmit} className="assessment-form">
           {test.instructions && <p className="assessment-instructions">{test.instructions}</p>}
           <div className="assessment-meta-bar">
-            <span>{(test.questions || []).length} question{(test.questions || []).length !== 1 ? 's' : ''}</span>
+            <span>{questions.length} question{questions.length !== 1 ? 's' : ''}</span>
             <span>Pass score: {test.passScore}%</span>
             {test.maxAttempts && <span>Max attempts: {test.maxAttempts}</span>}
           </div>
 
-          {(test.questions || []).map((q: any, i: number) => (
-            <div key={q.id || i} className="assessment-question-card">
-              <p className="question-text"><span className="q-num">{i + 1}.</span> {q.questionText}</p>
-              <div className="question-options">
-                {(Array.isArray(q.answerOptions) ? q.answerOptions : []).map((opt: any, j: number) => (
-                  <label key={j} className={`option-label ${answers[q.id] === opt ? 'selected' : ''}`}>
-                    <input type="radio" name={q.id} value={opt} checked={answers[q.id] === opt}
-                      onChange={(e) => setAnswers(prev => ({ ...prev, [q.id]: e.target.value }))} required />
-                    <span className="option-letter">{String.fromCharCode(65 + j)}</span>
-                    <span>{opt}</span>
-                  </label>
-                ))}
-              </div>
+          {submitError && (
+            <div style={{
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              borderRadius: '8px',
+              padding: '0.75rem 1rem',
+              color: '#991b1b',
+              fontSize: '0.88rem',
+              marginBottom: '1rem',
+            }}>
+              {submitError}
             </div>
-          ))}
+          )}
+
+          {questions.map((q: any, i: number) => {
+            const rawOpts = parseAnswerOptions(q.answerOptions)
+            const options = rawOpts.length > 0 ? rawOpts : ['True', 'False']
+
+            return (
+              <div key={q.id || i} className="assessment-question-card">
+                <p className="question-text"><span className="q-num">{i + 1}.</span> {q.questionText}</p>
+                <div className="question-options">
+                  {options.map((optStr: string, j: number) => (
+                    <label key={j} className={`option-label ${answers[q.id] === optStr ? 'selected' : ''}`}>
+                      <input
+                        type="radio"
+                        name={q.id}
+                        value={optStr}
+                        checked={answers[q.id] === optStr}
+                        onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
+                        required
+                      />
+                      <span className="option-letter">{String.fromCharCode(65 + j)}</span>
+                      <span>{optStr}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
 
           <button type="submit" className="button-complete-continue" disabled={isPending}>
             {isPending ? 'Submitting...' : `Submit ${label}`}
@@ -253,6 +358,20 @@ export function CourseReaderClient({
       }
     }
   }, [phase, activeLesson, activeQuiz, flatLessons, firstIncompleteLesson, firstAvailableLesson])
+
+  // Synchronize phase with incoming server prop if currentPhase changes (e.g. from router.refresh())
+  useEffect(() => {
+    if (currentPhase) {
+      setPhase(currentPhase)
+    }
+  }, [currentPhase])
+
+  // Scroll to top on major phase changes
+  useEffect(() => {
+    if (phase === 'POST_TEST' || phase === 'COMPLETED' || phase === 'PRE_TEST') {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }, [phase])
 
   async function handleResetProgress() {
     if (!window.confirm('Are you sure you want to reset your progress and assessment attempts for this course? You will start fresh from 0% with the Pre-Test.')) {
@@ -403,7 +522,12 @@ export function CourseReaderClient({
     if (!activeLesson) return
 
     startTransition(async () => {
-      await markLessonProgressAction(courseId, activeLesson.id, 'COMPLETED', watchedSeconds)
+      try {
+        await markLessonProgressAction(courseId, activeLesson.id, 'COMPLETED', watchedSeconds)
+      } catch (err) {
+        console.error('Non-critical: markLessonProgressAction error in player client:', err)
+      }
+
       setLocalStatuses((prev) => ({ ...prev, [activeLesson.id]: 'COMPLETED' }))
 
       if (nextLessonInModule) {
@@ -427,7 +551,11 @@ export function CourseReaderClient({
         setPhase('COMPLETED')
       }
 
-      router.refresh()
+      try {
+        router.refresh()
+      } catch (err) {
+        console.warn('router.refresh notice:', err)
+      }
     })
   }
 
@@ -473,7 +601,11 @@ export function CourseReaderClient({
       setPhase('COMPLETED')
     }
 
-    router.refresh()
+    try {
+      router.refresh()
+    } catch (err) {
+      console.warn('router.refresh notice:', err)
+    }
   }
 
   if (viewMode === 'OVERVIEW') {
@@ -679,49 +811,119 @@ export function CourseReaderClient({
     )
   }
 
-  if (phase === 'PRE_TEST' && preTest) {
-    return (
-      <div className="modern-player-layout phase-gate-layout">
-        <main className="modern-player-main">
-          <div className="modern-player-controls">
-            <Link href="/dashboard" className="button-exit">Exit course</Link>
-          </div>
-          <AssessmentPanel
-            key={preTest.id}
-            courseId={courseId}
-            test={preTest}
-            label="Pre-Test"
-            continueLabel="Start Training Content →"
-            onComplete={() => { setPhase('TRAINING'); router.refresh() }}
-          />
-        </main>
-      </div>
-    )
+  if (phase === 'PRE_TEST') {
+    if (preTest) {
+      return (
+        <div className="modern-player-layout phase-gate-layout">
+          <main className="modern-player-main">
+            <div className="modern-player-controls">
+              <Link href="/dashboard" className="button-exit">Exit course</Link>
+            </div>
+            <AssessmentPanel
+              key={preTest.id}
+              courseId={courseId}
+              test={preTest}
+              label="Pre-Test"
+              continueLabel="Start Training Content →"
+              onComplete={() => {
+                setPhase('TRAINING')
+                try { router.refresh() } catch {}
+              }}
+            />
+          </main>
+        </div>
+      )
+    } else {
+      // If no preTest configured, proceed to training directly
+      return (
+        <div className="modern-player-layout phase-gate-layout">
+          <main className="modern-player-main">
+            <div className="phase-gate-panel">
+              <h2 className="phase-gate-title">Ready to Begin</h2>
+              <p className="phase-gate-subtitle">Welcome to {courseTitle}</p>
+              <button
+                type="button"
+                className="button-complete-continue"
+                onClick={() => {
+                  setPhase('TRAINING')
+                  try { router.refresh() } catch {}
+                }}
+              >
+                Start Training Content →
+              </button>
+            </div>
+          </main>
+        </div>
+      )
+    }
   }
 
-  if (phase === 'POST_TEST' && postTest) {
-    return (
-      <div className="modern-player-layout phase-gate-layout">
-        <main className="modern-player-main">
-          <div className="modern-player-controls">
-            <Link href="/dashboard" className="button-exit">Exit course</Link>
-          </div>
-          <AssessmentPanel
-            key={postTest.id}
-            courseId={courseId}
-            test={postTest}
-            label="Final Post-Test"
-            continueLabel="View Certificate 🎓"
-            onComplete={(res) => {
-              if (res.passed) {
-                setPhase('COMPLETED')
-                router.refresh()
-              }
-            }}
-          />
-        </main>
-      </div>
-    )
+  if (phase === 'POST_TEST') {
+    if (postTest) {
+      return (
+        <div className="modern-player-layout phase-gate-layout">
+          <main className="modern-player-main">
+            <div className="modern-player-controls">
+              <button
+                type="button"
+                onClick={() => setViewMode('OVERVIEW')}
+                className="button-exit"
+                style={{ marginRight: '0.5rem', background: 'transparent', border: '1px solid #cbd5e1' }}
+              >
+                Overview
+              </button>
+              <Link href="/dashboard" className="button-exit">Exit course</Link>
+            </div>
+            <AssessmentPanel
+              key={postTest.id}
+              courseId={courseId}
+              test={postTest}
+              label="Final Post-Test"
+              continueLabel="View Certificate 🎓"
+              onComplete={(res) => {
+                if (res.passed) {
+                  setPhase('COMPLETED')
+                  try { router.refresh() } catch {}
+                }
+              }}
+            />
+          </main>
+        </div>
+      )
+    } else {
+      return (
+        <div className="modern-player-layout phase-gate-layout">
+          <main className="modern-player-main">
+            <div className="modern-player-controls">
+              <button
+                type="button"
+                onClick={() => setViewMode('OVERVIEW')}
+                className="button-exit"
+                style={{ marginRight: '0.5rem', background: 'transparent', border: '1px solid #cbd5e1' }}
+              >
+                Overview
+              </button>
+              <Link href="/dashboard" className="button-exit">Return to Dashboard</Link>
+            </div>
+            <div className="phase-gate-panel completion-panel">
+              <div className="completion-icon">🎓</div>
+              <h2 className="phase-gate-title">Training Complete!</h2>
+              <p className="phase-gate-subtitle">You have completed all curriculum modules for <strong>{courseTitle}</strong>.</p>
+              <button
+                type="button"
+                className="button-complete-continue"
+                onClick={() => {
+                  setPhase('COMPLETED')
+                  try { router.refresh() } catch {}
+                }}
+              >
+                Proceed to Certificate 🎓
+              </button>
+            </div>
+          </main>
+        </div>
+      )
+    }
   }
 
   if (phase === 'COMPLETED') {
