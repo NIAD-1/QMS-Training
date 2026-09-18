@@ -13,33 +13,8 @@ export default async function LiveTrainingPage() {
 
   const isAdminOrSupervisor = user.role === 'ADMIN' || user.role === 'SUPERVISOR'
 
-  // Default fallback session if database is empty so staff immediately see a scheduled webinar
-  const displaySessions = sessions.length > 0 ? sessions : [
-    {
-      id: 'demo-live-session-1',
-      courseId: courses[0]?.id || 'rac-101',
-      courseTitle: 'Regulatory Affairs SOP Training (RAC-101)',
-      courseCode: 'RAC-101',
-      title: 'Interactive Webinar: NAFDAC QMS Standards & RAC Drafting Protocols',
-      summary: 'Live interactive session on regulatory drafting protocols, stakeholder engagement, and continuous QMS compliance. Q&A session with committee leads.',
-      startsAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-      endsAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000 + 90 * 60 * 1000).toISOString(),
-      timezone: 'Africa/Lagos',
-      organizerName: 'Dr. A. O. Bello (QMS Secretariat)',
-      teamsJoinUrl: 'https://teams.microsoft.com/l/meetup-join/19%3ameeting_nafdac_qms_live_session',
-      teamsMeetingId: '982 431 829 104',
-      attendanceCode: 'NAF-QMS-2026',
-      status: 'SCHEDULED' as const,
-      recordingUrl: null,
-      recordingEmbedUrl: null,
-      createdById: user.id,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    },
-  ]
-
-  const upcomingSessions = displaySessions.filter((s) => s.status === 'SCHEDULED')
-  const pastSessions = displaySessions.filter((s) => s.status === 'COMPLETED')
+  const upcomingSessions = sessions.filter((s) => s.status === 'SCHEDULED')
+  const pastSessions = sessions.filter((s) => s.status === 'COMPLETED')
 
   return (
     <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '2rem 1.5rem', fontFamily: 'Inter, system-ui, sans-serif' }}>
@@ -80,118 +55,145 @@ export default async function LiveTrainingPage() {
           📅 Upcoming Live Sessions ({upcomingSessions.length})
         </h2>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          {upcomingSessions.map((session) => {
-            const startDate = new Date(session.startsAt)
-            const dateStr = startDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-            const timeStr = startDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+        {upcomingSessions.length === 0 ? (
+          <div style={{
+            padding: '3.5rem 2rem',
+            backgroundColor: '#ffffff',
+            borderRadius: '14px',
+            border: '1px dashed #cbd5e1',
+            textAlign: 'center',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '0.75rem',
+          }}>
+            <div style={{ fontSize: '2.8rem' }}>📅</div>
+            <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>
+              No Live Sessions Currently Scheduled
+            </h3>
+            <p style={{ margin: 0, color: '#64748b', fontSize: '0.92rem', maxWidth: '480px', lineHeight: 1.6 }}>
+              There are currently no active Microsoft Teams training webinars scheduled. New interactive sessions will appear here once published by the Quality Management Directorate.
+            </p>
+            {isAdminOrSupervisor && (
+              <p style={{ margin: '0.5rem 0 0', fontSize: '0.88rem', color: '#0f5132', fontWeight: 700 }}>
+                👇 As an Administrator, you can schedule and publish a new session below.
+              </p>
+            )}
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            {upcomingSessions.map((session) => {
+              const startDate = new Date(session.startsAt)
+              const dateStr = startDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+              const timeStr = startDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
-            return (
-              <article
-                key={session.id}
-                style={{
-                  backgroundColor: '#ffffff',
-                  borderRadius: '14px',
-                  border: '1px solid #e2e8f0',
-                  boxShadow: '0 4px 15px rgba(0,0,0,0.04)',
-                  padding: '1.75rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '1rem',
-                  position: 'relative',
-                  overflow: 'hidden',
-                }}
-              >
-                {/* Left accent bar */}
-                <div style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: '6px', backgroundColor: '#505ac9' }} />
+              return (
+                <article
+                  key={session.id}
+                  style={{
+                    backgroundColor: '#ffffff',
+                    borderRadius: '14px',
+                    border: '1px solid #e2e8f0',
+                    boxShadow: '0 4px 15px rgba(0,0,0,0.04)',
+                    padding: '1.75rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '1rem',
+                    position: 'relative',
+                    overflow: 'hidden',
+                  }}
+                >
+                  {/* Left accent bar */}
+                  <div style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: '6px', backgroundColor: '#505ac9' }} />
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                    <span style={{ backgroundColor: '#505ac9', color: '#ffffff', fontSize: '0.75rem', fontWeight: 800, padding: '0.25rem 0.65rem', borderRadius: '6px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19.5 4h-15A2.5 2.5 0 002 6.5v11A2.5 2.5 0 004.5 20h15a2.5 2.5 0 002.5-2.5v-11A2.5 2.5 0 0019.5 4zm-9 11.5l-5-3.5 5-3.5v7zm9 0l-5-3.5 5-3.5v7z"/></svg>
-                      Microsoft Teams Live
-                    </span>
-                    <span style={{ backgroundColor: '#f1f5f9', color: '#334155', fontSize: '0.75rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px' }}>
-                      {session.courseCode || 'QMS'}
-                    </span>
-                    <span style={{ backgroundColor: '#ecfdf5', color: '#065f46', fontSize: '0.75rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px' }}>
-                      ● Scheduled
-                    </span>
-                  </div>
-
-                  <div style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 600 }}>
-                    WAT (West Africa Time)
-                  </div>
-                </div>
-
-                <div>
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.4rem', lineHeight: 1.3 }}>
-                    {session.title}
-                  </h3>
-                  {session.summary && (
-                    <p style={{ color: '#475569', fontSize: '0.92rem', margin: 0, lineHeight: 1.6 }}>
-                      {session.summary}
-                    </p>
-                  )}
-                </div>
-
-                {/* Metadata Pills */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem', padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '10px', border: '1px solid #edf2f7' }}>
-                  <div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Date &amp; Time</div>
-                    <div style={{ fontSize: '0.9rem', color: '#0f172a', fontWeight: 700 }}>{dateStr} at {timeStr}</div>
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Trainer / Lead</div>
-                    <div style={{ fontSize: '0.9rem', color: '#0f172a', fontWeight: 700 }}>{session.organizerName || 'QMS Lead Trainer'}</div>
-                  </div>
-                  {session.attendanceCode && (
-                    <div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Attendance Code</div>
-                      <div style={{ fontSize: '0.9rem', color: '#059669', fontWeight: 800, fontFamily: 'monospace' }}>{session.attendanceCode}</div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                      <span style={{ backgroundColor: '#505ac9', color: '#ffffff', fontSize: '0.75rem', fontWeight: 800, padding: '0.25rem 0.65rem', borderRadius: '6px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19.5 4h-15A2.5 2.5 0 002 6.5v11A2.5 2.5 0 004.5 20h15a2.5 2.5 0 002.5-2.5v-11A2.5 2.5 0 0019.5 4zm-9 11.5l-5-3.5 5-3.5v7zm9 0l-5-3.5 5-3.5v7z"/></svg>
+                        Microsoft Teams Live
+                      </span>
+                      <span style={{ backgroundColor: '#f1f5f9', color: '#334155', fontSize: '0.75rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px' }}>
+                        {session.courseCode || 'QMS'}
+                      </span>
+                      <span style={{ backgroundColor: '#ecfdf5', color: '#065f46', fontSize: '0.75rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px' }}>
+                        ● Scheduled
+                      </span>
                     </div>
-                  )}
-                  {session.teamsMeetingId && (
-                    <div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Teams Meeting ID</div>
-                      <div style={{ fontSize: '0.9rem', color: '#1e3a8a', fontWeight: 700, fontFamily: 'monospace' }}>{session.teamsMeetingId}</div>
+
+                    <div style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 600 }}>
+                      WAT (West Africa Time)
                     </div>
-                  )}
-                </div>
+                  </div>
 
-                {/* Action CTA */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', paddingTop: '0.5rem' }}>
-                  <a
-                    href={session.teamsJoinUrl || 'https://teams.microsoft.com'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.6rem',
-                      padding: '0.85rem 1.6rem',
-                      borderRadius: '8px',
-                      backgroundColor: '#505ac9',
-                      color: '#ffffff',
-                      fontWeight: 800,
-                      fontSize: '0.95rem',
-                      textDecoration: 'none',
-                      boxShadow: '0 4px 12px rgba(80, 90, 201, 0.25)',
-                      transition: 'background-color 0.2s',
-                    }}
-                  >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.5 4h-15A2.5 2.5 0 002 6.5v11A2.5 2.5 0 004.5 20h15a2.5 2.5 0 002.5-2.5v-11A2.5 2.5 0 0019.5 4zm-9 11.5l-5-3.5 5-3.5v7zm9 0l-5-3.5 5-3.5v7z"/></svg>
-                    Join Microsoft Teams Meeting
-                  </a>
+                  <div>
+                    <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.4rem', lineHeight: 1.3 }}>
+                      {session.title}
+                    </h3>
+                    {session.summary && (
+                      <p style={{ color: '#475569', fontSize: '0.92rem', margin: 0, lineHeight: 1.6 }}>
+                        {session.summary}
+                      </p>
+                    )}
+                  </div>
 
-                  <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
-                    Opens in Microsoft Teams desktop app or web browser
-                  </span>
-                </div>
-              </article>
-            )
-          })}
-        </div>
+                  {/* Metadata Pills */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem', padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '10px', border: '1px solid #edf2f7' }}>
+                    <div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Date &amp; Time</div>
+                      <div style={{ fontSize: '0.9rem', color: '#0f172a', fontWeight: 700 }}>{dateStr} at {timeStr}</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Trainer / Lead</div>
+                      <div style={{ fontSize: '0.9rem', color: '#0f172a', fontWeight: 700 }}>{session.organizerName || 'QMS Lead Trainer'}</div>
+                    </div>
+                    {session.attendanceCode && (
+                      <div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Attendance Code</div>
+                        <div style={{ fontSize: '0.9rem', color: '#059669', fontWeight: 800, fontFamily: 'monospace' }}>{session.attendanceCode}</div>
+                      </div>
+                    )}
+                    {session.teamsMeetingId && (
+                      <div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Teams Meeting ID</div>
+                        <div style={{ fontSize: '0.9rem', color: '#1e3a8a', fontWeight: 700, fontFamily: 'monospace' }}>{session.teamsMeetingId}</div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Action CTA */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', paddingTop: '0.5rem' }}>
+                    <a
+                      href={session.teamsJoinUrl || 'https://teams.microsoft.com'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.6rem',
+                        padding: '0.85rem 1.6rem',
+                        borderRadius: '8px',
+                        backgroundColor: '#505ac9',
+                        color: '#ffffff',
+                        fontWeight: 800,
+                        fontSize: '0.95rem',
+                        textDecoration: 'none',
+                        boxShadow: '0 4px 12px rgba(80, 90, 201, 0.25)',
+                        transition: 'background-color 0.2s',
+                      }}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.5 4h-15A2.5 2.5 0 002 6.5v11A2.5 2.5 0 004.5 20h15a2.5 2.5 0 002.5-2.5v-11A2.5 2.5 0 0019.5 4zm-9 11.5l-5-3.5 5-3.5v7zm9 0l-5-3.5 5-3.5v7z"/></svg>
+                      Join Microsoft Teams Meeting
+                    </a>
+
+                    <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                      Opens in Microsoft Teams desktop app or web browser
+                    </span>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        )}
       </section>
 
       {/* Admin / Supervisor Section: Schedule New Session */}
