@@ -186,20 +186,33 @@ export async function POST(req: NextRequest) {
             results.assigned++
           }
 
-          // Send email notification (non-blocking fast queue)
           const courseTitle = coursesToAssign.map((c) => c.title).join(', ') || 'NAFDAC QMS Training'
-          const loginUrl = `${appUrl}/login?invite=${batchInviteCode}`
-          const emailBody = bulkTrainingInviteTemplate(user.name, courseTitle, loginUrl, batchInviteCode)
 
-          await queueEmailNotification({
-            recipientEmail: email,
-            subject: `NAFDAC Training Enrollment: ${courseTitle}`,
-            body: emailBody,
-            userId: user.id,
-            skipImmediateSend: true,
-            metadata: { bulkInvite: true, courseIds: coursesToAssign.map((c) => c.id), inviteCode: batchInviteCode },
+          // Check if an invite email was already sent/queued to this officer recently
+          const alreadyEmailed = await prisma.emailNotification.findFirst({
+            where: {
+              recipientEmail: email,
+              subject: { contains: 'Training Enrollment' },
+              queuedAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+            },
+            select: { id: true },
           }).catch(() => null)
-          results.emailsSent++
+
+          if (!alreadyEmailed) {
+            // Send email notification (non-blocking fast queue)
+            const loginUrl = `${appUrl}/login?invite=${batchInviteCode}`
+            const emailBody = bulkTrainingInviteTemplate(user.name, courseTitle, loginUrl, batchInviteCode)
+
+            await queueEmailNotification({
+              recipientEmail: email,
+              subject: `NAFDAC Training Enrollment: ${courseTitle}`,
+              body: emailBody,
+              userId: user.id,
+              skipImmediateSend: true,
+              metadata: { bulkInvite: true, courseIds: coursesToAssign.map((c) => c.id), inviteCode: batchInviteCode },
+            }).catch(() => null)
+            results.emailsSent++
+          }
 
           // In-app notification
           createNotification({
