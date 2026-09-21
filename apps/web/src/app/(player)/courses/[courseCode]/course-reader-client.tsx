@@ -10,6 +10,7 @@ import { SmartDeckPlayer } from './smart-deck-player'
 import { PptxViewerClient } from './pptx-viewer-client'
 import { SectionViewerClient } from './section-viewer-client'
 import { AntiSkipVideoPlayer } from './anti-skip-video-player'
+import { FloatingAudioPlayer } from '@/components/floating-audio-player'
 
 type Props = {
   courseId: string
@@ -1374,6 +1375,11 @@ export function CourseReaderClient({
               Return to Course Overview
             </button>
           </div>
+        )}
+
+        {/* Optional Floating Voiceover / Background Audio Player */}
+        {activeLesson?.resourceUrl && (/\.(mp3|wav|m4a|ogg|aac)($|\?)/i.test(activeLesson.resourceUrl) || activeLesson.lessonType === 'SLIDE_DECK') && (
+          <FloatingAudioPlayer src={activeLesson.resourceUrl} title={activeLesson.title} />
         )}
       </main>
     </div>

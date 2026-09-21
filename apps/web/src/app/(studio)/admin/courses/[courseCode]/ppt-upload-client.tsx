@@ -144,6 +144,7 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
   const [slideDeckUrl, setSlideDeckUrl] = useState('')
   const [scrollyJson, setScrollyJson] = useState('')
   const [htmlCode, setHtmlCode] = useState('')
+  const [audioUrl, setAudioUrl] = useState('')
   const [isPending, setIsPending] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [copySuccess, setCopySuccess] = useState(false)
@@ -255,12 +256,17 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
         }
       }
 
+      if (audioUrl.trim()) {
+        formData.append('resourceUrl', audioUrl.trim())
+      }
+
       await createLessonAction(courseId, selectedModuleId, formData)
 
       setTitle('')
       setSlideDeckUrl('')
       setScrollyJson('')
       setHtmlCode('')
+      setAudioUrl('')
     } catch (err) {
       console.error(err)
       setErrorMsg('Failed to create presentation lesson.')
@@ -514,6 +520,25 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
           </p>
         </div>
       )}
+
+      {/* Audio Narration / Background Music Field */}
+      <div className="premium-input-wrap" style={{ marginTop: '1.25rem', padding: '1rem', background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '10px' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+          <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>🎙️ Optional Audio Narration / Background Music URL</span>
+          <span style={{ fontSize: '0.7rem', color: '#059669', background: '#ecfdf5', padding: '2px 8px', borderRadius: '12px', fontWeight: 700 }}>Audio Guide</span>
+        </label>
+        <input 
+          type="text"
+          placeholder="https://... (.mp3, .m4a, or audio stream URL)"
+          value={audioUrl}
+          onChange={e => setAudioUrl(e.target.value)}
+          disabled={isPending}
+          style={{ padding: '0.55rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '8px', width: '100%', fontSize: '0.85rem', background: '#ffffff' }}
+        />
+        <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.35rem', margin: 0, lineHeight: 1.4 }}>
+          Attach a voiceover walkthrough or ambient background audio. An interactive floating audio player with play/pause, loop, and mute controls will automatically accompany the presentation.
+        </p>
+      </div>
 
       {errorMsg && <p style={{ color: '#ef4444', fontSize: '0.85rem', marginTop: '1rem' }}>{errorMsg}</p>}
 
