@@ -195,6 +195,24 @@ export type DepartmentStat = {
   passRate: number
 }
 
+export type StaffComplianceRecord = {
+  id: string
+  userId: string
+  name: string
+  email: string
+  department: string
+  courseId: string
+  courseCode: string
+  courseTitle: string
+  status: 'ASSIGNED' | 'IN_PROGRESS' | 'COMPLETED' | 'OVERDUE' | 'EXPIRED'
+  preTestScore: number | null
+  postTestScore: number | null
+  passed: boolean
+  certificateNumber: string | null
+  completedAt: string | null
+  assignedAt: string
+}
+
 export type AnalyticsData = {
   totalUsers: number
   activeUsers: number
@@ -207,23 +225,62 @@ export type AnalyticsData = {
   totalAssessmentsTaken: number
   departmentStats: DepartmentStat[]
   courseStats: { code: string; title: string; assigned: number; completed: number; rate: number }[]
+  staffRecords: StaffComplianceRecord[]
   recentActivity: { action: string; date: string; detail: string }[]
 }
 
 export async function getAnalyticsData(): Promise<AnalyticsData> {
   const allUsers = await getAllUsers()
   const courses = await getAllCourses()
-  const allAssignments = await getAllAssignments()
 
-  const allAttempts = await prisma.assessmentAttempt.findMany({
-    select: {
-      id: true,
-      userId: true,
-      score: true,
-      passed: true,
-      submittedAt: true,
-    },
-  })
+  const [allAssignments, allAttempts, allCertificates] = await Promise.all([
+    prisma.courseAssignment.findMany({
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            department: true,
+            status: true,
+          },
+        },
+        course: {
+          select: {
+            id: true,
+            code: true,
+            title: true,
+          },
+        },
+      },
+      orderBy: { assignedAt: 'desc' },
+    }),
+    prisma.assessmentAttempt.findMany({
+      select: {
+        id: true,
+        userId: true,
+        courseId: true,
+        score: true,
+        passed: true,
+        submittedAt: true,
+        assessment: {
+          select: {
+            stage: true,
+            title: true,
+          },
+        },
+      },
+      orderBy: { submittedAt: 'desc' },
+    }),
+    prisma.certificate.findMany({
+      select: {
+        userId: true,
+        courseId: true,
+        certificateNumber: true,
+        issuedAt: true,
+      },
+    }),
+  ])
 
   const activeUsers = allUsers.filter((u) => u.status === 'ACTIVE').length
   const publishedCourses = courses.filter((c) => c.status === 'PUBLISHED').length
@@ -317,6 +374,70 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
   const totalScoreSum = allAttempts.reduce((sum, a) => sum + a.score, 0)
   const overallAvgScore = allAttempts.length > 0 ? Math.round(totalScoreSum / allAttempts.length) : 0
 
+  // Index attempts by userId_courseId
+  const attemptsMap = new Map<string, { preTest: number | null; postTest: number | null; passed: boolean }>()
+  for (const att of allAttempts) {
+    const key = `${att.userId}_${att.courseId}`
+    if (!attemptsMap.has(key)) {
+      attemptsMap.set(key, { preTest: null, postTest: null, passed: false })
+    }
+    const item = attemptsMap.get(key)!
+    if (att.assessment?.stage === 'PRE_TEST') {
+      if (item.preTest === null || att.score > item.preTest) {
+        item.preTest = att.score
+      }
+    } else {
+      if (item.postTest === null || att.score > item.postTest) {
+        item.postTest = att.score
+      }
+      if (att.passed) {
+        item.passed = true
+      }
+    }
+  }
+
+  // Index certificates by userId_courseId
+  const certMap = new Map<string, string>()
+  for (const cert of allCertificates) {
+    certMap.set(`${cert.userId}_${cert.courseId}`, cert.certificateNumber)
+  }
+
+  const staffRecords: StaffComplianceRecord[] = allAssignments.map((a) => {
+    const key = `${a.userId}_${a.courseId}`
+    const attInfo = attemptsMap.get(key)
+    const certNumber = certMap.get(key) || null
+
+    const fallbackName = a.user?.name && !a.user.name.includes('@')
+      ? a.user.name
+      : a.user?.email
+      ? a.user.email.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())
+      : 'Staff Officer'
+
+    return {
+      id: a.id,
+      userId: a.userId,
+      name: fallbackName,
+      email: a.user?.email || 'Unknown',
+      department: a.user?.department || 'Unassigned',
+      courseId: a.courseId,
+      courseCode: a.course?.code || 'QMS',
+      courseTitle: a.course?.title || 'Mandatory Training',
+      status: a.status as any,
+      preTestScore: attInfo?.preTest ?? null,
+      postTestScore: attInfo?.postTest ?? null,
+      passed: attInfo?.passed || a.status === 'COMPLETED',
+      certificateNumber: certNumber,
+      completedAt: a.completedAt ? a.completedAt.toISOString() : null,
+      assignedAt: a.assignedAt ? a.assignedAt.toISOString() : new Date().toISOString(),
+    }
+  }).sort((a, b) => {
+    const statusOrder: Record<string, number> = { COMPLETED: 1, IN_PROGRESS: 2, OVERDUE: 3, ASSIGNED: 4, EXPIRED: 5 }
+    const orderA = statusOrder[a.status] || 99
+    const orderB = statusOrder[b.status] || 99
+    if (orderA !== orderB) return orderA - orderB
+    return a.name.localeCompare(b.name)
+  })
+
   return {
     totalUsers: allUsers.length,
     activeUsers,
@@ -329,6 +450,7 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
     totalAssessmentsTaken: allAttempts.length,
     departmentStats,
     courseStats,
+    staffRecords,
     recentActivity: [],
   }
 }

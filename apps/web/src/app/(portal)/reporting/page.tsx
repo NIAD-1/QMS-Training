@@ -1,6 +1,7 @@
 import { requireRole } from '@/modules/auth/authorization'
 import { getAnalyticsData } from '@/modules/reporting/repository'
 import { formatDirectorateName } from '@/lib/constants/directorates'
+import { StaffComplianceTable } from '@/components/reporting/staff-compliance-table'
 
 export default async function ReportingPage() {
   await requireRole(['ADMIN', 'SUPERVISOR', 'AUDITOR'])
@@ -14,7 +15,7 @@ export default async function ReportingPage() {
           <h2>Compliance Dashboard</h2>
         </div>
         <p className="header-copy">
-          Monitor training compliance across departments and track course completion rates.
+          Monitor training compliance across departments and track individual officer performance.
         </p>
       </header>
 
@@ -109,6 +110,9 @@ export default async function ReportingPage() {
           </div>
         </section>
       </div>
+
+      {/* Staff Individual Compliance & Audit Table */}
+      <StaffComplianceTable staffRecords={analytics.staffRecords} />
     </div>
   )
 }
