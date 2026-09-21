@@ -1209,13 +1209,32 @@ export function CourseReaderClient({
                           )
                         }
 
+                        const isFullHtmlDoc = /<!doctype|<html|<script|<style/i.test(activeLesson.contentBody)
+
                         return (
-                          <div className="modern-html-presentation" style={{ width: '100%', minHeight: '600px' }}>
-                            <div 
-                              className="interactive-web-content"
-                              dangerouslySetInnerHTML={{ __html: activeLesson.contentBody }} 
-                            />
-                            <div style={{ marginTop: '2.5rem', padding: '1.5rem', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
+                          <div className="modern-html-presentation" style={{ width: '100%' }}>
+                            {isFullHtmlDoc ? (
+                              <iframe
+                                srcDoc={activeLesson.contentBody}
+                                title={activeLesson.title}
+                                sandbox="allow-scripts allow-same-origin allow-popups"
+                                style={{
+                                  width: '100%',
+                                  height: '85vh',
+                                  minHeight: '750px',
+                                  border: '1px solid #e2e8f0',
+                                  borderRadius: '12px',
+                                  backgroundColor: '#ffffff',
+                                  boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
+                                }}
+                              />
+                            ) : (
+                              <div 
+                                className="interactive-web-content"
+                                dangerouslySetInnerHTML={{ __html: activeLesson.contentBody }} 
+                              />
+                            )}
+                            <div style={{ marginTop: '2rem', padding: '1.5rem', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
                               <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569', fontWeight: 600 }}>
                                 Interactive Web Presentation Complete
                               </p>
