@@ -37,6 +37,11 @@ type FlatLesson = LessonView & {
   isLocked: boolean
 }
 
+function cleanModuleTitle(rawTitle: string | null | undefined): string {
+  if (!rawTitle) return ''
+  return rawTitle.replace(/^Module\s*\d+\s*[:\-–—]?\s*/i, '').trim() || rawTitle
+}
+
 function extractFrameUrl(value: string | null) {
   if (!value) return null
   const srcMatch = value.match(/src=["']([^"']+)["']/i)
@@ -895,7 +900,10 @@ export function CourseReaderClient({
         <div className="modern-player-layout phase-gate-layout">
           <main className="modern-player-main">
             <div className="modern-player-controls">
-              <Link href="/dashboard" className="button-exit">Exit course</Link>
+              <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0f172a' }}>{courseTitle}</span>
+              <div className="control-actions">
+                <Link href="/dashboard" className="button-exit">Exit course</Link>
+              </div>
             </div>
             <AssessmentPanel
               key={preTest.id}
@@ -942,15 +950,18 @@ export function CourseReaderClient({
         <div className="modern-player-layout phase-gate-layout">
           <main className="modern-player-main">
             <div className="modern-player-controls">
-              <button
-                type="button"
-                onClick={() => setViewMode('OVERVIEW')}
-                className="button-exit"
-                style={{ marginRight: '0.5rem', background: 'transparent', border: '1px solid #cbd5e1' }}
-              >
-                Overview
-              </button>
-              <Link href="/dashboard" className="button-exit">Exit course</Link>
+              <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0f172a' }}>{courseTitle}</span>
+              <div className="control-actions">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('OVERVIEW')}
+                  className="button-exit"
+                  style={{ background: '#f8fafc', color: '#334155', border: '1px solid #cbd5e1' }}
+                >
+                  📋 Overview
+                </button>
+                <Link href="/dashboard" className="button-exit">Exit course</Link>
+              </div>
             </div>
             <AssessmentPanel
               key={postTest.id}
@@ -973,15 +984,18 @@ export function CourseReaderClient({
         <div className="modern-player-layout phase-gate-layout">
           <main className="modern-player-main">
             <div className="modern-player-controls">
-              <button
-                type="button"
-                onClick={() => setViewMode('OVERVIEW')}
-                className="button-exit"
-                style={{ marginRight: '0.5rem', background: 'transparent', border: '1px solid #cbd5e1' }}
-              >
-                Overview
-              </button>
-              <Link href="/dashboard" className="button-exit">Return to Dashboard</Link>
+              <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0f172a' }}>{courseTitle}</span>
+              <div className="control-actions">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('OVERVIEW')}
+                  className="button-exit"
+                  style={{ background: '#f8fafc', color: '#334155', border: '1px solid #cbd5e1' }}
+                >
+                  📋 Overview
+                </button>
+                <Link href="/dashboard" className="button-exit">Return to Dashboard</Link>
+              </div>
             </div>
             <div className="phase-gate-panel completion-panel">
               <div className="completion-icon">🎓</div>
@@ -1009,7 +1023,10 @@ export function CourseReaderClient({
       <div className="modern-player-layout phase-gate-layout">
         <main className="modern-player-main">
           <div className="modern-player-controls">
-            <Link href="/dashboard" className="button-exit">Return to Dashboard</Link>
+            <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0f172a' }}>{courseTitle}</span>
+            <div className="control-actions">
+              <Link href="/dashboard" className="button-exit">Return to Dashboard</Link>
+            </div>
           </div>
           <div className="phase-gate-panel completion-panel">
             <div className="completion-icon">🎓</div>
@@ -1052,7 +1069,7 @@ export function CourseReaderClient({
   } else if (moduleQuiz && !isModuleQuizPassed) {
     nextButtonLabel = `Take Module ${currentModIdx + 1} Quiz →`
   } else if (nextModule) {
-    nextButtonLabel = `Proceed to Module ${currentModIdx + 2}: ${nextModule.title} →`
+    nextButtonLabel = `Proceed to Module ${currentModIdx + 2}: ${cleanModuleTitle(nextModule.title)} →`
   } else if (postTest && !postTest.isPassed) {
     nextButtonLabel = 'Proceed to Final Post-Test →'
   } else {
@@ -1086,7 +1103,7 @@ export function CourseReaderClient({
               <div key={module.id} className="modern-nav-group">
                 <div className="modern-nav-group-title" data-active={isModuleActive}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
-                  <span>Module {modIdx + 1}: {module.title}</span>
+                  <span>Module {modIdx + 1}: {cleanModuleTitle(module.title)}</span>
                 </div>
                 
                 {isModuleActive && (
@@ -1157,14 +1174,68 @@ export function CourseReaderClient({
 
       <main className="modern-player-main">
         <div className="modern-player-controls">
-          <button className="icon-btn" onClick={() => setIsSidebarOpen(!isSidebarOpen)} aria-label="Toggle sidebar">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-          </button>
-          <div className="control-actions">
-            <button type="button" onClick={() => setViewMode('OVERVIEW')} className="button-exit" style={{ marginRight: '0.5rem', background: 'transparent', border: '1px solid #cbd5e1' }}>
-              Overview
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1, marginRight: '1rem' }}>
+            <button
+              className="icon-btn"
+              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+              aria-label="Toggle curriculum sidebar"
+              title={isSidebarOpen ? 'Hide curriculum sidebar' : 'Show curriculum sidebar'}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
             </button>
-            <Link href="/dashboard" className="button-exit">Exit course</Link>
+
+            <div style={{ width: '1px', height: '22px', backgroundColor: '#e2e8f0', flexShrink: 0 }} />
+
+            {activeLesson ? (
+              <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: '#64748b', fontWeight: 700 }}>
+                    Module {currentModIdx + 1} • Lesson {Math.max(currentLessonIdxInMod + 1, 1)} of {currentModule.lessons.length}
+                  </span>
+                  <span style={{
+                    fontSize: '0.68rem',
+                    fontWeight: 700,
+                    padding: '1px 7px',
+                    borderRadius: '9999px',
+                    backgroundColor: activeLesson.lessonType === 'SLIDE_DECK' ? '#e0f2fe' : activeLesson.lessonType === 'VIDEO' ? '#fef3c7' : '#f1f5f9',
+                    color: activeLesson.lessonType === 'SLIDE_DECK' ? '#0369a1' : activeLesson.lessonType === 'VIDEO' ? '#b45309' : '#475569',
+                  }}>
+                    {activeLesson.lessonType === 'SLIDE_DECK' ? 'Interactive Presentation' : activeLesson.lessonType === 'VIDEO' ? 'Video Lecture' : 'Document Lesson'}
+                  </span>
+                </div>
+                <span
+                  style={{
+                    fontSize: '0.92rem',
+                    fontWeight: 700,
+                    color: '#0f172a',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                  title={activeLesson.title}
+                >
+                  {activeLesson.title}
+                </span>
+              </div>
+            ) : (
+              <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {courseTitle}
+              </span>
+            )}
+          </div>
+
+          <div className="control-actions">
+            <button
+              type="button"
+              onClick={() => setViewMode('OVERVIEW')}
+              className="button-exit"
+              style={{ background: '#f8fafc', color: '#334155', border: '1px solid #cbd5e1' }}
+            >
+              📋 Overview
+            </button>
+            <Link href="/dashboard" className="button-exit">
+              Exit course
+            </Link>
           </div>
         </div>
 
@@ -1175,46 +1246,26 @@ export function CourseReaderClient({
               courseId={courseId}
               test={activeQuiz}
               label={`Module ${currentModIdx + 1} Quiz`}
-              continueLabel={nextModule ? `Proceed to Module ${currentModIdx + 2}: ${nextModule.title} →` : (postTest ? 'Proceed to Final Post-Test →' : 'Finish Course 🎓')}
+              continueLabel={nextModule ? `Proceed to Module ${currentModIdx + 2}: ${cleanModuleTitle(nextModule.title)} →` : (postTest ? 'Proceed to Final Post-Test →' : 'Finish Course 🎓')}
               onComplete={() => handleModuleQuizPassed(activeQuiz.id)}
             />
           </div>
         ) : activeLesson ? (
           <>
             {activeLesson.lessonType !== 'SLIDE_DECK' ? (
-              <>
-                <div className="modern-hero-banner" style={{ backgroundImage: 'linear-gradient(135deg, #0d83c2 0%, #064e3b 100%)' }}>
-                  <div className="hero-overlay">
-                    <span className="hero-lesson-meta">Module {currentModIdx + 1} • Lesson {Math.max(currentLessonIdxInMod + 1, 1)} of {currentModule.lessons.length}</span>
-                    <h1>{activeLesson.moduleTitle}</h1>
-                  </div>
-                </div>
-
-                <div className="modern-module-banner">
-                  <h2>{activeLesson.title}</h2>
+              <div className="modern-hero-banner" style={{ backgroundImage: 'linear-gradient(135deg, #0d83c2 0%, #064e3b 100%)', height: '140px' }}>
+                <div className="hero-overlay" style={{ padding: '1.25rem' }}>
+                  <span className="hero-lesson-meta">Module {currentModIdx + 1} • Lesson {Math.max(currentLessonIdxInMod + 1, 1)} of {currentModule.lessons.length}</span>
+                  <h1 style={{ fontSize: '1.35rem', margin: '0.35rem 0 0' }}>{cleanModuleTitle(activeLesson.moduleTitle)}: {activeLesson.title}</h1>
                   {(activeLesson.lessonType === 'VIDEO' || activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT') && !isAlreadyComplete && (
-                    <div className="anti-skip-indicator">
+                    <div className="anti-skip-indicator" style={{ display: 'inline-flex', marginTop: '0.5rem', background: 'rgba(0,0,0,0.3)', padding: '3px 10px', borderRadius: '12px', fontSize: '0.75rem' }}>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                      <span>{Math.floor(watchedSeconds / 60)}:{String(watchedSeconds % 60).padStart(2, '0')} / {activeLesson.durationMinutes ?? 1}:00</span>
+                      <span style={{ marginLeft: '4px' }}>{Math.floor(watchedSeconds / 60)}:{String(watchedSeconds % 60).padStart(2, '0')} / {activeLesson.durationMinutes ?? 1}:00</span>
                     </div>
                   )}
                 </div>
-              </>
-            ) : (
-              <div className="modern-module-banner" style={{ padding: '1.25rem 2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', textAlign: 'left' }}>
-                <div>
-                  <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.9, display: 'block', marginBottom: '0.2rem' }}>
-                    Module {currentModIdx + 1} • Lesson {Math.max(currentLessonIdxInMod + 1, 1)} of {currentModule.lessons.length}
-                  </span>
-                  <h2 style={{ fontSize: '1.35rem', margin: 0, fontWeight: 700 }}>{activeLesson.title}</h2>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <span style={{ fontSize: '0.75rem', background: 'rgba(255, 255, 255, 0.2)', padding: '4px 12px', borderRadius: '12px', fontWeight: 600 }}>
-                    Interactive Presentation
-                  </span>
-                </div>
               </div>
-            )}
+            ) : null}
 
             {activeLesson.lessonType !== 'SLIDE_DECK' && !isAlreadyComplete && (
               <div style={{
@@ -1340,12 +1391,9 @@ export function CourseReaderClient({
                                 }}
                               >
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: '#e0f2fe', color: '#0369a1', fontSize: '0.75rem', fontWeight: 700, padding: '3px 8px', borderRadius: '6px' }}>
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-                                    Interactive Presentation
-                                  </span>
-                                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155', maxWidth: '350px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                    {activeLesson.title}
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#1e293b', fontSize: '0.82rem', fontWeight: 600 }}>
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                                    Presentation Slides
                                   </span>
                                 </div>
 
