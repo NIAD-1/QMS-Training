@@ -3735,7 +3735,7 @@ iframe {
 }
 
 .modern-player-main.no-scroll {
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .modern-lesson-content-full {
@@ -3746,7 +3746,7 @@ iframe {
   padding: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .modern-lesson-content-full .lesson-body-content {
@@ -3754,7 +3754,7 @@ iframe {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .modern-lesson-content-full .modern-lesson-actions {

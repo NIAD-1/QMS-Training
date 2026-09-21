@@ -82,6 +82,76 @@ function parseAnswerOptions(raw: any): string[] {
   return []
 }
 
+function getIframeSrcDoc(rawHtml: string): string {
+  if (!rawHtml) return ''
+  const isFullHtml = /<!doctype|<html/i.test(rawHtml)
+
+  const scrollHelper = `
+    <script>
+      (function() {
+        function initInteractiveFeatures() {
+          var cues = document.querySelectorAll('.scroll-cue, [data-action="scroll-to-begin"], a[href="#objectives"], a[href="#stage1"]');
+          cues.forEach(function(el) {
+            el.style.cursor = 'pointer';
+            el.style.userSelect = 'none';
+            el.setAttribute('title', 'Click to begin reading');
+            el.addEventListener('click', function(e) {
+              e.preventDefault();
+              var target = document.querySelector('main section, #objectives, .reveal, section');
+              if (target) {
+                target.scrollIntoView({ behavior: 'smooth' });
+              } else {
+                window.scrollBy({ top: window.innerHeight * 0.85, behavior: 'smooth' });
+              }
+            });
+          });
+          document.documentElement.style.scrollBehavior = 'smooth';
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', initInteractiveFeatures);
+        } else {
+          initInteractiveFeatures();
+        }
+      })();
+    </script>
+  `
+
+  if (isFullHtml) {
+    if (rawHtml.includes('</body>')) {
+      return rawHtml.replace('</body>', `${scrollHelper}</body>`)
+    }
+    return rawHtml + scrollHelper
+  }
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 1.5rem;
+      font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+      color: #16263B;
+      background: #ffffff;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  ${rawHtml}
+  ${scrollHelper}
+</body>
+</html>`
+}
+
 // ── Assessment Panel (used for pre-test, module quiz, and post-test) ──
 function AssessmentPanel({
   courseId,
@@ -338,6 +408,7 @@ export function CourseReaderClient({
   const [activeLessonId, setActiveLessonId] = useState<string | null>((firstIncompleteLesson ?? firstAvailableLesson)?.id ?? flatLessons[0]?.id ?? null)
   const [activeQuizId, setActiveQuizId] = useState<string | null>(null)
   const [isResetting, setIsResetting] = useState(false)
+  const [isPresentationExpanded, setIsPresentationExpanded] = useState(false)
 
   // Search across ALL module assessments so activeQuiz is NEVER null if activeQuizId is set
   const activeQuiz = activeQuizId
@@ -1078,7 +1149,7 @@ export function CourseReaderClient({
         </nav>
       </aside>
 
-      <main className={`modern-player-main ${activeLesson?.lessonType === 'SLIDE_DECK' ? 'no-scroll' : ''}`}>
+      <main className="modern-player-main">
         <div className="modern-player-controls">
           <button className="icon-btn" onClick={() => setIsSidebarOpen(!isSidebarOpen)} aria-label="Toggle sidebar">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
@@ -1104,24 +1175,38 @@ export function CourseReaderClient({
           </div>
         ) : activeLesson ? (
           <>
-            {activeLesson.lessonType !== 'SLIDE_DECK' && (
-              <div className="modern-hero-banner" style={{ backgroundImage: 'linear-gradient(135deg, #0d83c2 0%, #064e3b 100%)' }}>
-                <div className="hero-overlay">
-                  <span className="hero-lesson-meta">Module {currentModIdx + 1} • Lesson {Math.max(currentLessonIdxInMod + 1, 1)} of {currentModule.lessons.length}</span>
-                  <h1>{activeLesson.moduleTitle}</h1>
-                </div>
-              </div>
-            )}
-
-            {activeLesson.lessonType !== 'SLIDE_DECK' && (
-              <div className="modern-module-banner">
-                <h2>{activeLesson.title}</h2>
-                {(activeLesson.lessonType === 'VIDEO' || activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT') && !isAlreadyComplete && (
-                  <div className="anti-skip-indicator">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    <span>{Math.floor(watchedSeconds / 60)}:{String(watchedSeconds % 60).padStart(2, '0')} / {activeLesson.durationMinutes ?? 1}:00</span>
+            {activeLesson.lessonType !== 'SLIDE_DECK' ? (
+              <>
+                <div className="modern-hero-banner" style={{ backgroundImage: 'linear-gradient(135deg, #0d83c2 0%, #064e3b 100%)' }}>
+                  <div className="hero-overlay">
+                    <span className="hero-lesson-meta">Module {currentModIdx + 1} • Lesson {Math.max(currentLessonIdxInMod + 1, 1)} of {currentModule.lessons.length}</span>
+                    <h1>{activeLesson.moduleTitle}</h1>
                   </div>
-                )}
+                </div>
+
+                <div className="modern-module-banner">
+                  <h2>{activeLesson.title}</h2>
+                  {(activeLesson.lessonType === 'VIDEO' || activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT') && !isAlreadyComplete && (
+                    <div className="anti-skip-indicator">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                      <span>{Math.floor(watchedSeconds / 60)}:{String(watchedSeconds % 60).padStart(2, '0')} / {activeLesson.durationMinutes ?? 1}:00</span>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="modern-module-banner" style={{ padding: '1.25rem 2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', textAlign: 'left' }}>
+                <div>
+                  <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.9, display: 'block', marginBottom: '0.2rem' }}>
+                    Module {currentModIdx + 1} • Lesson {Math.max(currentLessonIdxInMod + 1, 1)} of {currentModule.lessons.length}
+                  </span>
+                  <h2 style={{ fontSize: '1.35rem', margin: 0, fontWeight: 700 }}>{activeLesson.title}</h2>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <span style={{ fontSize: '0.75rem', background: 'rgba(255, 255, 255, 0.2)', padding: '4px 12px', borderRadius: '12px', fontWeight: 600 }}>
+                    Interactive Presentation
+                  </span>
+                </div>
               </div>
             )}
 
@@ -1200,7 +1285,8 @@ export function CourseReaderClient({
                       }
 
                       if (activeLesson.contentBody && !activeLesson.contentBody.startsWith('[')) {
-                        const iframeMatch = activeLesson.contentBody.match(/src=["']([^"']+)["']/i)
+                        const isIframeSnippet = activeLesson.contentBody.trim().startsWith('<iframe')
+                        const iframeMatch = isIframeSnippet ? activeLesson.contentBody.match(/src=["']([^"']+)["']/i) : null
                         if (iframeMatch && iframeMatch[1]) {
                           return (
                             <PptxViewerClient
@@ -1210,31 +1296,121 @@ export function CourseReaderClient({
                           )
                         }
 
-                        const isFullHtmlDoc = /<!doctype|<html|<script|<style/i.test(activeLesson.contentBody)
-
                         return (
-                          <div className="modern-html-presentation" style={{ width: '100%' }}>
-                            {isFullHtmlDoc ? (
+                          <div
+                            className="modern-presentation-view-wrapper"
+                            style={{
+                              width: '100%',
+                              maxWidth: isPresentationExpanded ? '100%' : '1160px',
+                              margin: '0 auto',
+                              padding: isPresentationExpanded ? '0.75rem' : '1.5rem 1.5rem 3rem',
+                              boxSizing: 'border-box',
+                            }}
+                          >
+                            <div
+                              className="presentation-frame-card"
+                              style={{
+                                width: '100%',
+                                background: '#ffffff',
+                                borderRadius: '16px',
+                                border: '1px solid #cbd5e1',
+                                boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04)',
+                                overflow: 'hidden',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                transition: 'all 0.25s ease',
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  padding: '0.65rem 1.25rem',
+                                  background: '#f8fafc',
+                                  borderBottom: '1px solid #e2e8f0',
+                                  flexWrap: 'wrap',
+                                  gap: '0.5rem',
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: '#e0f2fe', color: '#0369a1', fontSize: '0.75rem', fontWeight: 700, padding: '3px 8px', borderRadius: '6px' }}>
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                                    Interactive Presentation
+                                  </span>
+                                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155', maxWidth: '350px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    {activeLesson.title}
+                                  </span>
+                                </div>
+
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const nextExpanded = !isPresentationExpanded
+                                      setIsPresentationExpanded(nextExpanded)
+                                      if (nextExpanded) {
+                                        setIsSidebarOpen(false)
+                                      }
+                                    }}
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '0.35rem',
+                                      padding: '0.35rem 0.75rem',
+                                      fontSize: '0.78rem',
+                                      fontWeight: 600,
+                                      background: '#ffffff',
+                                      color: '#475569',
+                                      border: '1px solid #cbd5e1',
+                                      borderRadius: '6px',
+                                      cursor: 'pointer',
+                                    }}
+                                  >
+                                    {isPresentationExpanded ? '↙ Normal View' : '⛶ Full Window'}
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const blob = new Blob([getIframeSrcDoc(activeLesson.contentBody || '')], { type: 'text/html;charset=utf-8' })
+                                      const url = URL.createObjectURL(blob)
+                                      window.open(url, '_blank')
+                                    }}
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '0.35rem',
+                                      padding: '0.35rem 0.75rem',
+                                      fontSize: '0.78rem',
+                                      fontWeight: 600,
+                                      background: '#ffffff',
+                                      color: '#0284c7',
+                                      border: '1px solid #cbd5e1',
+                                      borderRadius: '6px',
+                                      cursor: 'pointer',
+                                    }}
+                                  >
+                                    <span>Open Standalone ↗</span>
+                                  </button>
+                                </div>
+                              </div>
+
                               <iframe
-                                srcDoc={activeLesson.contentBody}
+                                srcDoc={getIframeSrcDoc(activeLesson.contentBody)}
                                 title={activeLesson.title}
-                                sandbox="allow-scripts allow-same-origin allow-popups"
+                                sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                                scrolling="yes"
                                 style={{
                                   width: '100%',
-                                  height: '85vh',
-                                  minHeight: '750px',
-                                  border: '1px solid #e2e8f0',
-                                  borderRadius: '12px',
+                                  height: isPresentationExpanded ? 'calc(100vh - 140px)' : '780px',
+                                  border: 'none',
+                                  display: 'block',
                                   backgroundColor: '#ffffff',
-                                  boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
                                 }}
                               />
-                            ) : (
-                              <div 
-                                className="interactive-web-content"
-                                dangerouslySetInnerHTML={{ __html: activeLesson.contentBody }} 
-                              />
-                            )}
+                            </div>
+
                             <div style={{ marginTop: '2rem', padding: '1.5rem', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
                               <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569', fontWeight: 600 }}>
                                 Interactive Web Presentation Complete
