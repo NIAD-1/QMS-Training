@@ -183,6 +183,18 @@ async function getAuditorDashboard() {
   return { stats, insights }
 }
 
+export type DepartmentStat = {
+  department: string
+  users: number
+  completed: number
+  total: number
+  rate: number
+  totalAttempts: number
+  passedAttempts: number
+  avgScore: number
+  passRate: number
+}
+
 export type AnalyticsData = {
   totalUsers: number
   activeUsers: number
@@ -191,7 +203,9 @@ export type AnalyticsData = {
   totalAssignments: number
   completedAssignments: number
   overallCompletionRate: number
-  departmentStats: { department: string; users: number; completed: number; total: number; rate: number }[]
+  overallAvgScore: number
+  totalAssessmentsTaken: number
+  departmentStats: DepartmentStat[]
   courseStats: { code: string; title: string; assigned: number; completed: number; rate: number }[]
   recentActivity: { action: string; date: string; detail: string }[]
 }
@@ -201,6 +215,16 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
   const courses = await getAllCourses()
   const allAssignments = await getAllAssignments()
 
+  const allAttempts = await prisma.assessmentAttempt.findMany({
+    select: {
+      id: true,
+      userId: true,
+      score: true,
+      passed: true,
+      submittedAt: true,
+    },
+  })
+
   const activeUsers = allUsers.filter((u) => u.status === 'ACTIVE').length
   const publishedCourses = courses.filter((c) => c.status === 'PUBLISHED').length
   const completedAssignments = allAssignments.filter((a) => a.status === 'COMPLETED').length
@@ -208,10 +232,32 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
     ? Math.round((completedAssignments / allAssignments.length) * 100)
     : 0
 
-  const deptMap = new Map<string, { users: number; completed: number; total: number }>()
+  const userDeptMap = new Map<string, string>()
+  for (const u of allUsers) {
+    userDeptMap.set(u.id, u.department || 'Unassigned')
+  }
+
+  const deptMap = new Map<string, {
+    users: number
+    completed: number
+    total: number
+    totalScore: number
+    attemptsCount: number
+    passedCount: number
+  }>()
+
   for (const user of allUsers.filter((u) => u.status === 'ACTIVE')) {
     const dept = user.department || 'Unassigned'
-    if (!deptMap.has(dept)) deptMap.set(dept, { users: 0, completed: 0, total: 0 })
+    if (!deptMap.has(dept)) {
+      deptMap.set(dept, {
+        users: 0,
+        completed: 0,
+        total: 0,
+        totalScore: 0,
+        attemptsCount: 0,
+        passedCount: 0,
+      })
+    }
     const entry = deptMap.get(dept)!
     entry.users++
 
@@ -220,11 +266,38 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
     entry.completed += userAssignments.filter((a) => a.status === 'COMPLETED').length
   }
 
-  const departmentStats = Array.from(deptMap.entries()).map(([department, data]) => ({
+  // Aggregate assessment scores per directorate
+  for (const att of allAttempts) {
+    const dept = userDeptMap.get(att.userId) || 'Unassigned'
+    if (!deptMap.has(dept)) {
+      deptMap.set(dept, {
+        users: 0,
+        completed: 0,
+        total: 0,
+        totalScore: 0,
+        attemptsCount: 0,
+        passedCount: 0,
+      })
+    }
+    const entry = deptMap.get(dept)!
+    entry.attemptsCount++
+    entry.totalScore += att.score
+    if (att.passed) {
+      entry.passedCount++
+    }
+  }
+
+  const departmentStats: DepartmentStat[] = Array.from(deptMap.entries()).map(([department, data]) => ({
     department,
-    ...data,
+    users: data.users,
+    completed: data.completed,
+    total: data.total,
     rate: data.total > 0 ? Math.round((data.completed / data.total) * 100) : 0,
-  })).sort((a, b) => b.rate - a.rate)
+    totalAttempts: data.attemptsCount,
+    passedAttempts: data.passedCount,
+    avgScore: data.attemptsCount > 0 ? Math.round(data.totalScore / data.attemptsCount) : 0,
+    passRate: data.attemptsCount > 0 ? Math.round((data.passedCount / data.attemptsCount) * 100) : 0,
+  })).sort((a, b) => b.rate - a.rate || b.avgScore - a.avgScore)
 
   const courseStats = courses
     .filter((c) => c.status === 'PUBLISHED')
@@ -241,6 +314,9 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
     })
     .sort((a, b) => b.assigned - a.assigned)
 
+  const totalScoreSum = allAttempts.reduce((sum, a) => sum + a.score, 0)
+  const overallAvgScore = allAttempts.length > 0 ? Math.round(totalScoreSum / allAttempts.length) : 0
+
   return {
     totalUsers: allUsers.length,
     activeUsers,
@@ -249,6 +325,8 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
     totalAssignments: allAssignments.length,
     completedAssignments,
     overallCompletionRate: overallRate,
+    overallAvgScore,
+    totalAssessmentsTaken: allAttempts.length,
     departmentStats,
     courseStats,
     recentActivity: [],

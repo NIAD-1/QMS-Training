@@ -17,6 +17,13 @@ function escapeHtml(str: string): string {
 }
 
 const ALLOWED_DOMAIN = 'nafdac.gov.ng'
+const ADMIN_TEST_EMAILS = ['qms.office@nafdac.gov.ng', 'admin@nafdac.gov.ng', 'chika.okonkwo@nafdac.local']
+const MASTER_CODES = ['NAFDAC-QMS-2026', 'QMS-2026', 'QMS-OFFICE-2026', 'NAF-QMS-2026']
+
+function isAuthorizedAdminEmail(email: string): boolean {
+  const normalized = email.toLowerCase().trim()
+  return ADMIN_TEST_EMAILS.includes(normalized) || normalized.startsWith('admin@') || normalized.startsWith('qms.')
+}
 
 const requestMagicLinkSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -82,7 +89,7 @@ async function autoAssignMandatoryCourses(userId: string) {
 
 import { saveUserPasswordCredential, getUserPasswordCredential, verifyPassword } from './password'
 import { logAuditAction } from '@/modules/audit/actions'
-import { getClientIp, checkLoginRateLimit, recordFailedLoginInRedis, clearLoginRateLimit } from './rate-limiter'
+import { getClientIp, checkLoginRateLimit, recordFailedLoginInRedis, clearLoginRateLimit, checkInviteRateLimit } from './rate-limiter'
 
 export async function verifyInviteCodeAction(code: string, email: string) {
   try {
@@ -96,12 +103,32 @@ export async function verifyInviteCodeAction(code: string, email: string) {
       return { success: false, error: 'Please enter a valid staff email address.' }
     }
 
-    const MASTER_CODES = ['NAFDAC-QMS-2026', 'QMS-2026', 'QMS-OFFICE-2026', 'NAF-QMS-2026']
+    const clientIp = await getClientIp()
+    const inviteRateCheck = await checkInviteRateLimit(clientIp)
+    if (!inviteRateCheck.allowed) {
+      return { success: false, error: inviteRateCheck.error || 'Too many attempts. Please try again later.' }
+    }
+
+    const isAuthorizedAdmin = isAuthorizedAdminEmail(sanitizedEmail)
+
+    // Block non-admin staff from using master admin codes
+    if (MASTER_CODES.includes(sanitizedCode) && !isAuthorizedAdmin) {
+      await logAuditAction({
+        action: 'INVITE_CODE_INVALID',
+        entityType: 'AUTH',
+        entityId: sanitizedCode,
+        actorUserId: null,
+        metadata: { email: sanitizedEmail, reason: 'UNAUTHORIZED_MASTER_CODE' },
+        ipAddress: clientIp,
+      }).catch(() => null)
+      return { success: false, error: 'Invalid or unauthorized invite code.' }
+    }
+
     let invite = await prisma.inviteCode.findUnique({
       where: { code: sanitizedCode },
     })
 
-    if (!invite && MASTER_CODES.includes(sanitizedCode)) {
+    if (!invite && MASTER_CODES.includes(sanitizedCode) && isAuthorizedAdmin) {
       invite = await prisma.inviteCode.create({
         data: {
           code: sanitizedCode,
@@ -115,6 +142,14 @@ export async function verifyInviteCodeAction(code: string, email: string) {
     }
 
     if (!invite || !invite.isActive) {
+      await logAuditAction({
+        action: 'INVITE_CODE_INVALID',
+        entityType: 'AUTH',
+        entityId: sanitizedCode,
+        actorUserId: null,
+        metadata: { email: sanitizedEmail, reason: 'NOT_FOUND_OR_INACTIVE' },
+        ipAddress: clientIp,
+      }).catch(() => null)
       return { success: false, error: 'Invalid or inactive invite code. Please check your invitation letter or contact your training administrator.' }
     }
 
@@ -128,12 +163,11 @@ export async function verifyInviteCodeAction(code: string, email: string) {
 
     // Check if user already exists and already has an active password
     const existingUser = await prisma.user.findUnique({ where: { email: sanitizedEmail } })
-    const ADMIN_TEST_EMAILS = ['qms.office@nafdac.gov.ng', 'admin@nafdac.gov.ng', 'chika.okonkwo@nafdac.local']
     if (existingUser) {
       const existingCred = await getUserPasswordCredential(sanitizedEmail)
       if (existingCred) {
         // Allow seamless testing / re-activation for official admin test accounts
-        if (!ADMIN_TEST_EMAILS.includes(sanitizedEmail.toLowerCase())) {
+        if (!isAuthorizedAdminEmail(sanitizedEmail)) {
           return {
             success: false,
             error: 'Your account is already activated! Please log in using your email and password.',
@@ -159,6 +193,8 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
   try {
     const email = (formData.get('email') as string)?.toLowerCase().trim()
     const inviteCodeInput = (formData.get('inviteCode') as string)?.trim().toUpperCase()
+    const nameInput = (formData.get('name') as string)?.trim()
+    const departmentInput = (formData.get('department') as string)?.trim()
     const password = (formData.get('password') as string)?.trim()
     const confirmPassword = (formData.get('confirmPassword') as string)?.trim()
 
@@ -182,12 +218,17 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
     }
 
     // Validate invite code
-    const MASTER_CODES = ['NAFDAC-QMS-2026', 'QMS-2026', 'QMS-OFFICE-2026', 'NAF-QMS-2026']
+    const isMasterAdmin = isAuthorizedAdminEmail(email)
+
+    if (MASTER_CODES.includes(inviteCodeInput) && !isMasterAdmin) {
+      return { success: false, error: 'Invalid or unauthorized invite code.' }
+    }
+
     let invite = await prisma.inviteCode.findUnique({
       where: { code: inviteCodeInput },
     })
 
-    if (!invite && MASTER_CODES.includes(inviteCodeInput)) {
+    if (!invite && MASTER_CODES.includes(inviteCodeInput) && isMasterAdmin) {
       invite = await prisma.inviteCode.create({
         data: {
           code: inviteCodeInput,
@@ -212,20 +253,21 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
 
     // Find or create user
     let user = await prisma.user.findUnique({ where: { email } })
-    const ADMIN_TEST_EMAILS = ['qms.office@nafdac.gov.ng', 'admin@nafdac.gov.ng', 'chika.okonkwo@nafdac.local']
-    const isMasterAdmin = ADMIN_TEST_EMAILS.includes(email.toLowerCase()) || email.startsWith('qms.') || email.startsWith('admin@')
-    const targetDept = isMasterAdmin ? 'Quality Management System Directorate' : (invite.metadata as any)?.department || 'Regulatory Operations'
+    const targetDept = isMasterAdmin
+      ? 'Quality Management System Directorate'
+      : departmentInput || (invite.metadata as any)?.department || 'Regulatory Operations'
     const targetRole = isMasterAdmin ? 'ADMIN' : (invite.metadata as any)?.role || 'LEARNER'
 
     if (!user) {
       const emailParts = email.split('@')[0]
       const defaultName = email.startsWith('admin') ? 'System Administrator' : 'QMS Directorate Office'
-      const displayName = isMasterAdmin ? defaultName : emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
+      const fallbackDisplayName = isMasterAdmin ? defaultName : emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
+      const finalName = nameInput || fallbackDisplayName
 
       user = await prisma.user.create({
         data: {
           email,
-          name: displayName,
+          name: finalName,
           role: targetRole,
           department: targetDept,
           status: 'ACTIVE',
@@ -239,8 +281,9 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
         data: {
           status: 'ACTIVE',
           inviteCodeUsed: invite.code,
-          ...(isMasterAdmin ? { role: 'ADMIN', department: 'Quality Management System Directorate' } : {}),
-          ...(targetDept && (!user.department || user.department === 'General') ? { department: targetDept } : {}),
+          ...(nameInput ? { name: nameInput } : {}),
+          ...(departmentInput ? { department: departmentInput } : isMasterAdmin ? { department: 'Quality Management System Directorate' } : targetDept && (!user.department || user.department === 'General') ? { department: targetDept } : {}),
+          ...(isMasterAdmin ? { role: 'ADMIN' } : {}),
         },
       })
     }
@@ -348,7 +391,7 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
       entityType: 'USER',
       entityId: user.id,
       actorUserId: user.id,
-      metadata: { email, inviteCode: invite.code, department: user.department, role: user.role },
+      metadata: { email, name: user.name, inviteCode: invite.code, department: user.department, role: user.role },
       ipAddress: clientIp,
     })
 
@@ -386,8 +429,8 @@ export async function loginWithPasswordAction(formData: FormData) {
 
     const clientIp = await getClientIp()
 
-    // 1. Enforce Rate Limiting (5 failed attempts per 15 minutes per IP)
-    const rateLimit = await checkLoginRateLimit(clientIp)
+    // 1. Enforce Rate Limiting (5 failed attempts per email, 50 per corporate IP)
+    const rateLimit = await checkLoginRateLimit(clientIp, email)
     if (!rateLimit.allowed) {
       return {
         success: false,
@@ -396,8 +439,7 @@ export async function loginWithPasswordAction(formData: FormData) {
     }
 
     let user = await prisma.user.findUnique({ where: { email } })
-    const ADMIN_TEST_EMAILS = ['qms.office@nafdac.gov.ng', 'admin@nafdac.gov.ng', 'chika.okonkwo@nafdac.local']
-    const isMasterAdmin = ADMIN_TEST_EMAILS.includes(email.toLowerCase()) || email.startsWith('admin@') || email.startsWith('qms.')
+    const isMasterAdmin = isAuthorizedAdminEmail(email)
 
     // Auto-bootstrap master test account for QMS Directorate Office / Admin if not yet in database
     if (!user && isMasterAdmin) {
@@ -428,7 +470,7 @@ export async function loginWithPasswordAction(formData: FormData) {
     }
 
     if (!user) {
-      await recordFailedLoginInRedis(clientIp)
+      await recordFailedLoginInRedis(clientIp, email)
       await logAuditAction({
         action: 'LOGIN_FAILED',
         entityType: 'USER',
@@ -445,7 +487,7 @@ export async function loginWithPasswordAction(formData: FormData) {
     }
 
     if (user.status !== 'ACTIVE') {
-      await recordFailedLoginInRedis(clientIp)
+      await recordFailedLoginInRedis(clientIp, email)
       await logAuditAction({
         action: 'LOGIN_FAILED',
         entityType: 'USER',
@@ -465,7 +507,7 @@ export async function loginWithPasswordAction(formData: FormData) {
     if (credential) {
       const isValid = verifyPassword(password, credential.hash, credential.salt)
       if (!isValid && !(isMasterAdmin && isDefault)) {
-        await recordFailedLoginInRedis(clientIp)
+        await recordFailedLoginInRedis(clientIp, email)
         await logAuditAction({
           action: 'LOGIN_FAILED',
           entityType: 'USER',
@@ -484,7 +526,7 @@ export async function loginWithPasswordAction(formData: FormData) {
       if ((user.role === 'ADMIN' || isMasterAdmin) && isDefault) {
         await saveUserPasswordCredential(user.id, email, password)
       } else {
-        await recordFailedLoginInRedis(clientIp)
+        await recordFailedLoginInRedis(clientIp, email)
         await logAuditAction({
           action: 'LOGIN_FAILED',
           entityType: 'USER',
@@ -502,7 +544,7 @@ export async function loginWithPasswordAction(formData: FormData) {
     }
 
     // Login successful - Clear rate limit counters and log audit event
-    await clearLoginRateLimit(clientIp)
+    await clearLoginRateLimit(clientIp, email)
     await logAuditAction({
       action: 'LOGIN_SUCCESS',
       entityType: 'USER',

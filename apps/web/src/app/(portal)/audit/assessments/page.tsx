@@ -1,5 +1,6 @@
 import { requireRole } from '@/modules/auth/authorization'
 import { prisma } from '@/lib/prisma'
+import { formatDirectorateName } from '@/lib/constants/directorates'
 
 export default async function AssessmentEvidencePage() {
   await requireRole(['ADMIN', 'AUDITOR'])
@@ -84,12 +85,15 @@ export default async function AssessmentEvidencePage() {
               <article key={attempt.id} className="admin-list-item" style={{ display: 'grid', gap: '0.6rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
                       <span style={{ background: stageBg, color: stageColor, padding: '0.15rem 0.5rem', borderRadius: '4px', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.04em' }}>
                         {stageLabel}
                       </span>
                       <strong>{attempt.user?.name || 'Unknown User'}</strong>
                       <span className="stage-meta">({attempt.user?.email || 'N/A'})</span>
+                      <span style={{ background: '#f1f5f9', color: '#334155', border: '1px solid #e2e8f0', padding: '0.12rem 0.5rem', borderRadius: '4px', fontSize: '0.72rem', fontWeight: 600 }}>
+                        🏛️ {formatDirectorateName(attempt.user?.department)}
+                      </span>
                     </div>
                     <p className="stage-meta" style={{ marginTop: '0.2rem' }}>
                       {attempt.course?.title || 'Unknown Course'} · {attempt.assessment?.title || 'Assessment'}

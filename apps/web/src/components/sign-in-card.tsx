@@ -7,6 +7,7 @@ import {
   activateStaffAccountWithPasswordAction,
   loginWithPasswordAction,
 } from '@/modules/auth/actions'
+import { NAFDAC_DIRECTORATES, DIRECTORATE_LABELS } from '@/lib/constants/directorates'
 
 type AuthTab = 'INVITE' | 'PASSWORD'
 type InviteStep = 'VERIFY_CODE' | 'SET_PASSWORD' | 'SUCCESS'
@@ -22,6 +23,9 @@ export function SignInCard() {
   // Form states
   const [email, setEmail] = useState('')
   const [inviteCode, setInviteCode] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [department, setDepartment] = useState('')
+  const [customDepartment, setCustomDepartment] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -60,6 +64,14 @@ export function SignInCard() {
     try {
       const res = await verifyInviteCodeAction(inviteCode, email)
       if (res.success) {
+        if (!fullName && email.includes('@')) {
+          const prefix = email.split('@')[0]
+          const guessedName = prefix.replace(/[._-]/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())
+          setFullName(guessedName)
+        }
+        if (!department && res.department) {
+          setDepartment(res.department)
+        }
         setInviteStep('SET_PASSWORD')
       } else {
         setError(res.error || 'Invalid or expired invite code.')
@@ -85,6 +97,18 @@ export function SignInCard() {
     setError('')
     setSuccessMsg('')
 
+    if (!fullName.trim()) {
+      setError('Please enter your full name (with official title).')
+      return
+    }
+    if (!department) {
+      setError('Please select your Directorate.')
+      return
+    }
+    if ((department === 'others' || department === 'Other / Specific Unit') && !customDepartment.trim()) {
+      setError('Please specify your Directorate or Department unit.')
+      return
+    }
     if (password.length < 8) {
       setError('Password must be at least 8 characters long.')
       return
@@ -105,9 +129,13 @@ export function SignInCard() {
     setLoading(true)
 
     try {
+      const isOther = department === 'others' || department === 'Other / Specific Unit'
+      const chosenDept = isOther ? customDepartment.trim() : department
       const formData = new FormData()
       formData.set('email', email)
       formData.set('inviteCode', inviteCode)
+      formData.set('name', fullName.trim())
+      formData.set('department', chosenDept)
       formData.set('password', password)
       formData.set('confirmPassword', confirmPassword)
 
@@ -417,12 +445,98 @@ export function SignInCard() {
 
               <div>
                 <h3 style={{ margin: '0 0 0.35rem', fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
-                  Create Your Password
+                  Complete Profile & Set Password
                 </h3>
                 <p style={{ margin: 0, fontSize: '0.8rem', color: '#64748b' }}>
-                  Choose a password to access your NAFDAC QMS training at any time.
+                  Confirm your official details and create a password to access your NAFDAC training.
                 </p>
               </div>
+
+              {/* Full Name */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                <label htmlFor="full-name" style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>
+                  Full Name (with official title) <span style={{ color: '#dc2626' }}>*</span>
+                </label>
+                <input
+                  id="full-name"
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="e.g. Dr. Ngozi Okonjo or Ahmad Ibrahim"
+                  required
+                  autoComplete="name"
+                  disabled={loading}
+                  style={{
+                    padding: '0.8rem 1rem',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '0.95rem',
+                    backgroundColor: '#ffffff',
+                    color: '#0f172a',
+                    outline: 'none',
+                    width: '100%',
+                  }}
+                />
+              </div>
+
+              {/* Directorate Dropdown */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                <label htmlFor="user-dept" style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>
+                  NAFDAC Directorate / Department <span style={{ color: '#dc2626' }}>*</span>
+                </label>
+                <select
+                  id="user-dept"
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  required
+                  disabled={loading}
+                  style={{
+                    padding: '0.8rem 1rem',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '0.92rem',
+                    backgroundColor: '#ffffff',
+                    color: '#0f172a',
+                    outline: 'none',
+                    width: '100%',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <option value="" disabled>-- Select Your Directorate --</option>
+                  {NAFDAC_DIRECTORATES.map((d) => (
+                    <option key={d} value={d}>
+                      {DIRECTORATE_LABELS[d] || d}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {(department === 'others' || department === 'Other / Specific Unit') && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                  <label htmlFor="custom-dept" style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>
+                    Specify Directorate / Unit Name <span style={{ color: '#dc2626' }}>*</span>
+                  </label>
+                  <input
+                    id="custom-dept"
+                    type="text"
+                    value={customDepartment}
+                    onChange={(e) => setCustomDepartment(e.target.value)}
+                    placeholder="e.g. North-Central Zonal Office / Lagos Port Unit"
+                    required
+                    disabled={loading}
+                    style={{
+                      padding: '0.8rem 1rem',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '0.95rem',
+                      backgroundColor: '#ffffff',
+                      color: '#0f172a',
+                      outline: 'none',
+                      width: '100%',
+                    }}
+                  />
+                </div>
+              )}
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

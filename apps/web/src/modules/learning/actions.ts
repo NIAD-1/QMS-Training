@@ -19,6 +19,22 @@ export async function markLessonProgressAction(
   try {
     const user = await requireUser()
 
+    const targetCourse = await prisma.course.findUnique({
+      where: { id: courseId },
+      select: { visibility: true },
+    })
+    if (targetCourse?.visibility === 'PRIVATE') {
+      const isPrivileged = user.role === 'ADMIN' || user.role === 'SUPERVISOR' || user.role === 'AUDITOR'
+      if (!isPrivileged) {
+        const assignment = await prisma.courseAssignment.findUnique({
+          where: { courseId_userId: { courseId, userId: user.id } },
+        })
+        if (!assignment) {
+          return { success: false, error: 'Course is private and has not been assigned to you' }
+        }
+      }
+    }
+
     const existing = await prisma.lessonProgress.findUnique({
       where: {
         userId_lessonId: {
@@ -107,11 +123,26 @@ export async function submitAssessmentAction(courseId: string, assessmentId: str
 
     const assessment = await prisma.assessment.findUnique({
       where: { id: assessmentId },
-      include: { questions: { orderBy: { sortOrder: 'asc' } } },
+      include: {
+        questions: { orderBy: { sortOrder: 'asc' } },
+        course: { select: { id: true, visibility: true } },
+      },
     })
 
     if (!assessment) {
       return { success: false, error: 'Assessment not found', passed: false, score: 0 }
+    }
+
+    if (assessment.course?.visibility === 'PRIVATE') {
+      const isPrivileged = user.role === 'ADMIN' || user.role === 'SUPERVISOR' || user.role === 'AUDITOR'
+      if (!isPrivileged) {
+        const assignment = await prisma.courseAssignment.findUnique({
+          where: { courseId_userId: { courseId: assessment.course.id, userId: user.id } },
+        })
+        if (!assignment) {
+          return { success: false, error: 'Course is private and has not been assigned to you', passed: false, score: 0 }
+        }
+      }
     }
 
     const questions = assessment.questions || []

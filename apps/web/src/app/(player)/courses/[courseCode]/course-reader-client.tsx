@@ -357,6 +357,7 @@ export function CourseReaderClient({
   const [scrollPercent, setScrollPercent] = useState(0)
   const readingRef = useRef<HTMLDivElement>(null)
   const watchIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const lastSavedWatchSecsRef = useRef<number>(0)
 
   const [localStatuses, setLocalStatuses] = useState<Record<string, LessonProgressState>>({})
   const [passedQuizzes, setPassedQuizzes] = useState<Record<string, boolean>>(() => {
@@ -486,6 +487,7 @@ export function CourseReaderClient({
     prevQuizIdRef.current = activeQuizId
 
     const initWatched = activeLesson ? (activeLesson.watchSeconds ?? 0) : 0
+    lastSavedWatchSecsRef.current = initWatched
     setCanComplete(false)
     setWatchedSeconds(initWatched)
     setScrollPercent(0)
@@ -511,7 +513,8 @@ export function CourseReaderClient({
         if (typeof document !== 'undefined' && document.hidden) return
         elapsed += 1
         setWatchedSeconds(elapsed)
-        if (activeLesson.id && elapsed > 0 && elapsed % 15 === 0) {
+        if (activeLesson.id && elapsed > 0 && Math.abs(elapsed - lastSavedWatchSecsRef.current) >= 15) {
+          lastSavedWatchSecsRef.current = elapsed
           updateWatchProgressAction(activeLesson.id, courseId, elapsed)
         }
         if (elapsed >= requiredDurationSecs) {
@@ -558,8 +561,11 @@ export function CourseReaderClient({
 
   const handleVideoProgress = useCallback((elapsed: number) => {
     setWatchedSeconds(elapsed)
-    if (activeLesson?.id && elapsed > 0 && elapsed % 15 === 0) {
-      updateWatchProgressAction(activeLesson.id, courseId, elapsed)
+    if (activeLesson?.id && elapsed > 0) {
+      if (Math.abs(elapsed - lastSavedWatchSecsRef.current) >= 15) {
+        lastSavedWatchSecsRef.current = elapsed
+        updateWatchProgressAction(activeLesson.id, courseId, Math.floor(elapsed))
+      }
     }
   }, [activeLesson?.id, courseId])
 

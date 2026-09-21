@@ -274,7 +274,16 @@ export async function ensureSop101CourseExists(): Promise<any> {
         OR: [{ id: SOP_101_ID }, { code: 'SOP-101' }],
       },
     })
-    if (existing) return existing
+    if (existing) {
+      if (existing.visibility === 'PUBLIC') {
+        await prisma.course.update({
+          where: { id: existing.id },
+          data: { visibility: 'PRIVATE' },
+        }).catch(() => null)
+        existing.visibility = 'PRIVATE'
+      }
+      return existing
+    }
 
     const adminUser = await prisma.user.findFirst({
       where: { role: 'ADMIN' },
@@ -318,7 +327,7 @@ export async function ensureSop101CourseExists(): Promise<any> {
         category: 'Regulatory Compliance & SOP',
         status: 'PUBLISHED',
         isMandatory: true,
-        visibility: 'PUBLIC',
+        visibility: 'PRIVATE',
         defaultDeadlineDays: 180,
         createdById: creatorId,
         objectives: [
@@ -904,6 +913,18 @@ export async function getCourseDetail(courseIdOrCode: string, userId: string): P
   const modules = await getCourseModules(course.id)
   const assignments = await getAssignmentsForUser(userId)
   const assignment = assignments.find((a) => a.courseId === course.id) || null
+
+  // Private courses can only be viewed by assigned users or administrators/supervisors/auditors
+  if (course.visibility === 'PRIVATE' && !assignment) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    })
+    const isPrivileged = user?.role === 'ADMIN' || user?.role === 'SUPERVISOR' || user?.role === 'AUDITOR'
+    if (!isPrivileged) {
+      return null
+    }
+  }
   const userProgress = await getUserProgressForCourse(userId, course.id)
   const attempts = await getAttemptsForUser(userId, course.id)
   const assessments = await getAssessmentsForCourse(course.id)
