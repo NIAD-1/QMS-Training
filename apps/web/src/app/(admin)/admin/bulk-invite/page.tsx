@@ -25,7 +25,8 @@ type StaffRecipient = {
   department?: string
 }
 
-const BATCH_SIZE = 15
+const BATCH_SIZE = 10
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
 
 function getStaffInstructionsText(code: string, courseCode?: string, courseTitle?: string) {
   const courseHeader = courseTitle
@@ -110,8 +111,8 @@ export default function BulkInvitePage() {
 
   const parsedEmails = emails
     .split(/[,;\n\r\s]+/)
-    .map((e) => e.trim().toLowerCase())
-    .filter((e) => e.includes('@'))
+    .map((e) => e.trim().toLowerCase().replace(/["';,()<>]/g, ''))
+    .filter((e) => EMAIL_REGEX.test(e))
     .filter((v, i, arr) => arr.indexOf(v) === i)
 
   const emailCount = parsedEmails.length
@@ -222,20 +223,46 @@ export default function BulkInvitePage() {
         const batch = batches[bIndex]
 
         try {
-          const response = await fetch('/api/admin/bulk-invite-batch', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              emails: batch,
-              courseId: courseId || null,
-              dueAt: dueAt || null,
-              inviteCode: customInviteCode.trim() || undefined,
-            }),
-          })
+          let response: Response | null = null
+          let lastErr: any = null
 
-          if (!response.ok) {
-            const errJson = await response.json().catch(() => ({}))
-            throw new Error(errJson.error || `Server error (${response.status}) on batch ${bIndex + 1}`)
+          for (let attempt = 1; attempt <= 2; attempt++) {
+            try {
+              response = await fetch('/api/admin/bulk-invite-batch', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  emails: batch,
+                  courseId: courseId || null,
+                  dueAt: dueAt || null,
+                  inviteCode: customInviteCode.trim() || undefined,
+                }),
+              })
+
+              if (response.ok) {
+                break
+              }
+
+              // On 5xx server error, wait briefly and retry once
+              if (response.status >= 500 && attempt === 1) {
+                await new Promise((res) => setTimeout(res, 1500))
+                continue
+              }
+
+              const errJson = await response.json().catch(() => ({}))
+              throw new Error(errJson.error || `Server error (${response.status}) on batch ${bIndex + 1}`)
+            } catch (fetchErr: any) {
+              lastErr = fetchErr
+              if (attempt === 1) {
+                await new Promise((res) => setTimeout(res, 1500))
+              } else {
+                throw lastErr
+              }
+            }
+          }
+
+          if (!response || !response.ok) {
+            throw lastErr || new Error(`Server error on batch ${bIndex + 1}`)
           }
 
           const data = await response.json()
@@ -258,7 +285,8 @@ export default function BulkInvitePage() {
             setCompletedCourseCode(data.courseCode)
           }
         } catch (batchErr: any) {
-          aggregated.errors.push(`Batch ${bIndex + 1} (${batch.join(', ')}): ${batchErr?.message || 'Failed'}`)
+          const batchEmails = batch.map((item: any) => (typeof item === 'string' ? item : item?.email || '')).join(', ')
+          aggregated.errors.push(`Batch ${bIndex + 1} (${batchEmails}): ${batchErr?.message || 'Failed'}`)
         }
 
         processedSoFar += batch.length

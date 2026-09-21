@@ -104,103 +104,117 @@ export async function POST(req: NextRequest) {
       errors: [] as string[],
     }
 
-    const sanitizedRecipients: { email: string; name?: string; department?: string }[] = emails
-      .map((item: any) => {
-        if (typeof item === 'string') {
-          return { email: item.trim().toLowerCase() }
-        }
-        return {
-          email: item?.email ? String(item.email).trim().toLowerCase() : '',
-          name: item?.name ? String(item.name).trim() : undefined,
-          department: item?.department ? String(item.department).trim() : undefined,
-        }
-      })
-      .filter((r) => r.email && r.email.includes('@'))
+    const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
 
-    for (const recipient of sanitizedRecipients) {
-      const email = recipient.email
-      try {
-        let user = await prisma.user.findUnique({ where: { email } })
+    const sanitizedRecipients: { email: string; name?: string; department?: string }[] = []
+    const invalidItems: string[] = []
 
-        if (!user) {
-          const emailParts = email.split('@')[0]
-          const fallbackName = emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
+    for (const item of emails) {
+      let rawEmail = typeof item === 'string' ? item : item?.email || ''
+      rawEmail = rawEmail.replace(/["';,]/g, '').trim().toLowerCase()
 
-          user = await prisma.user.create({
-            data: {
-              email,
-              name: recipient.name || fallbackName,
-              department: recipient.department || 'Regulatory Operations',
-              role: 'LEARNER',
-              status: 'ACTIVE',
-              invitedBy: adminUser.id,
-              inviteCodeUsed: batchInviteCode,
-            },
-          })
-          results.created++
-        } else {
-          results.existing++
-          await prisma.user.update({
-            where: { id: user.id },
-            data: {
-              inviteCodeUsed: user.inviteCodeUsed || batchInviteCode,
-              ...(recipient.name && (!user.name || user.name.includes('@')) ? { name: recipient.name } : {}),
-              ...(recipient.department ? { department: recipient.department } : {}),
-            },
-          }).catch(() => null)
-        }
-
-        // Assign courses
-        for (const course of coursesToAssign) {
-          const courseDueAt = course.defaultDeadlineDays
-            ? new Date(Date.now() + course.defaultDeadlineDays * 24 * 60 * 60 * 1000)
-            : dueAt
-
-          await prisma.courseAssignment.upsert({
-            where: {
-              courseId_userId: { courseId: course.id, userId: user.id },
-            },
-            create: {
-              courseId: course.id,
-              userId: user.id,
-              assignedById: adminUser.id,
-              mandatory: true,
-              status: 'ASSIGNED',
-              dueAt: courseDueAt,
-            },
-            update: {},
-          })
-          results.assigned++
-        }
-
-        // Send email
-        const courseTitle = coursesToAssign.map((c) => c.title).join(', ') || 'NAFDAC QMS Training'
-        const loginUrl = `${appUrl}/login?invite=${batchInviteCode}`
-        const emailBody = bulkTrainingInviteTemplate(user.name, courseTitle, loginUrl, batchInviteCode)
-
-        await queueEmailNotification({
-          recipientEmail: email,
-          subject: `NAFDAC Training Enrollment: ${courseTitle}`,
-          body: emailBody,
-          userId: user.id,
-          metadata: { bulkInvite: true, courseIds: coursesToAssign.map((c) => c.id), inviteCode: batchInviteCode },
-        }).catch(() => null)
-        results.emailsSent++
-
-        // In-app notification
-        createNotification({
-          userId: user.id,
-          title: 'Training Course Assigned',
-          body: `You have been enrolled in: ${courseTitle}`,
-          href: coursesToAssign.length === 1 ? `/courses/${coursesToAssign[0].code}` : '/dashboard',
-          tone: 'INFO',
-          metadata: { bulkInvite: true, inviteCode: batchInviteCode },
-        }).catch(() => null)
-
-      } catch (itemErr: any) {
-        results.errors.push(`${email}: ${itemErr?.message || 'Processing error'}`)
+      if (EMAIL_REGEX.test(rawEmail)) {
+        sanitizedRecipients.push({
+          email: rawEmail,
+          name: typeof item === 'object' && item?.name ? String(item.name).trim() : undefined,
+          department: typeof item === 'object' && item?.department ? String(item.department).trim() : undefined,
+        })
+      } else {
+        invalidItems.push(typeof item === 'string' ? item : JSON.stringify(item))
       }
     }
+
+    if (invalidItems.length > 0) {
+      results.errors.push(`Skipped ${invalidItems.length} invalid email format(s): ${invalidItems.slice(0, 3).join(', ')}${invalidItems.length > 3 ? '…' : ''}`)
+    }
+
+    // Process all recipients concurrently for fast < 500ms execution
+    await Promise.all(
+      sanitizedRecipients.map(async (recipient) => {
+        const email = recipient.email
+        try {
+          let user = await prisma.user.findUnique({ where: { email } })
+
+          if (!user) {
+            const emailParts = email.split('@')[0]
+            const fallbackName = emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
+
+            user = await prisma.user.create({
+              data: {
+                email,
+                name: recipient.name || fallbackName,
+                department: recipient.department || 'Regulatory Operations',
+                role: 'LEARNER',
+                status: 'ACTIVE',
+                invitedBy: adminUser.id,
+                inviteCodeUsed: batchInviteCode,
+              },
+            })
+            results.created++
+          } else {
+            results.existing++
+            await prisma.user.update({
+              where: { id: user.id },
+              data: {
+                inviteCodeUsed: user.inviteCodeUsed || batchInviteCode,
+                ...(recipient.name && (!user.name || user.name.includes('@')) ? { name: recipient.name } : {}),
+                ...(recipient.department ? { department: recipient.department } : {}),
+              },
+            }).catch(() => null)
+          }
+
+          // Assign courses
+          for (const course of coursesToAssign) {
+            const courseDueAt = course.defaultDeadlineDays
+              ? new Date(Date.now() + course.defaultDeadlineDays * 24 * 60 * 60 * 1000)
+              : dueAt
+
+            await prisma.courseAssignment.upsert({
+              where: {
+                courseId_userId: { courseId: course.id, userId: user.id },
+              },
+              create: {
+                courseId: course.id,
+                userId: user.id,
+                assignedById: adminUser.id,
+                mandatory: true,
+                status: 'ASSIGNED',
+                dueAt: courseDueAt,
+              },
+              update: {},
+            })
+            results.assigned++
+          }
+
+          // Send email notification (non-blocking fast queue)
+          const courseTitle = coursesToAssign.map((c) => c.title).join(', ') || 'NAFDAC QMS Training'
+          const loginUrl = `${appUrl}/login?invite=${batchInviteCode}`
+          const emailBody = bulkTrainingInviteTemplate(user.name, courseTitle, loginUrl, batchInviteCode)
+
+          await queueEmailNotification({
+            recipientEmail: email,
+            subject: `NAFDAC Training Enrollment: ${courseTitle}`,
+            body: emailBody,
+            userId: user.id,
+            skipImmediateSend: true,
+            metadata: { bulkInvite: true, courseIds: coursesToAssign.map((c) => c.id), inviteCode: batchInviteCode },
+          }).catch(() => null)
+          results.emailsSent++
+
+          // In-app notification
+          createNotification({
+            userId: user.id,
+            title: 'Training Course Assigned',
+            body: `You have been enrolled in: ${courseTitle}`,
+            href: coursesToAssign.length === 1 ? `/courses/${coursesToAssign[0].code}` : '/dashboard',
+            tone: 'INFO',
+            metadata: { bulkInvite: true, inviteCode: batchInviteCode },
+          }).catch(() => null)
+        } catch (itemErr: any) {
+          results.errors.push(`${email}: ${itemErr?.message || 'Processing error'}`)
+        }
+      })
+    )
 
     return NextResponse.json({
       success: true,

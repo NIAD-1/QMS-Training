@@ -7,6 +7,7 @@ type QueueEmailNotificationInput = {
   body: string
   userId?: string
   metadata?: Record<string, unknown>
+  skipImmediateSend?: boolean
 }
 
 export async function queueEmailNotification({
@@ -15,6 +16,7 @@ export async function queueEmailNotification({
   body,
   userId,
   metadata = {},
+  skipImmediateSend = false,
 }: QueueEmailNotificationInput) {
   let targetUserId = userId
 
@@ -23,6 +25,34 @@ export async function queueEmailNotification({
       where: { email: recipientEmail.toLowerCase().trim() },
     })
     targetUserId = user?.id
+  }
+
+  if (skipImmediateSend) {
+    if (targetUserId) {
+      await prisma.emailNotification.create({
+        data: {
+          userId: targetUserId,
+          recipientEmail,
+          subject,
+          body,
+          status: 'QUEUED',
+          metadata: metadata ? (metadata as any) : undefined,
+          sentAt: null,
+        },
+      })
+
+      // Dispatch send in background without awaiting
+      sendEmailViaWebhook(recipientEmail, subject, body).then(async (sent) => {
+        if (sent && targetUserId) {
+          await prisma.emailNotification.updateMany({
+            where: { userId: targetUserId, recipientEmail, subject, status: 'QUEUED' },
+            data: { status: 'SENT', sentAt: new Date() },
+          }).catch(() => null)
+        }
+      }).catch(() => null)
+    }
+
+    return { success: true }
   }
 
   // Try sending immediately via Webhook if configured
