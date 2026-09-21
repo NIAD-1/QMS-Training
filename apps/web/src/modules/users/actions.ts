@@ -137,3 +137,72 @@ export async function activateUserAction(userId: string) {
   revalidatePath('/admin/users')
   return { success: true }
 }
+
+export async function updateUserAction(data: {
+  userId: string
+  name: string
+  department?: string | null
+  role?: UserRole
+  status?: 'ACTIVE' | 'INACTIVE'
+}) {
+  const admin = await requireRole(['ADMIN'])
+
+  if (!data.userId || !data.name) {
+    throw new Error('User ID and Name are required.')
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: data.userId },
+    data: {
+      name: data.name.trim(),
+      ...(data.department !== undefined ? { department: data.department ? data.department.trim() : null } : {}),
+      ...(data.role ? { role: data.role } : {}),
+      ...(data.status ? { status: data.status } : {}),
+    },
+  })
+
+  await logAuditAction({
+    action: 'USER_UPDATED',
+    entityType: 'USER',
+    entityId: data.userId,
+    actorUserId: admin.id,
+    metadata: {
+      name: data.name,
+      department: data.department,
+      role: data.role,
+      status: data.status,
+    },
+  })
+
+  revalidatePath('/admin/users')
+  revalidatePath('/reporting')
+  return { success: true, user: updated }
+}
+
+export async function bulkAssignUserGroupAction(userIds: string[], groupName: string) {
+  const admin = await requireRole(['ADMIN'])
+
+  if (!Array.isArray(userIds) || userIds.length === 0 || !groupName) {
+    throw new Error('User IDs and Target Group Name are required.')
+  }
+
+  const trimmedGroup = groupName.trim()
+
+  await prisma.user.updateMany({
+    where: { id: { in: userIds } },
+    data: { department: trimmedGroup },
+  })
+
+  await logAuditAction({
+    action: 'USER_GROUP_ASSIGNED',
+    entityType: 'USER',
+    entityId: admin.id,
+    actorUserId: admin.id,
+    metadata: { count: userIds.length, group: trimmedGroup },
+  })
+
+  revalidatePath('/admin/users')
+  revalidatePath('/reporting')
+  return { success: true, count: userIds.length }
+}
+

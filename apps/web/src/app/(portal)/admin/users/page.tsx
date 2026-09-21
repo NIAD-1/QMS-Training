@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { requireRole } from '@/modules/auth/authorization'
 import { getAllUsers, getDepartments } from '@/modules/users/repository'
 import { createUserAction } from '@/modules/users/actions'
+import { formatDirectorateName } from '@/lib/constants/directorates'
 import { UserAdminActions } from './user-admin-actions'
 import { CsvUploadClient } from './csv-upload-client'
 
@@ -28,8 +29,22 @@ export default async function AdminUsersPage() {
             {users.length} registered user{users.length !== 1 ? 's' : ''} across {departments.length} department{departments.length !== 1 ? 's' : ''}.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <Link href="/admin/bulk-invite" className="button-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', textDecoration: 'none' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <a
+            href="/api/admin/reports/training-records-csv"
+            download
+            className="button-primary"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              textDecoration: 'none',
+              background: '#0f6c4e',
+            }}
+          >
+            📥 Download Training Records (CSV)
+          </a>
+          <Link href="/admin/bulk-invite" className="button-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', textDecoration: 'none' }}>
             📨 Bulk Staff Invite
           </Link>
           <Link href="/admin/invite-codes" className="button-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', textDecoration: 'none' }}>
@@ -89,7 +104,7 @@ export default async function AdminUsersPage() {
       {Array.from(grouped.entries()).map(([dept, deptUsers]) => (
         <section key={dept} className="feature-panel">
           <div>
-            <p className="panel-label">{dept}</p>
+            <p className="panel-label">🏛️ {formatDirectorateName(dept)}</p>
             <h3>{deptUsers.length} staff member{deptUsers.length !== 1 ? 's' : ''}</h3>
           </div>
 
@@ -110,7 +125,7 @@ export default async function AdminUsersPage() {
                   {u.title && <p className="stage-meta">{u.title}</p>}
                 </div>
 
-                <UserAdminActions userId={u.id} status={u.status} currentRole={u.role} />
+                <UserAdminActions user={u} />
               </article>
             ))}
           </div>
