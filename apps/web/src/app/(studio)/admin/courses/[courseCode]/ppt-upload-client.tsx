@@ -52,14 +52,101 @@ const SAMPLE_SOP_SECTIONS = [
   }
 ]
 
+const AI_CONVERSION_PROMPT = `Please convert the following PowerPoint slides or training presentation into an interactive scrollytelling web deck for the NAFDAC QMS Academy portal.
+
+Return ONLY a valid JSON array matching this exact schema:
+[
+  {
+    "order": 0,
+    "title": "Clear Slide Title",
+    "badge": "CATEGORY OR PROTOCOL (e.g. REGULATORY TIMELINE, GOVERNANCE, AUDIT PROTOCOL)",
+    "body": "<ul><li>Key point 1 with <strong>bold emphasis</strong></li><li>Key point 2</li></ul>",
+    "takeaway": "One-sentence executive compliance takeaway that officers must remember.",
+    "bgColor": "#ffffff",
+    "animation": "fade-up"
+  }
+]
+
+Requirements:
+1. Break down every slide into an interactive section card.
+2. Format body text with clean HTML tags (<ul>, <li>, <p>, <strong>).
+3. Provide an authoritative compliance "badge" and concise "takeaway" for each slide.
+4. Output valid, raw JSON only without markdown code fences or conversational text.
+
+Here is my presentation content:
+`
+
+function parseHtmlOutlineIntoSections(htmlOrText: string) {
+  const sections: any[] = []
+  const tempDiv = document.createElement('div')
+  tempDiv.innerHTML = htmlOrText
+
+  const slideElements = tempDiv.querySelectorAll('section, .slide, .section, article')
+  if (slideElements.length > 0) {
+    slideElements.forEach((el, idx) => {
+      const heading = el.querySelector('h1, h2, h3, h4, header')?.textContent?.trim() || `Section ${idx + 1}`
+      const clone = el.cloneNode(true) as HTMLElement
+      clone.querySelector('h1, h2, h3, h4, header')?.remove()
+      const bodyHtml = clone.innerHTML.trim() || '<p>Review the presentation section details.</p>'
+      const strongText = clone.querySelector('strong, b')?.textContent?.trim()
+      
+      sections.push({
+        order: idx,
+        title: heading,
+        badge: 'QMS PROTOCOL',
+        body: bodyHtml,
+        takeaway: strongText ? `Key Requirement: ${strongText}` : 'Adhere strictly to standard operating quality procedures.',
+        bgColor: idx % 2 === 0 ? '#ffffff' : '#f8fafc',
+        animation: 'fade-up'
+      })
+    })
+  } else {
+    const headings = tempDiv.querySelectorAll('h1, h2, h3')
+    if (headings.length > 0) {
+      headings.forEach((h, idx) => {
+        const title = h.textContent?.trim() || `Section ${idx + 1}`
+        let bodyHtml = ''
+        let sibling = h.nextElementSibling
+        while (sibling && !['H1', 'H2', 'H3'].includes(sibling.tagName)) {
+          bodyHtml += sibling.outerHTML
+          sibling = sibling.nextElementSibling
+        }
+        sections.push({
+          order: idx,
+          title,
+          badge: 'QMS INSTRUCTION',
+          body: bodyHtml || '<p>Review module presentation content.</p>',
+          takeaway: 'Comply strictly with institutional regulatory guidelines.',
+          bgColor: idx % 2 === 0 ? '#ffffff' : '#f8fafc',
+          animation: 'fade-up'
+        })
+      })
+    } else {
+      sections.push({
+        order: 0,
+        title: 'Training Module Presentation',
+        badge: 'QMS OVERVIEW',
+        body: htmlOrText.startsWith('<') ? htmlOrText : `<p>${htmlOrText}</p>`,
+        takeaway: 'Adhere to all regulatory standards detailed in this presentation.',
+        bgColor: '#ffffff',
+        animation: 'fade-up'
+      })
+    }
+  }
+
+  return sections
+}
+
 export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
   const [selectedModuleId, setSelectedModuleId] = useState(moduleId)
-  const [mode, setMode] = useState<'LINK' | 'SCROLLY'>('LINK')
+  const [mode, setMode] = useState<'LINK' | 'SCROLLY' | 'HTML'>('LINK')
   const [title, setTitle] = useState('')
   const [slideDeckUrl, setSlideDeckUrl] = useState('')
   const [scrollyJson, setScrollyJson] = useState('')
+  const [htmlCode, setHtmlCode] = useState('')
   const [isPending, setIsPending] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [copySuccess, setCopySuccess] = useState(false)
 
   const parsedSectionCount = (() => {
     if (!scrollyJson.trim()) return 0
@@ -71,24 +158,76 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
     }
   })()
 
+  const detectedEmbedType = (() => {
+    if (!slideDeckUrl.trim()) return null
+    const lower = slideDeckUrl.toLowerCase()
+    if (lower.includes('<iframe')) return 'HTML <iframe> Embed Code'
+    if (lower.includes('sharepoint.com') || lower.includes('onedrive')) return 'Microsoft SharePoint / OneDrive'
+    if (lower.includes('docs.google.com/presentation')) return 'Google Slides'
+    if (lower.includes('canva.com')) return 'Canva Presentation'
+    if (lower.includes('gamma.app')) return 'Gamma App Presentation'
+    if (lower.includes('sway.office.com') || lower.includes('sway.cloud.microsoft')) return 'Microsoft Sway'
+    if (lower.endsWith('.pdf')) return 'PDF Slide Document'
+    if (lower.startsWith('http://') || lower.startsWith('https://')) return 'Web Presentation Link'
+    return 'Custom Embed Code'
+  })()
+
+  const handleCopyPrompt = () => {
+    navigator.clipboard.writeText(AI_CONVERSION_PROMPT)
+    setCopySuccess(true)
+    setTimeout(() => setCopySuccess(false), 3000)
+  }
+
   const handleLoadSample = () => {
     if (!title) setTitle('SOP Regulations: Stakeholders Engagement Presentation')
     setScrollyJson(JSON.stringify(SAMPLE_SOP_SECTIONS, null, 2))
     setErrorMsg(null)
   }
 
+  const handleConvertHtmlToSections = () => {
+    if (!scrollyJson.trim()) {
+      setErrorMsg('Please paste your HTML or presentation text into the box first.')
+      return
+    }
+    try {
+      const converted = parseHtmlOutlineIntoSections(scrollyJson.trim())
+      setScrollyJson(JSON.stringify(converted, null, 2))
+      setErrorMsg(null)
+    } catch (e: any) {
+      setErrorMsg('Could not parse HTML: ' + e?.message)
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!title) return
+    if (!title.trim()) {
+      setErrorMsg('Please enter a lesson title.')
+      return
+    }
 
-    if (mode === 'LINK' && !slideDeckUrl) {
-      setErrorMsg('Please enter a valid presentation URL.')
+    let finalSlideUrl = slideDeckUrl.trim()
+    if (finalSlideUrl.includes('<iframe')) {
+      const srcMatch = finalSlideUrl.match(/src=["']([^"']+)["']/i)
+      if (srcMatch && srcMatch[1]) {
+        finalSlideUrl = srcMatch[1]
+      }
+    }
+
+    if (mode === 'LINK' && !finalSlideUrl) {
+      setErrorMsg('Please enter a valid presentation URL or paste an <iframe> embed code.')
       return
     }
 
     if (mode === 'SCROLLY') {
       if (parsedSectionCount <= 0) {
-        setErrorMsg('Please enter valid JSON sections array (or click "Load SOP Sample Template").')
+        setErrorMsg('Please enter valid JSON sections (or click "Auto-Convert HTML" or "Load SOP Sample Template").')
+        return
+      }
+    }
+
+    if (mode === 'HTML') {
+      if (!htmlCode.trim()) {
+        setErrorMsg('Please enter the interactive HTML/web code for your presentation.')
         return
       }
     }
@@ -99,15 +238,20 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
     try {
       const formData = new FormData()
       formData.append('moduleId', selectedModuleId)
-      formData.append('title', title)
+      formData.append('title', title.trim())
       formData.append('lessonType', 'SLIDE_DECK')
 
       if (mode === 'LINK') {
-        formData.append('slideDeckUrl', slideDeckUrl)
-      } else {
+        formData.append('slideDeckUrl', finalSlideUrl)
+      } else if (mode === 'SCROLLY') {
         formData.append('contentBody', scrollyJson.trim())
-        if (slideDeckUrl) {
-          formData.append('slideDeckUrl', slideDeckUrl)
+        if (finalSlideUrl) {
+          formData.append('slideDeckUrl', finalSlideUrl)
+        }
+      } else if (mode === 'HTML') {
+        formData.append('contentBody', htmlCode.trim())
+        if (finalSlideUrl) {
+          formData.append('slideDeckUrl', finalSlideUrl)
         }
       }
 
@@ -116,6 +260,7 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
       setTitle('')
       setSlideDeckUrl('')
       setScrollyJson('')
+      setHtmlCode('')
     } catch (err) {
       console.error(err)
       setErrorMsg('Failed to create presentation lesson.')
@@ -144,7 +289,7 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
       )}
 
       {/* Presentation Mode Selector */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem', backgroundColor: '#f1f5f9', padding: '0.3rem', borderRadius: '8px', marginBottom: '1rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.4rem', backgroundColor: '#f1f5f9', padding: '0.3rem', borderRadius: '8px', marginBottom: '1rem' }}>
         <button
           type="button"
           onClick={() => { setMode('LINK'); setErrorMsg(null) }}
@@ -152,7 +297,7 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
             padding: '0.5rem',
             borderRadius: '6px',
             border: 'none',
-            fontSize: '0.82rem',
+            fontSize: '0.8rem',
             fontWeight: 700,
             cursor: 'pointer',
             backgroundColor: mode === 'LINK' ? '#ffffff' : 'transparent',
@@ -160,7 +305,7 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
             boxShadow: mode === 'LINK' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
           }}
         >
-          📁 PowerPoint Link / Embed
+          🌐 Embed Code / URL
         </button>
         <button
           type="button"
@@ -169,7 +314,7 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
             padding: '0.5rem',
             borderRadius: '6px',
             border: 'none',
-            fontSize: '0.82rem',
+            fontSize: '0.8rem',
             fontWeight: 700,
             cursor: 'pointer',
             backgroundColor: mode === 'SCROLLY' ? '#0f5132' : 'transparent',
@@ -177,7 +322,24 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
             boxShadow: mode === 'SCROLLY' ? '0 1px 3px rgba(15,81,50,0.2)' : 'none',
           }}
         >
-          ✨ Interactive Scrolly Deck (AI / Web)
+          ✨ Interactive Web Deck (AI)
+        </button>
+        <button
+          type="button"
+          onClick={() => { setMode('HTML'); setErrorMsg(null) }}
+          style={{
+            padding: '0.5rem',
+            borderRadius: '6px',
+            border: 'none',
+            fontSize: '0.8rem',
+            fontWeight: 700,
+            cursor: 'pointer',
+            backgroundColor: mode === 'HTML' ? '#0284c7' : 'transparent',
+            color: mode === 'HTML' ? '#ffffff' : '#64748b',
+            boxShadow: mode === 'HTML' ? '0 1px 3px rgba(2,132,199,0.2)' : 'none',
+          }}
+        >
+          💻 Web Code / HTML
         </button>
       </div>
 
@@ -192,50 +354,97 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
         />
       </div>
 
-      {mode === 'LINK' ? (
+      {mode === 'LINK' && (
         <div className="premium-input-wrap" style={{ marginTop: '1rem' }}>
-          <label>SharePoint / OneDrive Slide Deck Embed URL *</label>
+          <label>Presentation Embed Code or Online URL *</label>
           <input 
-            type="url"
+            type="text"
             required
-            placeholder="https://nafdacng.sharepoint.com/..."
+            placeholder='Paste https://... link OR complete <iframe src="..."> embed code'
             value={slideDeckUrl}
             onChange={e => setSlideDeckUrl(e.target.value)}
             disabled={isPending}
-            style={{ padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '8px', width: '100%' }}
+            style={{ padding: '0.6rem', border: '1px solid #cbd5e1', borderRadius: '8px', width: '100%', fontSize: '0.88rem' }}
           />
-          <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
-            Paste the SharePoint embed link, OneDrive view link, or PowerPoint URL.
+          {detectedEmbedType && (
+            <div style={{ marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#059669', fontSize: '0.78rem', fontWeight: 600 }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Recognized format: {detectedEmbedType}</span>
+            </div>
+          )}
+          <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.35rem', lineHeight: 1.4 }}>
+            Supports <strong>SharePoint</strong>, <strong>OneDrive</strong>, <strong>Google Slides</strong>, <strong>Canva</strong>, <strong>Gamma</strong>, <strong>Microsoft Sway</strong>, or raw <code>&lt;iframe&gt;</code> embed codes.
           </p>
         </div>
-      ) : (
+      )}
+
+      {mode === 'SCROLLY' && (
         <div style={{ marginTop: '1rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.5rem' }}>
             <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>
-              Scrollytelling Sections JSON (From ChatGPT / Claude) *
+              Interactive Web Sections (JSON or HTML) *
             </label>
-            <button
-              type="button"
-              onClick={handleLoadSample}
-              style={{
-                background: '#eaf5ee',
-                border: '1px solid #bbf7d0',
-                color: '#0f5132',
-                fontSize: '0.74rem',
-                fontWeight: 700,
-                borderRadius: '6px',
-                padding: '0.25rem 0.6rem',
-                cursor: 'pointer',
-              }}
-            >
-              📋 Load SOP Sample Template
-            </button>
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={handleCopyPrompt}
+                style={{
+                  background: copySuccess ? '#dcfce7' : '#f0fdf4',
+                  border: '1px solid #86efac',
+                  color: '#166534',
+                  fontSize: '0.74rem',
+                  fontWeight: 700,
+                  borderRadius: '6px',
+                  padding: '0.25rem 0.6rem',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s',
+                }}
+                title="Copy ready prompt to paste into ChatGPT or Claude with your PowerPoint"
+              >
+                {copySuccess ? '✓ Copied AI Prompt!' : '📋 Copy AI Prompt'}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConvertHtmlToSections}
+                style={{
+                  background: '#eff6ff',
+                  border: '1px solid #bfdbfe',
+                  color: '#1d4ed8',
+                  fontSize: '0.74rem',
+                  fontWeight: 700,
+                  borderRadius: '6px',
+                  padding: '0.25rem 0.6rem',
+                  cursor: 'pointer',
+                }}
+                title="Auto-convert pasted HTML outline into interactive sections"
+              >
+                🪄 Auto-Convert HTML
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLoadSample}
+                style={{
+                  background: '#f8fafc',
+                  border: '1px solid #cbd5e1',
+                  color: '#475569',
+                  fontSize: '0.74rem',
+                  fontWeight: 600,
+                  borderRadius: '6px',
+                  padding: '0.25rem 0.6rem',
+                  cursor: 'pointer',
+                }}
+              >
+                Sample Template
+              </button>
+            </div>
           </div>
 
           <textarea
             required
             rows={8}
-            placeholder={`Paste the JSON array generated by ChatGPT/Claude, e.g.:\n[\n  {\n    "order": 0,\n    "title": "Scope & Comment Window",\n    "badge": "TIMELINE",\n    "body": "<ul><li>Held after 45-day comment period</li></ul>",\n    "takeaway": "45 days is mandatory."\n  }\n]`}
+            placeholder={`Paste JSON sections from ChatGPT/Claude, e.g.:\n[\n  {\n    "order": 0,\n    "title": "1. Scope & Regulations",\n    "badge": "TIMELINE",\n    "body": "<ul><li>Held after 45-day comment period</li></ul>",\n    "takeaway": "45-day window is mandatory."\n  }\n]\n\nTip: You can also paste HTML with <h2> and <p> and click "🪄 Auto-Convert HTML"!`}
             value={scrollyJson}
             onChange={e => setScrollyJson(e.target.value)}
             disabled={isPending}
@@ -254,24 +463,55 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.35rem' }}>
             <span style={{ fontSize: '0.75rem', color: parsedSectionCount > 0 ? '#059669' : parsedSectionCount === -1 ? '#ef4444' : '#64748b', fontWeight: 600 }}>
-              {parsedSectionCount > 0 ? `✓ ${parsedSectionCount} valid sections detected` : parsedSectionCount === -1 ? '✗ Invalid JSON syntax' : 'Paste JSON array from ChatGPT'}
+              {parsedSectionCount > 0 ? `✓ ${parsedSectionCount} interactive slide sections ready` : parsedSectionCount === -1 ? '✗ Invalid JSON syntax (use "Auto-Convert HTML" if you pasted HTML)' : 'Paste JSON array or HTML code'}
             </span>
           </div>
 
           <div className="premium-input-wrap" style={{ marginTop: '0.85rem' }}>
-            <label>Optional: Original PowerPoint Download URL</label>
+            <label>Optional: Reference Slide File / Download URL</label>
             <input 
-              type="url"
-              placeholder="https://... (optional link to raw .pptx file)"
+              type="text"
+              placeholder="https://... (optional link to raw .pptx or SharePoint file)"
               value={slideDeckUrl}
               onChange={e => setSlideDeckUrl(e.target.value)}
               disabled={isPending}
               style={{ padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '8px', width: '100%' }}
             />
-            <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
-              Optional reference link for staff who want to download the original slide file.
-            </p>
           </div>
+        </div>
+      )}
+
+      {mode === 'HTML' && (
+        <div style={{ marginTop: '1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+            <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>
+              Interactive Web Page Code (HTML / CSS / Embed) *
+            </label>
+          </div>
+
+          <textarea
+            required
+            rows={9}
+            placeholder={`Paste your custom interactive web presentation code or widget here, e.g.:\n<div class="qms-deck">\n  <h2>Title</h2>\n  <p>Presentation text and content...</p>\n</div>`}
+            value={htmlCode}
+            onChange={e => setHtmlCode(e.target.value)}
+            disabled={isPending}
+            style={{
+              width: '100%',
+              padding: '0.75rem',
+              borderRadius: '8px',
+              border: '1px solid #cbd5e1',
+              fontFamily: 'monospace',
+              fontSize: '0.8rem',
+              lineHeight: 1.4,
+              backgroundColor: '#f8fafc',
+              color: '#0f172a',
+            }}
+          />
+
+          <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.35rem' }}>
+            Renders directly as an interactive web module inside the course player, followed by the assessment checkpoint.
+          </p>
         </div>
       )}
 
@@ -281,9 +521,9 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
         type="submit" 
         className="premium-btn-primary" 
         style={{ width: '100%', justifyContent: 'center', marginTop: '1.25rem' }}
-        disabled={isPending || !title || (mode === 'LINK' ? !slideDeckUrl : parsedSectionCount <= 0)}
+        disabled={isPending || !title || (mode === 'LINK' ? !slideDeckUrl : mode === 'SCROLLY' ? parsedSectionCount <= 0 : !htmlCode.trim())}
       >
-        {isPending ? 'Saving Lesson…' : mode === 'LINK' ? 'Add PowerPoint Presentation' : 'Publish Scrollytelling Deck ✨'}
+        {isPending ? 'Saving Lesson…' : mode === 'LINK' ? 'Add Presentation Embed 🌐' : mode === 'SCROLLY' ? 'Publish Interactive Web Deck ✨' : 'Publish Web Presentation 💻'}
       </button>
     </form>
   )

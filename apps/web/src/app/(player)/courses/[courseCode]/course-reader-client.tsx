@@ -1198,6 +1198,48 @@ export function CourseReaderClient({
                         )
                       }
 
+                      if (activeLesson.contentBody && !activeLesson.contentBody.startsWith('[')) {
+                        const iframeMatch = activeLesson.contentBody.match(/src=["']([^"']+)["']/i)
+                        if (iframeMatch && iframeMatch[1]) {
+                          return (
+                            <PptxViewerClient
+                              slideDeckUrl={iframeMatch[1]}
+                              title={activeLesson.title}
+                            />
+                          )
+                        }
+
+                        return (
+                          <div className="modern-html-presentation" style={{ width: '100%', minHeight: '600px' }}>
+                            <div 
+                              className="interactive-web-content"
+                              dangerouslySetInnerHTML={{ __html: activeLesson.contentBody }} 
+                            />
+                            <div style={{ marginTop: '2.5rem', padding: '1.5rem', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
+                              <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569', fontWeight: 600 }}>
+                                Interactive Web Presentation Complete
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (moduleQuiz && !isModuleQuizPassed) {
+                                    openQuiz(moduleQuiz.id)
+                                  } else {
+                                    completeLesson()
+                                  }
+                                }}
+                                className="button-primary"
+                                style={{ padding: '0.8rem 2.25rem', fontSize: '0.95rem', fontWeight: 700, borderRadius: '8px', cursor: 'pointer' }}
+                              >
+                                {moduleQuiz && !isModuleQuizPassed
+                                  ? (modules.length === 1 ? 'Take Course Assessment →' : `Take Module ${currentModIdx + 1} Quiz →`)
+                                  : nextButtonLabel}
+                              </button>
+                            </div>
+                          </div>
+                        )
+                      }
+
                       if (activeLesson.slideDeckUrl) {
                         return (
                           <PptxViewerClient

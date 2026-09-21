@@ -77,7 +77,17 @@ export function formatM365Url(url: string | null | undefined, titleHint?: string
   } else {
     if (isPdf) {
       embedUrl = trimmed
-    } else if (lower.startsWith('http://') || lower.startsWith('https://')) {
+    } else if (
+      lower.includes('/embed') ||
+      lower.includes('docs.google.com/presentation') ||
+      lower.includes('canva.com') ||
+      lower.includes('gamma.app') ||
+      lower.includes('sway.office.com') ||
+      lower.includes('sway.cloud.microsoft') ||
+      lower.includes('slideshare.net')
+    ) {
+      embedUrl = trimmed
+    } else if (lower.endsWith('.ppt') || lower.endsWith('.pptx') || lower.endsWith('.doc') || lower.endsWith('.docx')) {
       embedUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(trimmed)}`
     } else {
       embedUrl = trimmed
