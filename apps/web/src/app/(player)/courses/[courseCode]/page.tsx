@@ -98,6 +98,7 @@ export default async function CoursePlayerPage({ params, searchParams }: Props) 
         modules={course.modules} 
         progress={course.progress}
         currentPhase={course.currentPhase}
+        lastActiveLessonId={course.lastActiveLessonId ?? null}
         preTest={course.preTest}
         postTest={course.postTest}
         certificate={course.certificate}

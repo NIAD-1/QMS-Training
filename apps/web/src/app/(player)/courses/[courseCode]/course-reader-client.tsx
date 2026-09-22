@@ -25,6 +25,7 @@ type Props = {
   modules: CourseModuleView[]
   progress: { percent: number; label: string }
   currentPhase: CourseTrainingPhase
+  lastActiveLessonId?: string | null
   preTest: PrePostTestView | null
   postTest: PrePostTestView | null
   certificate: Certificate | null
@@ -355,6 +356,7 @@ export function CourseReaderClient({
   modules,
   progress,
   currentPhase,
+  lastActiveLessonId = null,
   preTest,
   postTest,
   certificate,
@@ -437,7 +439,12 @@ export function CourseReaderClient({
   const firstAvailableLesson = flatLessons.find((l) => !l.isLocked)
   const firstIncompleteLesson = flatLessons.find((l) => !l.isLocked && (localStatuses[l.id] ?? l.progressStatus) !== 'COMPLETED')
   const [activeLessonId, setActiveLessonId] = useState<string | null>(() => {
-    // 1. Check if user was previously on a specific unlocked lesson in this course
+    // 1. Cross-Device Server Record: Check if the database has a recently viewed lesson for this user across any device
+    if (lastActiveLessonId) {
+      const serverMatch = flatLessons.find((l) => l.id === lastActiveLessonId && !l.isLocked)
+      if (serverMatch) return serverMatch.id
+    }
+    // 2. Local device fallback: Check if user was previously on a specific unlocked lesson in this device
     if (typeof window !== 'undefined') {
       try {
         const saved = localStorage.getItem(`nafdac_qms_last_active_lesson_${courseId}`)
@@ -447,7 +454,7 @@ export function CourseReaderClient({
         }
       } catch {}
     }
-    // 2. Otherwise pick in-progress lesson or first incomplete
+    // 3. Otherwise pick in-progress lesson or first incomplete
     const inProgress = flatLessons.find((l) => !l.isLocked && (localStatuses[l.id] ?? l.progressStatus) === 'IN_PROGRESS')
     if (inProgress) return inProgress.id
     return (firstIncompleteLesson ?? firstAvailableLesson)?.id ?? flatLessons[0]?.id ?? null
@@ -625,7 +632,7 @@ export function CourseReaderClient({
       setDetectedVideoDuration((prev) => (prev !== actualDurationSecs ? actualDurationSecs : prev))
     }
     if (activeLesson?.id && elapsed > 0) {
-      if (Math.abs(elapsed - lastSavedWatchSecsRef.current) >= 15) {
+      if (Math.abs(elapsed - lastSavedWatchSecsRef.current) >= 6) {
         lastSavedWatchSecsRef.current = elapsed
         updateWatchProgressAction(activeLesson.id, courseId, Math.floor(elapsed))
       }
@@ -638,6 +645,21 @@ export function CourseReaderClient({
       setCanComplete(true)
     }
   }, [activeLesson?.id, activeLesson?.durationMinutes, courseId])
+
+  // Flush exact playback second to the database whenever tab is closed or user navigates away
+  useEffect(() => {
+    const flushWatchProgress = () => {
+      if (activeLesson?.id && watchedSeconds > 0) {
+        updateWatchProgressAction(activeLesson.id, courseId, Math.floor(watchedSeconds))
+      }
+    }
+    window.addEventListener('beforeunload', flushWatchProgress)
+    window.addEventListener('pagehide', flushWatchProgress)
+    return () => {
+      window.removeEventListener('beforeunload', flushWatchProgress)
+      window.removeEventListener('pagehide', flushWatchProgress)
+    }
+  }, [activeLesson?.id, courseId, watchedSeconds])
 
   const handleVideoComplete = useCallback(() => {
     setCanComplete(true)

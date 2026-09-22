@@ -1002,6 +1002,7 @@ export async function getCourseDetail(courseIdOrCode: string, userId: string): P
         streamEmbedUrl: les.streamEmbedUrl,
         streamVideoId: les.streamVideoId,
         watchSeconds: p ? p.watchSeconds : null,
+        lastViewedAt: p?.lastViewedAt ? p.lastViewedAt.toString() : null,
         progressStatus: pStatus,
         progressLabel: pStatus === 'COMPLETED' ? 'Completed' : pStatus === 'IN_PROGRESS' ? 'In Progress' : 'Not Started',
         progressTone: pTone,
@@ -1059,6 +1060,20 @@ export async function getCourseDetail(courseIdOrCode: string, userId: string): P
     }
   }
 
+  // Cross-device resume: find the most recently viewed lesson from the database across all devices
+  let lastActiveLessonId: string | null = null
+  const progressWithViewDate = userProgress
+    .filter((p) => p.lastViewedAt)
+    .sort((a, b) => new Date(b.lastViewedAt!).getTime() - new Date(a.lastViewedAt!).getTime())
+
+  if (progressWithViewDate.length > 0) {
+    const targetLessonId = progressWithViewDate[0].lessonId
+    const targetModule = moduleViews.find((m) => m.lessons.some((l) => l.id === targetLessonId))
+    if (targetModule && !targetModule.isLocked) {
+      lastActiveLessonId = targetLessonId
+    }
+  }
+
   return {
     id: course.id,
     code: course.code,
@@ -1087,6 +1102,7 @@ export async function getCourseDetail(courseIdOrCode: string, userId: string): P
       label: `${completedLessons}/${totalLessons} lessons completed`,
     },
     currentPhase,
+    lastActiveLessonId,
     preTest,
     postTest,
     modules: moduleViews,

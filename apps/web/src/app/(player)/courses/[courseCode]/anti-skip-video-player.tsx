@@ -201,9 +201,17 @@ export function AntiSkipVideoPlayer({
     }
 
     const handlePlay = () => setIsPlaying(true)
-    const handlePause = () => setIsPlaying(false)
+    const handlePause = () => {
+      setIsPlaying(false)
+      if (vid.currentTime > 0) {
+        onProgressRef.current?.(Math.floor(vid.currentTime), vid.duration || duration)
+      }
+    }
     const handleEnded = () => {
       setIsPlaying(false)
+      if (vid.currentTime > 0) {
+        onProgressRef.current?.(Math.floor(vid.currentTime), vid.duration || duration)
+      }
       markComplete()
     }
 

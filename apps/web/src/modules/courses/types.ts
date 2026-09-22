@@ -180,6 +180,7 @@ export type LessonView = {
   streamEmbedUrl: string | null
   streamVideoId: string | null
   watchSeconds?: number | null
+  lastViewedAt?: string | null
   progressStatus: LessonProgressState
   progressLabel: string
   progressTone: StatusTone
@@ -234,6 +235,7 @@ export type CourseDetail = {
     label: string
   }
   currentPhase: CourseTrainingPhase
+  lastActiveLessonId?: string | null
   preTest: PrePostTestView | null
   postTest: PrePostTestView | null
   modules: CourseModuleView[]
