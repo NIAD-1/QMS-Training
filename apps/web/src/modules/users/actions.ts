@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { requireRole } from '@/modules/auth/authorization'
+import { requireRole, requireUser } from '@/modules/auth/authorization'
 import type { UserRole } from '@/modules/users/types'
 import { logAuditAction } from '@/modules/audit/actions'
 
@@ -141,6 +141,7 @@ export async function activateUserAction(userId: string) {
 export async function updateUserAction(data: {
   userId: string
   name: string
+  email?: string
   department?: string | null
   role?: UserRole
   status?: 'ACTIVE' | 'INACTIVE'
@@ -151,10 +152,26 @@ export async function updateUserAction(data: {
     throw new Error('User ID and Name are required.')
   }
 
+  const cleanName = data.name.trim()
+  const cleanEmail = data.email ? data.email.trim().toLowerCase() : undefined
+
+  if (cleanEmail) {
+    const existing = await prisma.user.findFirst({
+      where: {
+        email: { equals: cleanEmail, mode: 'insensitive' },
+        id: { not: data.userId },
+      },
+    })
+    if (existing) {
+      throw new Error(`Email ${cleanEmail} is already registered to another staff member.`)
+    }
+  }
+
   const updated = await prisma.user.update({
     where: { id: data.userId },
     data: {
-      name: data.name.trim(),
+      name: cleanName,
+      ...(cleanEmail ? { email: cleanEmail } : {}),
       ...(data.department !== undefined ? { department: data.department ? data.department.trim() : null } : {}),
       ...(data.role ? { role: data.role } : {}),
       ...(data.status ? { status: data.status } : {}),
@@ -167,7 +184,8 @@ export async function updateUserAction(data: {
     entityId: data.userId,
     actorUserId: admin.id,
     metadata: {
-      name: data.name,
+      name: cleanName,
+      email: cleanEmail,
       department: data.department,
       role: data.role,
       status: data.status,
@@ -176,7 +194,82 @@ export async function updateUserAction(data: {
 
   revalidatePath('/admin/users')
   revalidatePath('/reporting')
+  revalidatePath('/certificates')
   return { success: true, user: updated }
+}
+
+export async function updateMyProfileAction(data: {
+  name: string
+  email: string
+  department: string
+}) {
+  const sessionUser = await requireUser()
+
+  const cleanName = data.name.trim()
+  const cleanEmail = data.email.trim().toLowerCase()
+  const cleanDepartment = data.department.trim()
+
+  if (!cleanName || cleanName.length < 2) {
+    return { success: false, error: 'Please provide a valid full name.' }
+  }
+
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return { success: false, error: 'Please provide a valid official email address.' }
+  }
+
+  // Check if changing email to an address already taken by someone else
+  if (cleanEmail !== sessionUser.email.toLowerCase()) {
+    const existing = await prisma.user.findFirst({
+      where: {
+        email: { equals: cleanEmail, mode: 'insensitive' },
+        id: { not: sessionUser.id },
+      },
+    })
+    if (existing) {
+      return { success: false, error: 'This email address is already registered to another officer.' }
+    }
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: sessionUser.id },
+    data: {
+      name: cleanName,
+      email: cleanEmail,
+      department: cleanDepartment || null,
+    },
+  })
+
+  await logAuditAction({
+    action: 'USER_PROFILE_UPDATED',
+    entityType: 'USER',
+    entityId: sessionUser.id,
+    actorUserId: sessionUser.id,
+    metadata: {
+      oldName: sessionUser.name,
+      newName: cleanName,
+      oldEmail: sessionUser.email,
+      newEmail: cleanEmail,
+      oldDepartment: sessionUser.department,
+      newDepartment: cleanDepartment,
+    },
+  })
+
+  revalidatePath('/profile')
+  revalidatePath('/dashboard')
+  revalidatePath('/certificates')
+  revalidatePath('/reporting')
+  revalidatePath('/admin/users')
+
+  return {
+    success: true,
+    user: {
+      id: updated.id,
+      name: updated.name,
+      email: updated.email,
+      department: updated.department,
+    },
+    message: 'Profile updated successfully! All course records, verified certificates, and compliance transcripts now reflect your updated credentials.',
+  }
 }
 
 export async function bulkAssignUserGroupAction(userIds: string[], groupName: string) {

@@ -28,6 +28,7 @@ export function EditUserModal({ user, isOpen, onClose }: Props) {
   const isPredefinedDept = NAFDAC_DIRECTORATES.includes(currentDept as any)
 
   const [name, setName] = useState(user.name || '')
+  const [email, setEmail] = useState(user.email || '')
   const [selectedDept, setSelectedDept] = useState(
     isPredefinedDept ? currentDept : currentDept ? 'CUSTOM' : 'others'
   )
@@ -48,6 +49,11 @@ export function EditUserModal({ user, isOpen, onClose }: Props) {
       return
     }
 
+    if (!email.trim() || !email.includes('@')) {
+      setError('Please provide a valid official email address.')
+      return
+    }
+
     setSaving(true)
     setError('')
 
@@ -60,6 +66,7 @@ export function EditUserModal({ user, isOpen, onClose }: Props) {
       const res = await updateUserAction({
         userId: user.id,
         name: name.trim(),
+        email: email.trim().toLowerCase(),
         department: finalDept,
         role,
         status,
@@ -140,24 +147,25 @@ export function EditUserModal({ user, isOpen, onClose }: Props) {
         )}
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {/* Email Address (read-only identifier) */}
+          {/* Email Address */}
           <div>
             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '0.35rem' }}>
               Official Email Address
             </label>
             <input
               type="email"
-              value={user.email}
-              disabled
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name.surname@nafdac.gov.ng"
               style={{
                 width: '100%',
                 padding: '0.6rem 0.85rem',
                 borderRadius: '8px',
-                border: '1px solid #e2e8f0',
-                background: '#f8fafc',
-                color: '#64748b',
+                border: '1px solid #cbd5e1',
                 fontSize: '0.875rem',
-                cursor: 'not-allowed',
+                color: '#0f172a',
+                outline: 'none',
               }}
             />
           </div>

@@ -1,6 +1,6 @@
 import type { UserRole } from '@/modules/users/types'
 
-export type PortalHref = '/dashboard' | '/courses' | '/notifications' | '/certificates' | '/team' | '/admin' | '/admin/users' | '/reporting' | '/audit'
+export type PortalHref = '/dashboard' | '/courses' | '/notifications' | '/certificates' | '/profile' | '/team' | '/admin' | '/admin/users' | '/reporting' | '/audit'
 
 export type PortalLink = {
   href: PortalHref
@@ -32,6 +32,12 @@ export const portalLinks: PortalLink[] = [
     href: '/certificates',
     label: 'Certificates',
     description: 'Earned certificates and verification records.',
+    roles: ['LEARNER', 'SUPERVISOR', 'ADMIN', 'AUDITOR'],
+  },
+  {
+    href: '/profile',
+    label: 'My Profile',
+    description: 'Manage your official name, email address, and directorate.',
     roles: ['LEARNER', 'SUPERVISOR', 'ADMIN', 'AUDITOR'],
   },
   {

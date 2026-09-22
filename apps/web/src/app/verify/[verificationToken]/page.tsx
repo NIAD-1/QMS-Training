@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { getUserById } from '@/modules/users/repository'
 import { getCourseById } from '@/modules/courses/repository'
+import { formatDirectorateName } from '@/lib/constants/directorates'
 import { PrintCertificateButton } from './print-button'
 
 export default async function VerifyCertificatePage({
@@ -179,6 +180,11 @@ export default async function VerifyCertificatePage({
               <div className="cert-title-area">
                 <p className="cert-presented-text" style={{ margin: '0 0 5px 0' }}>This is to certify that</p>
                 <h2 className="cert-recipient-name">{recipientDisplayName}</h2>
+                {user?.department && (
+                  <p style={{ margin: '2px 0 6px 0', fontSize: '0.8rem', color: '#0f5132', fontWeight: 600, letterSpacing: '0.5px' }}>
+                    {formatDirectorateName(user.department)}
+                  </p>
+                )}
                 <div className="cert-line-divider" />
                 <p className="cert-presented-text" style={{ margin: '5px 0' }}>has successfully completed the training course</p>
                 <h3 className="cert-course-title">{course?.title ?? 'QMS Training Course'}</h3>
@@ -283,6 +289,10 @@ export default async function VerifyCertificatePage({
           <div>
             <dt style={{ fontSize: '0.72rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>Official Email Address</dt>
             <dd style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a', margin: '0.2rem 0 0' }}>{user?.email ?? '—'}</dd>
+          </div>
+          <div>
+            <dt style={{ fontSize: '0.72rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>NAFDAC Directorate</dt>
+            <dd style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a', margin: '0.2rem 0 0' }}>{formatDirectorateName(user?.department)}</dd>
           </div>
           <div>
             <dt style={{ fontSize: '0.72rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>Course Title & Code</dt>

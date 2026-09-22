@@ -43,13 +43,37 @@ export async function AppShell({ user, children }: { user: SessionUser, children
             )}
           </Link>
           <div className="topbar-user" role="group" aria-label="User account">
-            <div className="topbar-user-copy">
+            <Link
+              href="/profile"
+              className="topbar-user-copy"
+              style={{ textDecoration: 'none', color: 'inherit' }}
+              title="Click to view and edit your profile credentials"
+            >
               <RoleBadge role={user.role} />
               <div>
                 <strong>{user.name}</strong>
                 <span>{user.department}</span>
               </div>
-            </div>
+            </Link>
+            <Link
+              href="/profile"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.3rem',
+                padding: '0.4rem 0.75rem',
+                borderRadius: '8px',
+                background: '#ecfdf5',
+                color: '#047857',
+                border: '1px solid #a7f3d0',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+              title="Edit your official Name, Email, and Directorate"
+            >
+              👤 Profile
+            </Link>
             <LogoutForm />
           </div>
         </div>
