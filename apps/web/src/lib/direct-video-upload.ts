@@ -1,21 +1,24 @@
 import { initializeApp, getApps, getApp } from 'firebase/app'
 import { getStorage, ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage'
 
+// Explicitly configured Blaze project for video lessons
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyCyY3YADOOO3dNEYfELlm1E6qhz1HmXlCg',
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'gsdp-inspections.firebaseapp.com',
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'gsdp-inspections',
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || 'gsdp-inspections.firebasestorage.app',
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '644430675438',
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || '1:644430675438:web:26dbd1d6dc0f2b45baa2ff',
+  apiKey: 'AIzaSyCyY3YADOOO3dNEYfELlm1E6qhz1HmXlCg',
+  authDomain: 'gsdp-inspections.firebaseapp.com',
+  projectId: 'gsdp-inspections',
+  storageBucket: 'gsdp-inspections.firebasestorage.app',
+  messagingSenderId: '644430675438',
+  appId: '1:644430675438:web:26dbd1d6dc0f2b45baa2ff',
   measurementId: 'G-SV1BT6E64R',
 }
 
 function getFirebaseApp() {
-  if (getApps().length > 0) {
-    return getApp()
+  const existingApps = getApps()
+  const gsdpApp = existingApps.find((a) => a.name === 'gsdp-storage' || a.options?.projectId === 'gsdp-inspections')
+  if (gsdpApp) {
+    return gsdpApp
   }
-  return initializeApp(firebaseConfig)
+  return initializeApp(firebaseConfig, 'gsdp-storage')
 }
 
 export type UploadProgressCallback = (percent: number) => void
