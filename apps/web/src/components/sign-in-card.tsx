@@ -16,8 +16,8 @@ export function SignInCard() {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  // Default to INVITE tab first as requested
-  const [tab, setTab] = useState<AuthTab>('INVITE')
+  // Default to PASSWORD tab so assigned staff can log in immediately with email & default password
+  const [tab, setTab] = useState<AuthTab>('PASSWORD')
   const [inviteStep, setInviteStep] = useState<InviteStep>('VERIFY_CODE')
 
   // Form states
@@ -40,11 +40,17 @@ export function SignInCard() {
     const codeParam = searchParams?.get('invite') || searchParams?.get('code')
     const emailParam = searchParams?.get('email')
     const activatedParam = searchParams?.get('activated')
+    const tabParam = searchParams?.get('tab')
 
     if (codeParam) {
       setInviteCode(codeParam.toUpperCase().trim())
       setTab('INVITE')
+    } else if (tabParam === 'invite') {
+      setTab('INVITE')
+    } else {
+      setTab('PASSWORD')
     }
+
     if (emailParam) {
       setEmail(emailParam.toLowerCase().trim())
     }
@@ -199,33 +205,6 @@ export function SignInCard() {
         <button
           type="button"
           onClick={() => {
-            setTab('INVITE')
-            setError('')
-            setSuccessMsg('')
-          }}
-          style={{
-            padding: '0.65rem 0.5rem',
-            borderRadius: '8px',
-            border: 'none',
-            fontSize: '0.82rem',
-            fontWeight: 800,
-            cursor: 'pointer',
-            backgroundColor: tab === 'INVITE' ? '#0f5132' : 'transparent',
-            color: tab === 'INVITE' ? '#ffffff' : '#475569',
-            boxShadow: tab === 'INVITE' ? '0 2px 6px rgba(15, 81, 50, 0.2)' : 'none',
-            transition: 'all 0.15s ease',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.35rem',
-          }}
-        >
-          <span>🏷️</span> First-Time Activation
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
             setTab('PASSWORD')
             setError('')
             setSuccessMsg('')
@@ -248,6 +227,33 @@ export function SignInCard() {
           }}
         >
           <span>🔑</span> Password Sign-In
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setTab('INVITE')
+            setError('')
+            setSuccessMsg('')
+          }}
+          style={{
+            padding: '0.65rem 0.5rem',
+            borderRadius: '8px',
+            border: 'none',
+            fontSize: '0.82rem',
+            fontWeight: 800,
+            cursor: 'pointer',
+            backgroundColor: tab === 'INVITE' ? '#0f5132' : 'transparent',
+            color: tab === 'INVITE' ? '#ffffff' : '#475569',
+            boxShadow: tab === 'INVITE' ? '0 2px 6px rgba(15, 81, 50, 0.2)' : 'none',
+            transition: 'all 0.15s ease',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.35rem',
+          }}
+        >
+          <span>🏷️</span> Invite Code Activation
         </button>
       </div>
 
@@ -748,6 +754,18 @@ export function SignInCard() {
       {/* ────────────────────────────────────────────────────────── */}
       {tab === 'PASSWORD' && (
         <form onSubmit={handlePasswordLogin} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+          <div style={{
+            backgroundColor: '#e0f2fe',
+            border: '1px solid #bae6fd',
+            borderRadius: '8px',
+            padding: '0.75rem 0.9rem',
+            fontSize: '0.82rem',
+            color: '#0369a1',
+            lineHeight: 1.45,
+          }}>
+            📩 <strong>Assigned Staff:</strong> Enter your official NAFDAC email and the default password sent in your email (<code>Nafdac@2024</code>).
+          </div>
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
             <label htmlFor="login-email" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
               Staff Email Address

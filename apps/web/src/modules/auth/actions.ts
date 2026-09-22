@@ -522,8 +522,9 @@ export async function loginWithPasswordAction(formData: FormData) {
         await saveUserPasswordCredential(user.id, email, password)
       }
     } else {
-      // User has no custom password set yet - regular staff MUST activate with Invite Code
-      if ((user.role === 'ADMIN' || isMasterAdmin) && isDefault) {
+      // User has no custom password set yet:
+      // Allow assigned staff to sign in directly with the default password sent in their official invitation email!
+      if (isDefault) {
         await saveUserPasswordCredential(user.id, email, password)
       } else {
         await recordFailedLoginInRedis(clientIp, email)
@@ -532,13 +533,12 @@ export async function loginWithPasswordAction(formData: FormData) {
           entityType: 'USER',
           entityId: user.id,
           actorUserId: user.id,
-          metadata: { email, reason: 'INVITE_CODE_ACTIVATION_REQUIRED' },
+          metadata: { email, reason: 'INCORRECT_DEFAULT_PASSWORD' },
           ipAddress: clientIp,
         })
         return {
           success: false,
-          error: 'Your account has not been activated yet. Please activate using your official Invite Code on the First-Time Activation tab.',
-          requiresInvite: true,
+          error: 'Incorrect password. If this is your first time signing in, please use the default password from your invitation email (Nafdac@2024).',
         }
       }
     }
