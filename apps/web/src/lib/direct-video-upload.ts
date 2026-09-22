@@ -1,78 +1,89 @@
+import { initializeApp, getApps, getApp } from 'firebase/app'
+import { getStorage, ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage'
+
+const firebaseConfig = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyCyY3YADOOO3dNEYfELlm1E6qhz1HmXlCg',
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'gsdp-inspections.firebaseapp.com',
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'gsdp-inspections',
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || 'gsdp-inspections.firebasestorage.app',
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '644430675438',
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || '1:644430675438:web:26dbd1d6dc0f2b45baa2ff',
+  measurementId: 'G-SV1BT6E64R',
+}
+
+function getFirebaseApp() {
+  if (getApps().length > 0) {
+    return getApp()
+  }
+  return initializeApp(firebaseConfig)
+}
+
 export type UploadProgressCallback = (percent: number) => void
 
 export async function uploadVideoDirectToFirebase(
   file: File,
   onProgress?: UploadProgressCallback
 ): Promise<{ success: boolean; url: string; filename: string }> {
-  // 1. Request signed direct upload URL from our backend
-  const initRes = await fetch('/api/admin/get-video-upload-url', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      filename: file.name,
-      contentType: file.type || 'video/mp4',
-    }),
-  })
+  const app = getFirebaseApp()
+  const storage = getStorage(app)
 
-  let initData: any
+  // Attempt anonymous sign-in if enabled on Firebase project to satisfy rules
   try {
-    initData = await initRes.json()
+    const { getAuth, signInAnonymously } = await import('firebase/auth')
+    const auth = getAuth(app)
+    if (!auth.currentUser) {
+      await signInAnonymously(auth)
+    }
   } catch {
-    throw new Error('Unable to connect to upload authorization service. Please check your connection.')
+    // If anonymous auth is not enabled, continue with standard bucket access
   }
 
-  if (!initRes.ok || !initData?.uploadUrl) {
-    throw new Error(initData?.error || 'Failed to authorize direct video upload.')
+  const timestamp = Date.now()
+  const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+  const storageRef = ref(storage, `videos/${timestamp}_${cleanName}`)
+
+  const metadata = {
+    contentType: file.type || 'video/mp4',
   }
 
-  const { uploadUrl, publicUrl, contentType } = initData
-
-  // 2. Perform direct browser-to-Firebase Storage PUT upload
   return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    xhr.open('PUT', uploadUrl, true)
-    xhr.setRequestHeader('Content-Type', contentType || file.type || 'video/mp4')
+    const uploadTask = uploadBytesResumable(storageRef, file, metadata)
 
-    if (xhr.upload && onProgress) {
-      xhr.upload.onprogress = (event) => {
-        if (event.lengthComputable) {
-          const percent = Math.min(99, Math.round((event.loaded / event.total) * 100))
-          onProgress(percent)
+    uploadTask.on(
+      'state_changed',
+      (snapshot: any) => {
+        if (snapshot.totalBytes > 0 && onProgress) {
+          const progress = Math.min(99, Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100))
+          onProgress(progress)
         }
-      }
-    }
+      },
+      (error: any) => {
+        let errorMsg = error?.message || 'Upload to Firebase Storage failed.'
 
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        if (onProgress) onProgress(100)
-        resolve({
-          success: true,
-          url: publicUrl,
-          filename: file.name,
-        })
-      } else {
-        const responseText = xhr.responseText || ''
-        let friendlyError = `Upload to Firebase Storage failed with status ${xhr.status}.`
-
-        if (responseText.includes('UserProjectAccountProblem') || responseText.includes('billing account')) {
-          friendlyError =
-            'Firebase Storage upload blocked: The Google Cloud billing account for project "shee-6b131" is closed/disabled. Please reactivate billing in your Firebase Console (console.firebase.google.com).'
-        } else if (responseText.includes('AccessDenied') || responseText.includes('SignatureDoesNotMatch')) {
-          friendlyError = 'Firebase Storage signature expired or denied. Please try again.'
+        if (error?.code === 'storage/unauthorized') {
+          errorMsg =
+            'Firebase Storage blocked upload (unauthorized). In Firebase Console -> Storage -> Rules, please ensure rules allow read/write: "allow read, write: if true;" or enable Anonymous Authentication in Firebase Authentication.'
+        } else if (error?.code === 'storage/quota-exceeded') {
+          errorMsg = 'Firebase Storage quota exceeded.'
+        } else if (error?.code === 'storage/canceled') {
+          errorMsg = 'Video upload was cancelled.'
         }
 
-        reject(new Error(friendlyError))
+        reject(new Error(errorMsg))
+      },
+      async () => {
+        try {
+          const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref)
+          if (onProgress) onProgress(100)
+          resolve({
+            success: true,
+            url: downloadUrl,
+            filename: file.name,
+          })
+        } catch (err: any) {
+          reject(new Error(err?.message || 'Failed to retrieve uploaded video URL.'))
+        }
       }
-    }
-
-    xhr.onerror = () => {
-      reject(new Error('Network error occurred while uploading directly to Firebase Storage. Please check your internet connection.'))
-    }
-
-    xhr.ontimeout = () => {
-      reject(new Error('Upload connection timed out.'))
-    }
-
-    xhr.send(file)
+    )
   })
 }

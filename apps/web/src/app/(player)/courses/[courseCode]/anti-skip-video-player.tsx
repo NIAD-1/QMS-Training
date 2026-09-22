@@ -32,7 +32,9 @@ function isDirectVideo(url: string): boolean {
     lower.endsWith('.m4v') ||
     lower.includes('.mp4?') ||
     lower.includes('/uploads/videos/') ||
-    (lower.includes('firebasestorage') && (lower.includes('.mp4') || lower.includes('video')))
+    lower.includes('firebasestorage.googleapis.com') ||
+    lower.includes('gsdp-inspections') ||
+    (lower.includes('firebasestorage') && (lower.includes('.mp4') || lower.includes('video') || lower.includes('alt=media')))
   )
 }
 
