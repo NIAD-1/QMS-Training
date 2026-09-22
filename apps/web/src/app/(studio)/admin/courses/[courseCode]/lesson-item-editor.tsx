@@ -84,6 +84,54 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
     }
   }
 
+  const [isVideoUploading, setIsVideoUploading] = useState(false)
+  const [videoUploadProgress, setVideoUploadProgress] = useState(0)
+  const [videoUploadError, setVideoUploadError] = useState<string | null>(null)
+  const [videoUploadSuccess, setVideoUploadSuccess] = useState<string | null>(null)
+
+  const handleVideoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setIsVideoUploading(true)
+    setVideoUploadProgress(10)
+    setVideoUploadError(null)
+    setVideoUploadSuccess(null)
+
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+
+      const progressTimer = setInterval(() => {
+        setVideoUploadProgress((p) => (p < 85 ? p + 15 : p))
+      }, 300)
+
+      const res = await fetch('/api/admin/upload-video', {
+        method: 'POST',
+        body: formData,
+      })
+
+      clearInterval(progressTimer)
+
+      if (!res.ok) {
+        const data = await res.json()
+        throw new Error(data.error || 'Failed to upload video')
+      }
+
+      const data = await res.json()
+      setVideoUploadProgress(100)
+      setStreamEmbedUrl(data.url)
+      setVideoUploadSuccess(`✓ Uploaded "${file.name}" successfully! Saved for in-page playback.`)
+      if (!title || title.toLowerCase().includes('untitled')) {
+        setTitle(file.name.replace(/\.[^/.]+$/, ''))
+      }
+    } catch (err: any) {
+      setVideoUploadError(err?.message || 'Video upload failed.')
+    } finally {
+      setIsVideoUploading(false)
+    }
+  }
+
   const handleDelete = async () => {
     if (!window.confirm(`Are you sure you want to delete the lesson "${lesson.title}"?`)) return
     
@@ -272,21 +320,71 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
         )}
 
         {lesson.lessonType === 'VIDEO' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>Video Embed URL</label>
-            <input
-              required
-              value={streamEmbedUrl}
-              onChange={e => setStreamEmbedUrl(e.target.value)}
-              style={{
-                padding: '0.4rem 0.6rem',
-                borderRadius: '6px',
-                border: '1px solid #cbd5e1',
-                fontSize: '0.85rem',
-                outline: 'none',
-                width: '100%'
-              }}
-            />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+            {/* Direct Video File Upload */}
+            <div style={{
+              background: '#f8fafc',
+              border: '1px dashed #94a3b8',
+              borderRadius: '8px',
+              padding: '0.85rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.4rem'
+            }}>
+              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <span>📁</span>
+                <span>Upload Video File (.mp4, .webm, .mov) — Plays All in One Place</span>
+              </label>
+              <p style={{ fontSize: '0.75rem', color: '#64748b', margin: 0 }}>
+                Upload your downloaded MP4 file directly so it plays inside the Academy player for all officers without Microsoft login or Firefox iframe errors.
+              </p>
+              <input
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime,video/ogg"
+                onChange={handleVideoFileUpload}
+                disabled={isVideoUploading || isPending}
+                style={{ fontSize: '0.8rem', marginTop: '0.25rem' }}
+              />
+              {isVideoUploading && (
+                <div style={{ marginTop: '0.4rem' }}>
+                  <div style={{ height: '6px', background: '#e2e8f0', borderRadius: '3px', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', background: '#10b981', width: `${videoUploadProgress}%`, transition: 'width 0.2s' }} />
+                  </div>
+                  <span style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 600 }}>Uploading video: {videoUploadProgress}%</span>
+                </div>
+              )}
+              {videoUploadSuccess && (
+                <p style={{ fontSize: '0.78rem', color: '#059669', fontWeight: 600, margin: '0.25rem 0 0' }}>{videoUploadSuccess}</p>
+              )}
+              {videoUploadError && (
+                <p style={{ fontSize: '0.78rem', color: '#ef4444', fontWeight: 600, margin: '0.25rem 0 0' }}>{videoUploadError}</p>
+              )}
+            </div>
+
+            {/* Video URL or Embed */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+              <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>
+                Or Video URL / Stream Embed Link
+              </label>
+              <input
+                required
+                value={streamEmbedUrl}
+                onChange={e => setStreamEmbedUrl(e.target.value)}
+                placeholder="/uploads/videos/... or https://..."
+                style={{
+                  padding: '0.4rem 0.6rem',
+                  borderRadius: '6px',
+                  border: '1px solid #cbd5e1',
+                  fontSize: '0.85rem',
+                  outline: 'none',
+                  width: '100%',
+                  background: streamEmbedUrl?.startsWith('/uploads/') ? '#f0fdf4' : '#ffffff'
+                }}
+              />
+              <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                {streamEmbedUrl?.startsWith('/uploads/') ? '✓ Local video file ready for in-page HTML5 playback.' : 'Direct .mp4 file URL or Microsoft Stream embed link.'}
+              </span>
+            </div>
           </div>
         )}
 

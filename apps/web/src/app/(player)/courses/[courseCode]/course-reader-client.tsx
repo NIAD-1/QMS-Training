@@ -11,6 +11,7 @@ import { PptxViewerClient } from './pptx-viewer-client'
 import { SectionViewerClient } from './section-viewer-client'
 import { AntiSkipVideoPlayer } from './anti-skip-video-player'
 import { FloatingAudioPlayer } from '@/components/floating-audio-player'
+import { LessonCommentsClient } from './lesson-comments-client'
 
 type Props = {
   courseId: string
@@ -27,6 +28,13 @@ type Props = {
   preTest: PrePostTestView | null
   postTest: PrePostTestView | null
   certificate: Certificate | null
+  isPreviewMode?: boolean
+  currentUser?: {
+    id: string
+    name: string
+    role: string
+    department?: string | null
+  }
 }
 
 type FlatLesson = LessonView & {
@@ -350,12 +358,14 @@ export function CourseReaderClient({
   preTest,
   postTest,
   certificate,
+  isPreviewMode = false,
+  currentUser,
 }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [phase, setPhase] = useState(currentPhase)
-  const [viewMode, setViewMode] = useState<'OVERVIEW' | 'PLAYER'>('OVERVIEW')
+  const [viewMode, setViewMode] = useState<'OVERVIEW' | 'PLAYER'>(isPreviewMode ? 'PLAYER' : 'OVERVIEW')
 
   const [canComplete, setCanComplete] = useState(false)
   const [watchedSeconds, setWatchedSeconds] = useState(0)
@@ -377,6 +387,10 @@ export function CourseReaderClient({
 
   const [unlockedModuleIds, setUnlockedModuleIds] = useState<Set<string>>(() => {
     const unlocked = new Set<string>()
+    if (isPreviewMode) {
+      modules.forEach((m) => unlocked.add(m.id))
+      return unlocked
+    }
     if (modules[0]) unlocked.add(modules[0].id)
     modules.forEach((m) => {
       if (!m.isLocked) unlocked.add(m.id)
@@ -388,13 +402,17 @@ export function CourseReaderClient({
   useEffect(() => {
     setUnlockedModuleIds((prev) => {
       const next = new Set(prev)
+      if (isPreviewMode) {
+        modules.forEach((m) => next.add(m.id))
+        return next
+      }
       if (modules[0]) next.add(modules[0].id)
       modules.forEach((m) => {
         if (!m.isLocked) next.add(m.id)
       })
       return next
     })
-  }, [modules])
+  }, [modules, isPreviewMode])
 
   const flatLessons = useMemo<FlatLesson[]>(() => {
     return modules.flatMap((module, mIdx) => (
@@ -404,10 +422,10 @@ export function CourseReaderClient({
         moduleId: module.id,
         moduleIndex: mIdx,
         moduleSortOrder: module.sortOrder,
-        isLocked: !unlockedModuleIds.has(module.id) && module.isLocked,
+        isLocked: isPreviewMode ? false : (!unlockedModuleIds.has(module.id) && module.isLocked),
       }))
     ))
-  }, [modules, unlockedModuleIds])
+  }, [modules, unlockedModuleIds, isPreviewMode])
 
   const firstAvailableLesson = flatLessons.find((l) => !l.isLocked)
   const firstIncompleteLesson = flatLessons.find((l) => !l.isLocked && (localStatuses[l.id] ?? l.progressStatus) !== 'COMPLETED')
@@ -590,13 +608,19 @@ export function CourseReaderClient({
   ]
 
   function openLesson(lesson: LessonView, modId: string) {
-    if (phase !== 'TRAINING') return
+    if (phase !== 'TRAINING' && !isPreviewMode) return
+    if (phase !== 'TRAINING' && isPreviewMode) {
+      setPhase('TRAINING')
+    }
     setActiveLessonId(lesson.id)
     setActiveQuizId(null)
   }
 
   function openQuiz(quizId: string) {
-    if (phase !== 'TRAINING') return
+    if (phase !== 'TRAINING' && !isPreviewMode) return
+    if (phase !== 'TRAINING' && isPreviewMode) {
+      setPhase('TRAINING')
+    }
     setActiveQuizId(quizId)
     setActiveLessonId(null)
   }
@@ -691,9 +715,53 @@ export function CourseReaderClient({
     }
   }
 
+  const previewBanner = isPreviewMode ? (
+    <div style={{
+      background: 'linear-gradient(90deg, #0f172a, #1e3a8a)',
+      color: '#ffffff',
+      padding: '0.65rem 1.5rem',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      fontSize: '0.85rem',
+      fontWeight: 600,
+      boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+      position: 'sticky',
+      top: 0,
+      zIndex: 500
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+        <span style={{ fontSize: '1.2rem' }}>👁️</span>
+        <span>
+          <strong>Admin Preview Mode Active:</strong> All modules, lessons, and tests are unlocked for review.
+        </span>
+      </div>
+      <Link
+        href={`/admin/courses/${courseCode}`}
+        style={{
+          background: 'rgba(255,255,255,0.2)',
+          color: '#ffffff',
+          padding: '0.35rem 0.85rem',
+          borderRadius: '6px',
+          textDecoration: 'none',
+          fontSize: '0.8rem',
+          border: '1px solid rgba(255,255,255,0.4)',
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '0.4rem',
+          fontWeight: 600
+        }}
+      >
+        <span>← Back to Course Studio</span>
+      </Link>
+    </div>
+  ) : null
+
   if (viewMode === 'OVERVIEW') {
     return (
-      <div className="subpage-shell" style={{ maxWidth: '1100px', margin: '0 auto', padding: '2rem 1.5rem' }}>
+      <>
+        {previewBanner}
+        <div className="subpage-shell" style={{ maxWidth: '1100px', margin: '0 auto', padding: '2rem 1.5rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
           <Link href="/dashboard" className="subpage-back" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#475569', textDecoration: 'none', fontWeight: 600 }}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" /></svg>
@@ -891,7 +959,8 @@ export function CourseReaderClient({
           </div>
         </div>
       </div>
-    )
+    </>
+  )
   }
 
   if (phase === 'PRE_TEST') {
@@ -1077,99 +1146,118 @@ export function CourseReaderClient({
   }
 
   return (
-    <div className={`modern-player-layout ${!isSidebarOpen ? 'sidebar-closed' : ''}`}>
-      <aside className="modern-player-sidebar">
-        <div className="modern-sidebar-header">
-          <div className="modern-sidebar-topline">
-            <h2>{courseTitle}</h2>
-          </div>
-          <div className="modern-progress-container">
-            <span className="modern-progress-text">{progress.percent}% COMPLETE</span>
-            <div className="modern-progress-track">
-              <div className="modern-progress-fill" style={{ width: `${progress.percent}%` }} />
+    <>
+      {previewBanner}
+      <div className={`modern-player-layout ${!isSidebarOpen ? 'sidebar-closed' : ''}`}>
+        <aside className="modern-player-sidebar">
+          <div className="modern-sidebar-header">
+            <div className="modern-sidebar-topline">
+              <h2>{courseTitle}</h2>
+            </div>
+            <div className="modern-progress-container">
+              <span className="modern-progress-text">{progress.percent}% COMPLETE</span>
+              <div className="modern-progress-track">
+                <div className="modern-progress-fill" style={{ width: `${progress.percent}%` }} />
+              </div>
             </div>
           </div>
-        </div>
 
-        <nav className="modern-sidebar-nav">
-          {modules.map((module, modIdx) => {
-            const isModUnlocked = unlockedModuleIds.has(module.id) || !module.isLocked
-            const isModuleActive = activeModule?.id === module.id
-            const quiz = module.assessments?.find((a) => a.stage === 'MODULE_QUIZ')
-            const isQuizPassed = quiz ? (passedQuizzes[quiz.id] ?? quiz.isPassed) : true
-            const allLessonsDoneInMod = module.lessons.every((l) => (localStatuses[l.id] ?? l.progressStatus) === 'COMPLETED')
+          <nav className="modern-sidebar-nav">
+            {modules.map((module, modIdx) => {
+              const isModUnlocked = isPreviewMode || unlockedModuleIds.has(module.id) || !module.isLocked
+              const isModuleActive = activeModule?.id === module.id
+              const quiz = module.assessments?.find((a) => a.stage === 'MODULE_QUIZ')
+              const isQuizPassed = quiz ? (passedQuizzes[quiz.id] ?? quiz.isPassed) : true
+              const allLessonsDoneInMod = module.lessons.every((l) => (localStatuses[l.id] ?? l.progressStatus) === 'COMPLETED')
 
-            return (
-              <div key={module.id} className="modern-nav-group">
-                <div className="modern-nav-group-title" data-active={isModuleActive}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
-                  <span>Module {modIdx + 1}: {cleanModuleTitle(module.title)}</span>
-                </div>
-                
-                {isModuleActive && (
-                  <div className="modern-nav-lessons">
-                    {module.lessons.map((lesson) => {
-                      const lStatus = localStatuses[lesson.id] ?? lesson.progressStatus
-                      const isLessonActive = !activeQuizId && lesson.id === activeLesson?.id
-                      const isDone = lStatus === 'COMPLETED'
-                      
-                      const lessonIdx = flatLessons.findIndex((l) => l.id === lesson.id)
-                      const prevLesson = lessonIdx > 0 ? flatLessons[lessonIdx - 1] : null
-                      const prevDone = !prevLesson || (localStatuses[prevLesson.id] ?? prevLesson.progressStatus) === 'COMPLETED'
-                      const isAccessible = isDone || (prevDone && isModUnlocked)
+              return (
+                <div key={module.id} className="modern-nav-group">
+                  <div
+                    className="modern-nav-group-title"
+                    data-active={isModuleActive}
+                    onClick={() => {
+                      if ((isPreviewMode || isModUnlocked) && module.lessons.length > 0) {
+                        openLesson(module.lessons[0], module.id)
+                      }
+                    }}
+                    style={{ cursor: (isPreviewMode || isModUnlocked) ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+                    title={(isPreviewMode || isModUnlocked) ? `Click to open Module ${modIdx + 1}` : 'Module Locked'}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+                      <span>Module {modIdx + 1}: {cleanModuleTitle(module.title)}</span>
+                    </div>
+                    {isPreviewMode && (
+                      <span style={{ fontSize: '0.7rem', padding: '0.1rem 0.4rem', borderRadius: '4px', background: isModuleActive ? '#2563eb' : '#e2e8f0', color: isModuleActive ? '#ffffff' : '#475569', fontWeight: 600 }}>
+                        Preview
+                      </span>
+                    )}
+                  </div>
+                  
+                  {isModuleActive && (
+                    <div className="modern-nav-lessons">
+                      {module.lessons.map((lesson) => {
+                        const lStatus = localStatuses[lesson.id] ?? lesson.progressStatus
+                        const isLessonActive = !activeQuizId && lesson.id === activeLesson?.id
+                        const isDone = lStatus === 'COMPLETED'
+                        
+                        const lessonIdx = flatLessons.findIndex((l) => l.id === lesson.id)
+                        const prevLesson = lessonIdx > 0 ? flatLessons[lessonIdx - 1] : null
+                        const prevDone = !prevLesson || (localStatuses[prevLesson.id] ?? prevLesson.progressStatus) === 'COMPLETED'
+                        const isAccessible = isPreviewMode || isDone || (prevDone && isModUnlocked)
 
-                      return (
+                        return (
+                          <button
+                            key={lesson.id}
+                            type="button"
+                            onClick={() => isAccessible && openLesson(lesson, module.id)}
+                            className="modern-nav-lesson-item"
+                            data-active={isLessonActive}
+                            disabled={!isAccessible}
+                          >
+                            <div className="lesson-status-icon">
+                              {isDone ? (
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--brand-blue-500)" stroke="none"><circle cx="12" cy="12" r="10" /><path d="M9 12l2 2 4-4" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                              ) : isAccessible ? (
+                                <div className="lesson-circle-empty" />
+                              ) : (
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                              )}
+                            </div>
+                            <span>{lesson.title}</span>
+                          </button>
+                        )
+                      })}
+
+                      {quiz && (
                         <button
-                          key={lesson.id}
                           type="button"
-                          onClick={() => isAccessible && openLesson(lesson, module.id)}
+                          onClick={() => (isPreviewMode || isQuizPassed || (allLessonsDoneInMod && isModUnlocked)) && openQuiz(quiz.id)}
                           className="modern-nav-lesson-item"
-                          data-active={isLessonActive}
-                          disabled={!isAccessible}
+                          data-active={activeQuizId === quiz.id}
+                          disabled={!isPreviewMode && !isQuizPassed && (!allLessonsDoneInMod || !isModUnlocked)}
+                          style={{ borderTop: '1px dashed #e2e8f0', background: activeQuizId === quiz.id ? '#eff6ff' : '#f8fafc' }}
                         >
                           <div className="lesson-status-icon">
-                            {isDone ? (
-                              <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--brand-blue-500)" stroke="none"><circle cx="12" cy="12" r="10" /><path d="M9 12l2 2 4-4" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                            ) : isAccessible ? (
-                              <div className="lesson-circle-empty" />
+                            {isQuizPassed ? (
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--brand-green-600, #059669)" stroke="none"><circle cx="12" cy="12" r="10" /><path d="M9 12l2 2 4-4" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                            ) : (allLessonsDoneInMod && isModUnlocked) ? (
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
                             ) : (
                               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
                             )}
                           </div>
-                          <span>{lesson.title}</span>
+                          <span style={{ fontWeight: 600, color: isQuizPassed ? '#059669' : '#0f172a' }}>
+                            📝 {quiz.title || `Module ${modIdx + 1} Quiz`}
+                          </span>
                         </button>
-                      )
-                    })}
-
-                    {quiz && (
-                      <button
-                        type="button"
-                        onClick={() => (isQuizPassed || (allLessonsDoneInMod && isModUnlocked)) && openQuiz(quiz.id)}
-                        className="modern-nav-lesson-item"
-                        data-active={activeQuizId === quiz.id}
-                        disabled={!isQuizPassed && (!allLessonsDoneInMod || !isModUnlocked)}
-                        style={{ borderTop: '1px dashed #e2e8f0', background: activeQuizId === quiz.id ? '#eff6ff' : '#f8fafc' }}
-                      >
-                        <div className="lesson-status-icon">
-                          {isQuizPassed ? (
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--brand-green-600, #059669)" stroke="none"><circle cx="12" cy="12" r="10" /><path d="M9 12l2 2 4-4" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                          ) : (allLessonsDoneInMod && isModUnlocked) ? (
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
-                          ) : (
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
-                          )}
-                        </div>
-                        <span style={{ fontWeight: 600, color: isQuizPassed ? '#059669' : '#0f172a' }}>
-                          📝 {quiz.title || `Module ${modIdx + 1} Quiz`}
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            )
-          })}
-        </nav>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </nav>
       </aside>
 
       <main className="modern-player-main">
@@ -1269,8 +1357,8 @@ export function CourseReaderClient({
 
             {activeLesson.lessonType !== 'SLIDE_DECK' && !isAlreadyComplete && (
               <div style={{
-                background: '#f8fafc',
-                border: '1px solid #cbd5e1',
+                background: isPreviewMode ? '#eff6ff' : '#f8fafc',
+                border: isPreviewMode ? '1px solid #bfdbfe' : '1px solid #cbd5e1',
                 borderRadius: '8px',
                 padding: '0.65rem 1rem',
                 margin: '0.5rem 1.5rem 1rem',
@@ -1278,12 +1366,16 @@ export function CourseReaderClient({
                 alignItems: 'center',
                 gap: '0.65rem',
                 fontSize: '0.82rem',
-                color: '#334155',
+                color: isPreviewMode ? '#1e40af' : '#334155',
                 lineHeight: 1.45,
               }}>
-                <span style={{ fontSize: '1.1rem' }}>⏱️</span>
+                <span style={{ fontSize: '1.1rem' }}>{isPreviewMode ? '👁️' : '⏱️'}</span>
                 <span>
-                  <strong>Active Engagement Policy:</strong> You must spend the scheduled time ({activeLesson.durationMinutes ?? 10} minutes) on this lesson before the continue button unlocks. Skipping or fast-forwarding playback will not bypass the timer. Your progress auto-saves every 15 seconds.
+                  {isPreviewMode ? (
+                    <><strong>Admin Preview Mode:</strong> Playback timers and progression restrictions are bypassed for administrative QA review.</>
+                  ) : (
+                    <><strong>Active Engagement Policy:</strong> You must spend the scheduled time ({activeLesson.durationMinutes ?? 10} minutes) on this lesson before the continue button unlocks. Skipping or fast-forwarding playback will not bypass the timer. Your progress auto-saves every 15 seconds.</>
+                  )}
                 </span>
               </div>
             )}
@@ -1301,6 +1393,7 @@ export function CourseReaderClient({
                         durationMinutes={activeLesson.durationMinutes}
                         initialWatchedSeconds={activeLesson.watchSeconds ?? 0}
                         isAlreadyComplete={isAlreadyComplete}
+                        isPreviewMode={isPreviewMode}
                         onProgress={handleVideoProgress}
                         onComplete={handleVideoComplete}
                       />
@@ -1574,15 +1667,15 @@ export function CourseReaderClient({
                     })()}
                   </div>
 
-                  {(activeLesson.lessonType !== 'SLIDE_DECK' || canComplete || isAlreadyComplete) && (
+                  {(activeLesson.lessonType !== 'SLIDE_DECK' || canComplete || isAlreadyComplete || isPreviewMode) && (
                     <div className="modern-lesson-actions">
                       <button
                         type="button"
                         className="button-complete-continue"
-                        disabled={isPending || (!canComplete && !isAlreadyComplete)}
+                        disabled={isPending || (!isPreviewMode && !canComplete && !isAlreadyComplete)}
                         onClick={() => completeLesson()}
                       >
-                        {isPending ? 'Saving...' : !canComplete && !isAlreadyComplete
+                        {isPending ? 'Saving...' : (!isPreviewMode && !canComplete && !isAlreadyComplete)
                           ? (activeLesson.lessonType === 'VIDEO'
                               ? `Watch to continue (${Math.min(100, Math.round((watchedSeconds / requiredDuration) * 100))}%)`
                               : (activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT'
@@ -1596,6 +1689,14 @@ export function CourseReaderClient({
                   )}
                 </>
               )}
+
+              {/* Lesson Discussion & Comments Section */}
+              <LessonCommentsClient
+                courseId={courseId}
+                lessonId={activeLesson.id}
+                lessonTitle={activeLesson.title}
+                currentUser={currentUser}
+              />
             </div>
           </>
         ) : (
@@ -1613,5 +1714,6 @@ export function CourseReaderClient({
         )}
       </main>
     </div>
+    </>
   )
 }

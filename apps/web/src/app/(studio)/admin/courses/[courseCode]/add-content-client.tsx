@@ -45,6 +45,52 @@ export function AddContentClient({ courseId, modules }: Props) {
   // Video Lesson
   const [videoTitle, setVideoTitle] = useState('')
   const [videoUrl, setVideoUrl] = useState('')
+  const [isVideoUploading, setIsVideoUploading] = useState(false)
+  const [videoUploadProgress, setVideoUploadProgress] = useState(0)
+  const [videoUploadError, setVideoUploadError] = useState<string | null>(null)
+
+  const handleVideoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setIsVideoUploading(true)
+    setVideoUploadProgress(15)
+    setVideoUploadError(null)
+
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+
+      const progressTimer = setInterval(() => {
+        setVideoUploadProgress((p) => (p < 85 ? p + 15 : p))
+      }, 300)
+
+      const res = await fetch('/api/admin/upload-video', {
+        method: 'POST',
+        body: formData,
+      })
+
+      clearInterval(progressTimer)
+
+      if (!res.ok) {
+        const data = await res.json()
+        throw new Error(data.error || 'Failed to upload video')
+      }
+
+      const data = await res.json()
+      setVideoUploadProgress(100)
+      setVideoUrl(data.url)
+      if (!videoTitle) {
+        setVideoTitle(file.name.replace(/\.[^/.]+$/, ''))
+      }
+      setFeedback({ type: 'success', text: `✓ Video "${file.name}" uploaded successfully! Ready to add.` })
+    } catch (err: any) {
+      setVideoUploadError(err?.message || 'Video upload failed.')
+      setFeedback({ type: 'error', text: err?.message || 'Video upload failed.' })
+    } finally {
+      setIsVideoUploading(false)
+    }
+  }
 
   // Slide Deck URL Embed
   const [slideTitle, setSlideTitle] = useState('')
@@ -324,6 +370,45 @@ export function AddContentClient({ courseId, modules }: Props) {
           <div className="tile-form-expand">
             <form onSubmit={handleAddVideo}>
               {moduleSelector}
+
+              {/* Direct Video File Upload */}
+              <div style={{
+                background: '#f8fafc',
+                border: '1px dashed #94a3b8',
+                borderRadius: '8px',
+                padding: '0.85rem',
+                marginBottom: '0.85rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.4rem'
+              }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <span>📁</span>
+                  <span>Upload Video File (.mp4, .webm, .mov)</span>
+                </label>
+                <p style={{ fontSize: '0.75rem', color: '#64748b', margin: 0 }}>
+                  Upload your downloaded MP4 file directly so it plays in one place inside the Academy player without SharePoint login or browser blocks.
+                </p>
+                <input
+                  type="file"
+                  accept="video/mp4,video/webm,video/quicktime,video/ogg"
+                  onChange={handleVideoFileUpload}
+                  disabled={isVideoUploading || isSubmitting}
+                  style={{ fontSize: '0.8rem', marginTop: '0.25rem' }}
+                />
+                {isVideoUploading && (
+                  <div style={{ marginTop: '0.4rem' }}>
+                    <div style={{ height: '6px', background: '#e2e8f0', borderRadius: '3px', overflow: 'hidden' }}>
+                      <div style={{ height: '100%', background: '#10b981', width: `${videoUploadProgress}%`, transition: 'width 0.2s' }} />
+                    </div>
+                    <span style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 600 }}>Uploading video: {videoUploadProgress}%</span>
+                  </div>
+                )}
+                {videoUploadError && (
+                  <p style={{ fontSize: '0.75rem', color: '#ef4444', margin: '0.25rem 0 0' }}>{videoUploadError}</p>
+                )}
+              </div>
+
               <div className="premium-input-wrap">
                 <label>Lesson Title *</label>
                 <input 
@@ -334,13 +419,19 @@ export function AddContentClient({ courseId, modules }: Props) {
                 />
               </div>
               <div className="premium-input-wrap" style={{ marginTop: '0.75rem' }}>
-                <label>Stream / SharePoint Video URL or Iframe *</label>
+                <label>Video URL or Stream Embed Link *</label>
                 <input 
                   required 
-                  placeholder="https://... or paste <iframe src='...'>" 
+                  placeholder="/uploads/videos/... or https://..." 
                   value={videoUrl}
                   onChange={e => { setVideoUrl(e.target.value); setFeedback(null) }}
+                  style={{
+                    background: videoUrl.startsWith('/uploads/') ? '#f0fdf4' : '#ffffff'
+                  }}
                 />
+                <span style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.2rem', display: 'block' }}>
+                  {videoUrl.startsWith('/uploads/') ? '✓ Local video file attached for in-page HTML5 playback.' : 'Paste an MP4 URL or Microsoft Stream embed link.'}
+                </span>
               </div>
               <button 
                 type="submit" 

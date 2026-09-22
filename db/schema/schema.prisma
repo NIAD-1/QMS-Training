@@ -109,6 +109,9 @@ model User {
   // User Sessions
   sessions           Session[]
 
+  // Lesson Comments
+  lessonComments     LessonComment[]
+
   @@index([managerId])
   @@index([department])
   @@map("users")
@@ -228,9 +231,29 @@ model Lesson {
   module         CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   resources      CourseResource[]
   progressRecords LessonProgress[]
+  comments       LessonComment[]
 
   @@index([moduleId, sortOrder])
   @@map("lessons")
+}
+
+model LessonComment {
+  id         String   @id @default(uuid()) @db.Uuid
+  lessonId   String   @db.Uuid
+  userId     String   @db.Uuid
+  authorName String
+  authorRole String?
+  authorDept String?
+  content    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId, createdAt])
+  @@index([userId])
+  @@map("lesson_comments")
 }
 
 model CourseResource {

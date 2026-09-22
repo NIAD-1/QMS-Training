@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { formatM365Url } from '@/lib/m365-urls'
 
 type Props = {
   videoUrl: string
@@ -8,6 +9,7 @@ type Props = {
   durationMinutes: number | null
   initialWatchedSeconds?: number
   isAlreadyComplete: boolean
+  isPreviewMode?: boolean
   onProgress?: (secondsWatched: number) => void
   onComplete: () => void
 }
@@ -29,6 +31,7 @@ function isDirectVideo(url: string): boolean {
     lower.endsWith('.mov') ||
     lower.endsWith('.m4v') ||
     lower.includes('.mp4?') ||
+    lower.includes('/uploads/videos/') ||
     (lower.includes('firebasestorage') && (lower.includes('.mp4') || lower.includes('video')))
   )
 }
@@ -46,6 +49,7 @@ export function AntiSkipVideoPlayer({
   durationMinutes,
   initialWatchedSeconds = 0,
   isAlreadyComplete,
+  isPreviewMode = false,
   onProgress,
   onComplete,
 }: Props) {
@@ -73,6 +77,9 @@ export function AntiSkipVideoPlayer({
 
   const ytId = getYouTubeId(videoUrl)
   const isDirect = isDirectVideo(videoUrl)
+  const m365Info = formatM365Url(videoUrl, title)
+  const isSharePoint = m365Info.isSharePointUrl || m365Info.isStreamVideoUrl
+  const effectiveEmbedUrl = m365Info.embedUrl || videoUrl
 
   const markComplete = useCallback(() => {
     if (!isCompletedState) {
@@ -92,7 +99,7 @@ export function AntiSkipVideoPlayer({
   }, [videoUrl, isAlreadyComplete, initialWatchedSeconds])
 
   // ─────────────────────────────────────────────────────────────
-  // 1. Direct HTML5 Video Player Logic (MP4/WebM)
+  // 1. Direct HTML5 Video Player Logic (MP4/WebM/Local Uploads)
   // ─────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!isDirect) return
@@ -123,7 +130,8 @@ export function AntiSkipVideoPlayer({
     }
 
     const handleSeeking = () => {
-      if (isAlreadyComplete || isCompletedState) return
+      // In preview mode or once complete, allow seeking anywhere
+      if (isPreviewMode || isAlreadyComplete || isCompletedState) return
 
       if (vid.currentTime > maxWatchedRef.current + 1.5) {
         vid.currentTime = maxWatchedRef.current
@@ -152,7 +160,7 @@ export function AntiSkipVideoPlayer({
       vid.removeEventListener('pause', handlePause)
       vid.removeEventListener('ended', handleEnded)
     }
-  }, [isDirect, duration, isAlreadyComplete, isCompletedState, markComplete])
+  }, [isDirect, duration, isAlreadyComplete, isCompletedState, isPreviewMode, markComplete])
 
   // ─────────────────────────────────────────────────────────────
   // 2. YouTube Player Logic with Anti-Skip
@@ -193,7 +201,7 @@ export function AntiSkipVideoPlayer({
                     const cur = ytPlayerRef.current.getCurrentTime() || 0
                     setCurrentTime(cur)
 
-                    if (cur > maxWatchedRef.current + 2.5 && !isAlreadyComplete && !isCompletedState) {
+                    if (!isPreviewMode && cur > maxWatchedRef.current + 2.5 && !isAlreadyComplete && !isCompletedState) {
                       ytPlayerRef.current.seekTo(maxWatchedRef.current, true)
                     } else if (cur > maxWatchedRef.current) {
                       maxWatchedRef.current = cur
@@ -244,7 +252,7 @@ export function AntiSkipVideoPlayer({
         } catch { /* ignore */ }
       }
     }
-  }, [ytId, duration, isAlreadyComplete, isCompletedState, markComplete])
+  }, [ytId, duration, isAlreadyComplete, isCompletedState, isPreviewMode, markComplete])
 
   // ─────────────────────────────────────────────────────────────
   // 3. Generic iFrame Embeds (Loom / Stream / Vimeo / Drive)
@@ -272,8 +280,8 @@ export function AntiSkipVideoPlayer({
     }
 
     iframeTimerRef.current = setInterval(() => {
-      // Pause progress if user switches away from the browser tab
-      if (typeof document !== 'undefined' && document.hidden) {
+      // Pause progress if user switches away from the browser tab (unless in preview mode)
+      if (!isPreviewMode && typeof document !== 'undefined' && document.hidden) {
         return
       }
 
@@ -298,7 +306,7 @@ export function AntiSkipVideoPlayer({
         iframeTimerRef.current = null
       }
     }
-  }, [videoUrl, isDirect, ytId, durationMinutes, isAlreadyComplete, initialWatchedSeconds, markComplete])
+  }, [videoUrl, isDirect, ytId, durationMinutes, isAlreadyComplete, initialWatchedSeconds, isPreviewMode, markComplete])
 
   // Helpers for custom controls
   const togglePlay = () => {
@@ -332,7 +340,8 @@ export function AntiSkipVideoPlayer({
     const pos = (e.clientX - rect.left) / rect.width
     const targetTime = pos * duration
 
-    if (!isAlreadyComplete && !isCompletedState && targetTime > maxWatchedRef.current + 1) {
+    // In normal mode, prevent scrubbing past max watched time
+    if (!isPreviewMode && !isAlreadyComplete && !isCompletedState && targetTime > maxWatchedRef.current + 1) {
       return
     }
 
@@ -365,7 +374,7 @@ export function AntiSkipVideoPlayer({
 
   return (
     <div className="anti-skip-player-wrapper" ref={containerRef}>
-      {/* ── CASE A: Direct Video (MP4 / WebM) with Strict Seek Guard ── */}
+      {/* ── CASE A: Direct Video (MP4 / WebM / Local Upload) ── */}
       {isDirect && (
         <div className="custom-video-container">
           <video
@@ -380,10 +389,10 @@ export function AntiSkipVideoPlayer({
           {/* Custom Overlay Controls */}
           <div className="custom-video-controls">
             {/* Timeline Progress Bar */}
-            <div className="timeline-track" onClick={handleCustomScrub} title="Seek within watched area">
+            <div className="timeline-track" onClick={handleCustomScrub} title="Seek within video">
               <div className="timeline-max-watched" style={{ width: `${maxWatchedPercent}%` }} />
               <div className="timeline-current" style={{ width: `${progressPercent}%` }} />
-              {!isAlreadyComplete && !isCompletedState && maxWatchedPercent < 100 && (
+              {!isPreviewMode && !isAlreadyComplete && !isCompletedState && maxWatchedPercent < 100 && (
                 <div
                   className="timeline-locked-region"
                   style={{ left: `${maxWatchedPercent}%`, width: `${100 - maxWatchedPercent}%` }}
@@ -440,7 +449,7 @@ export function AntiSkipVideoPlayer({
         <div className="youtube-video-container">
           <div id={`yt-player-${ytId}`} className="modern-media-frame" />
           
-          {!isAlreadyComplete && !isCompletedState && (
+          {!isPreviewMode && !isAlreadyComplete && !isCompletedState && (
             <div
               className="iframe-timeline-guard"
               onClick={handleGuardBlock}
@@ -456,13 +465,13 @@ export function AntiSkipVideoPlayer({
       {!isDirect && !ytId && (
         <div className="generic-video-container">
           <iframe
-            src={videoUrl}
+            src={effectiveEmbedUrl}
             className="modern-media-frame"
-            allow="autoplay; fullscreen"
+            allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
           />
 
-          {!isAlreadyComplete && !isCompletedState && (
+          {!isPreviewMode && !isAlreadyComplete && !isCompletedState && (
             <div
               className="iframe-timeline-guard"
               onClick={handleGuardBlock}
@@ -471,6 +480,86 @@ export function AntiSkipVideoPlayer({
               onTouchStart={handleGuardBlock}
             />
           )}
+        </div>
+      )}
+
+      {/* ── Helper Bar for SharePoint/Stream URLs (Fallback if browser blocks frame) ── */}
+      {isSharePoint && (
+        <div style={{
+          marginTop: '0.75rem',
+          padding: '0.85rem 1.15rem',
+          background: '#f8fafc',
+          border: '1px solid #e2e8f0',
+          borderRadius: '8px',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '0.75rem',
+          fontSize: '0.85rem'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', color: '#334155' }}>
+            <span style={{ fontSize: '1.2rem' }}>ℹ️</span>
+            <span>
+              <strong>NAFDAC Microsoft Stream Notice:</strong> If your browser blocks in-page playback due to enterprise security headers, click the button to open it in Microsoft Stream.
+            </span>
+          </div>
+          <a
+            href={m365Info.directLink}
+            target="_blank"
+            rel="noreferrer"
+            className="button-secondary"
+            style={{
+              padding: '0.4rem 0.9rem',
+              fontSize: '0.82rem',
+              fontWeight: 600,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              background: '#ffffff',
+              textDecoration: 'none'
+            }}
+          >
+            <span>Open in Microsoft Stream ↗</span>
+          </a>
+        </div>
+      )}
+
+      {/* ── Preview Mode QA Testing Bar ── */}
+      {isPreviewMode && (
+        <div style={{
+          marginTop: '0.75rem',
+          padding: '0.65rem 1rem',
+          background: '#eff6ff',
+          border: '1px solid #bfdbfe',
+          borderRadius: '8px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '0.75rem',
+          fontSize: '0.82rem',
+          color: '#1e40af'
+        }}>
+          <span>
+            👁️ <strong>Admin Preview Mode:</strong> Timeline and playback restrictions are unlocked for testing.
+          </span>
+          <button
+            type="button"
+            onClick={markComplete}
+            disabled={isCompletedState}
+            style={{
+              padding: '0.35rem 0.75rem',
+              fontSize: '0.8rem',
+              fontWeight: 600,
+              background: isCompletedState ? '#10b981' : '#2563eb',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '6px',
+              cursor: isCompletedState ? 'default' : 'pointer'
+            }}
+          >
+            {isCompletedState ? '✓ Completed' : 'Fast-Forward / Test Complete'}
+          </button>
         </div>
       )}
     </div>

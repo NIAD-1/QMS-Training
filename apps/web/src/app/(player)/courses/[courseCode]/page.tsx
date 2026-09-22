@@ -7,12 +7,17 @@ import { getCourseDetail } from '@/modules/courses/repository'
 
 type Props = {
   params: Promise<{ courseCode: string }>
+  searchParams?: Promise<{ preview?: string }>
 }
 
-export default async function CoursePlayerPage({ params }: Props) {
+export default async function CoursePlayerPage({ params, searchParams }: Props) {
   const { courseCode } = await params
+  const resolvedSearchParams = searchParams ? await searchParams : undefined
   const user = await requireUser()
   const course = await getCourseDetail(courseCode, user.id)
+
+  const isPrivileged = user.role === 'ADMIN' || user.role === 'SUPERVISOR'
+  const isPreviewMode = resolvedSearchParams?.preview === 'true' || (isPrivileged && resolvedSearchParams?.preview !== 'false')
 
   if (!course) {
     return (
@@ -96,6 +101,13 @@ export default async function CoursePlayerPage({ params }: Props) {
         preTest={course.preTest}
         postTest={course.postTest}
         certificate={course.certificate}
+        isPreviewMode={Boolean(isPreviewMode)}
+        currentUser={{
+          id: user.id,
+          name: user.name,
+          role: user.role,
+          department: user.department || 'General',
+        }}
       />
     </div>
   )

@@ -46,10 +46,54 @@ export function CreateCourseFormClient() {
   const [isParsing, setIsParsing] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
+  const [isVideoUploading, setIsVideoUploading] = useState(false)
+  const [videoUploadProgress, setVideoUploadProgress] = useState(0)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
   const [parsedSections, setParsedSections] = useState<any[] | null>(null)
+
+  const handleVideoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setIsVideoUploading(true)
+    setVideoUploadProgress(15)
+    setErrorMsg(null)
+
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+
+      const progressTimer = setInterval(() => {
+        setVideoUploadProgress((p) => (p < 85 ? p + 15 : p))
+      }, 300)
+
+      const res = await fetch('/api/admin/upload-video', {
+        method: 'POST',
+        body: formData,
+      })
+
+      clearInterval(progressTimer)
+
+      if (!res.ok) {
+        const data = await res.json()
+        throw new Error(data.error || 'Failed to upload video')
+      }
+
+      const data = await res.json()
+      setVideoUploadProgress(100)
+      setInitialStreamEmbedUrl(data.url)
+      setSuccessMsg(`✓ Video "${file.name}" uploaded successfully!`)
+      if (!initialLessonTitle || initialLessonTitle === 'Introduction & Learning Objectives') {
+        setInitialLessonTitle(file.name.replace(/\.[^/.]+$/, ''))
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Video upload failed.')
+    } finally {
+      setIsVideoUploading(false)
+    }
+  }
 
   const handleAddModule = () => {
     setModuleTitles(prev => [...prev, `Module ${prev.length + 1}: Module Title`])
@@ -482,20 +526,89 @@ export function CreateCourseFormClient() {
           </div>
         )}
 
-        {(initialLessonType === 'VIDEO' || initialLessonType === 'DOCUMENT') && (
+        {initialLessonType === 'VIDEO' && (
+          <div style={{ marginTop: '1.25rem' }}>
+            {/* Direct Video File Upload */}
+            <div style={{
+              background: '#f8fafc',
+              border: '1px dashed #94a3b8',
+              borderRadius: '8px',
+              padding: '0.85rem',
+              marginBottom: '0.85rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.4rem'
+            }}>
+              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <span>📁</span>
+                <span>Upload Video File (.mp4, .webm, .mov) — Plays All in One Place</span>
+              </label>
+              <p style={{ fontSize: '0.75rem', color: '#64748b', margin: 0 }}>
+                Upload your downloaded MP4 file directly so it plays inside the Academy player without SharePoint login or browser blocks.
+              </p>
+              <input
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime,video/ogg"
+                onChange={handleVideoFileUpload}
+                disabled={isVideoUploading || isPending}
+                style={{ fontSize: '0.8rem', marginTop: '0.25rem' }}
+              />
+              {isVideoUploading && (
+                <div style={{ marginTop: '0.4rem' }}>
+                  <div style={{ height: '6px', background: '#e2e8f0', borderRadius: '3px', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', background: '#10b981', width: `${videoUploadProgress}%`, transition: 'width 0.2s' }} />
+                  </div>
+                  <span style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 600 }}>Uploading video: {videoUploadProgress}%</span>
+                </div>
+              )}
+            </div>
+
+            <div className="premium-input-wrap">
+              <label htmlFor="resource-url">Or Video URL / Microsoft Stream Embed Link *</label>
+              <input 
+                id="resource-url"
+                name="initialStreamEmbedUrl" 
+                type="text"
+                required
+                aria-required="true"
+                aria-invalid={!!formErrors.streamEmbedUrl}
+                aria-describedby={formErrors.streamEmbedUrl ? 'url-error' : 'resource-help'}
+                placeholder="/uploads/videos/... or https://..."
+                value={initialStreamEmbedUrl}
+                onChange={e => {
+                  const val = e.target.value
+                  const iframeMatch = val.match(/src=["']([^"']+)["']/i)?.[1]
+                  setInitialStreamEmbedUrl(iframeMatch || val)
+                }}
+                style={{
+                  background: initialStreamEmbedUrl.startsWith('/uploads/') ? '#f0fdf4' : '#ffffff',
+                  borderColor: formErrors.streamEmbedUrl ? '#ef4444' : undefined,
+                }}
+              />
+              <span style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.2rem', display: 'block' }}>
+                {initialStreamEmbedUrl.startsWith('/uploads/') ? '✓ Local video file attached for in-page HTML5 playback.' : 'Paste an MP4 URL or Microsoft Stream embed link.'}
+              </span>
+              {formErrors.streamEmbedUrl && (
+                <span id="url-error" role="alert" style={{ fontSize: '0.75rem', color: '#ef4444', marginTop: '0.25rem', display: 'block' }}>
+                  {formErrors.streamEmbedUrl}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {initialLessonType === 'DOCUMENT' && (
           <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-            <label htmlFor="resource-url">
-              {initialLessonType === 'VIDEO' ? '🎥 Microsoft Stream Embed URL' : '📎 Document Reference URL'} *
-            </label>
+            <label htmlFor="resource-url">📎 Document Reference URL *</label>
             <input 
               id="resource-url"
               name="initialStreamEmbedUrl" 
               type="text"
               required
               aria-required="true"
-              aria-invalid={!!formErrors.streamEmbedUrl || !!formErrors.resourceUrl}
-              aria-describedby={(formErrors.streamEmbedUrl || formErrors.resourceUrl) ? 'url-error' : 'resource-help'}
-              placeholder={initialLessonType === 'VIDEO' ? "https://stream.microsoft.com/embed/... or paste <iframe> embed code" : "https://sharepoint.microsoft.com/document/..."}
+              aria-invalid={!!formErrors.resourceUrl}
+              aria-describedby={formErrors.resourceUrl ? 'url-error' : 'resource-help'}
+              placeholder="https://sharepoint.microsoft.com/document/..."
               value={initialStreamEmbedUrl}
               onChange={e => {
                 const val = e.target.value
@@ -503,23 +616,21 @@ export function CreateCourseFormClient() {
                 setInitialStreamEmbedUrl(iframeMatch || val)
               }}
               style={{
-                borderColor: (formErrors.streamEmbedUrl || formErrors.resourceUrl) ? '#ef4444' : undefined,
-                backgroundColor: (formErrors.streamEmbedUrl || formErrors.resourceUrl) ? '#fef2f2' : undefined
+                borderColor: formErrors.resourceUrl ? '#ef4444' : undefined,
+                backgroundColor: formErrors.resourceUrl ? '#fef2f2' : undefined
               }}
             />
             <p id="resource-help" style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.5rem' }}>
-              {initialLessonType === 'VIDEO' 
-                ? 'Get the embed URL from Microsoft Stream for your training video.' 
-                : 'Provide a link to a reference document stored in SharePoint or OneDrive.'}
+              Provide a link to a reference document stored in SharePoint or OneDrive.
             </p>
-            {(formErrors.streamEmbedUrl || formErrors.resourceUrl) && (
+            {formErrors.resourceUrl && (
               <span id="url-error" role="alert" style={{
                 fontSize: '0.75rem',
                 color: '#ef4444',
                 marginTop: '0.25rem',
                 display: 'block'
               }}>
-                {formErrors.streamEmbedUrl || formErrors.resourceUrl}
+                {formErrors.resourceUrl}
               </span>
             )}
           </div>

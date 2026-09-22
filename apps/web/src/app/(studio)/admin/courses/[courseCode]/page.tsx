@@ -84,8 +84,8 @@ export default async function AdminCourseStudioPage({ params }: Props) {
         </div>
         <div className="premium-nav-right" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <CourseAdminActions courseId={course.id} courseCode={course.code} status={course.status} />
-          <Link href={`/courses/${course.code}`} className="premium-action-btn" target="_blank">
-             Preview Player
+          <Link href={`/courses/${course.code}?preview=true`} className="premium-action-btn" target="_blank">
+            👁️ Preview Player
           </Link>
         </div>
       </header>
