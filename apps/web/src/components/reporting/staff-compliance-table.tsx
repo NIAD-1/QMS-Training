@@ -415,7 +415,29 @@ export function StaffComplianceTable({ staffRecords }: Props) {
 
                     {/* Certificate */}
                     <td style={{ padding: '0.85rem 1rem', textAlign: 'center', fontSize: '0.8rem' }}>
-                      {rec.certificateNumber ? (
+                      {rec.verificationToken ? (
+                        <a
+                          href={`/verify/${rec.verificationToken}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.35rem',
+                            padding: '0.25rem 0.6rem',
+                            borderRadius: '6px',
+                            background: '#ecfdf5',
+                            color: '#047857',
+                            fontWeight: 700,
+                            fontSize: '0.75rem',
+                            border: '1px solid #a7f3d0',
+                            textDecoration: 'none',
+                          }}
+                          title={`Click to view and download official certificate #${rec.certificateNumber || ''}`}
+                        >
+                          🎓 View Certificate
+                        </a>
+                      ) : rec.certificateNumber ? (
                         <span
                           style={{
                             display: 'inline-block',

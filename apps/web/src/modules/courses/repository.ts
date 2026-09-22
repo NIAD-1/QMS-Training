@@ -636,6 +636,23 @@ export async function getCertificatesForUser(userId: string): Promise<Certificat
       }
     }
 
+    // Also auto-issue for any course assignments already marked COMPLETED
+    const completedAssignments = await prisma.courseAssignment.findMany({
+      where: {
+        userId,
+        status: 'COMPLETED',
+      },
+      select: { courseId: true },
+    })
+    for (const ca of completedAssignments) {
+      const existingCert = await prisma.certificate.findFirst({
+        where: { userId, courseId: ca.courseId },
+      })
+      if (!existingCert) {
+        await autoIssueCertificate(userId, ca.courseId)
+      }
+    }
+
     const certs = await prisma.certificate.findMany({
       where: { userId },
       orderBy: { issuedAt: 'desc' },

@@ -178,11 +178,11 @@ function AssessmentPanel({
   test: PrePostTestView | (Assessment & { isPassed?: boolean; bestScore?: number | null; attemptCount?: number })
   label: string
   continueLabel?: string
-  onComplete: (res: { passed: boolean; score: number }) => void
+  onComplete: (res: { passed: boolean; score: number; certificate?: any }) => void
 }) {
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [isPending, startTransition] = useTransition()
-  const [result, setResult] = useState<{ passed: boolean; score: number } | null>(null)
+  const [result, setResult] = useState<{ passed: boolean; score: number; certificate?: any } | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   // Auto-restore saved answers across page reloads or background deployments
@@ -244,7 +244,7 @@ function AssessmentPanel({
           try {
             sessionStorage.removeItem(`qms_answers_${test.id}`)
           } catch {}
-          setResult({ passed: res.passed, score: res.score })
+          setResult({ passed: res.passed, score: res.score, certificate: res.certificate })
         } else {
           setSubmitError(res?.error || 'Unable to submit assessment. Please try again.')
         }
@@ -469,6 +469,7 @@ export function CourseReaderClient({
   const [isPending, startTransition] = useTransition()
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [phase, setPhase] = useState(currentPhase)
+  const [localCertificate, setLocalCertificate] = useState<Certificate | null>(certificate)
   const [viewMode, setViewMode] = useState<'OVERVIEW' | 'PLAYER'>(() => {
     if (isPreviewMode) return 'PLAYER'
     // If user is already in training phase or has completed pre-test / made progress, go straight to PLAYER!
@@ -1236,8 +1237,11 @@ export function CourseReaderClient({
               test={postTest}
               label="Final Post-Test"
               continueLabel="View Certificate 🎓"
-              onComplete={(res) => {
+              onComplete={(res: any) => {
                 if (res.passed) {
+                  if (res.certificate) {
+                    setLocalCertificate(res.certificate)
+                  }
                   setPhase('COMPLETED')
                   if (typeof window !== 'undefined') {
                     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -1293,6 +1297,7 @@ export function CourseReaderClient({
   }
 
   if (phase === 'COMPLETED') {
+    const activeCert = localCertificate || certificate
     return (
       <div className="modern-player-layout phase-gate-layout">
         <main className="modern-player-main">
@@ -1306,13 +1311,13 @@ export function CourseReaderClient({
             <div className="completion-icon">🎓</div>
             <h2 className="phase-gate-title">Course Completed!</h2>
             <p className="phase-gate-subtitle">Congratulations on completing <strong>{courseTitle}</strong></p>
-            {certificate ? (
+            {activeCert ? (
               <div className="certificate-info">
-                <p>Certificate Number: <strong>{certificate.certificateNumber}</strong></p>
-                <p>Date Issued: {new Date(certificate.issuedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                <p>Certificate Number: <strong>{activeCert.certificateNumber}</strong></p>
+                <p>Date Issued: {new Date(activeCert.issuedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
                 <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', marginTop: '1.25rem', flexWrap: 'wrap' }}>
                   <a
-                    href={`/verify/${certificate.verificationToken}`}
+                    href={`/verify/${activeCert.verificationToken}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="button-complete-continue"

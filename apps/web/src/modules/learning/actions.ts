@@ -198,6 +198,7 @@ export async function submitAssessmentAction(courseId: string, assessmentId: str
       console.error('Non-critical: Failed to save assessment attempt details:', attemptErr)
     }
 
+    let issuedCert: any = null
     if (passed) {
       if (assessment.stage === 'POST_TEST') {
         // When Final Post-Test is passed, satisfy all course requirements and issue certificate immediately
@@ -232,13 +233,16 @@ export async function submitAssessmentAction(courseId: string, assessmentId: str
             },
           }).catch(() => null)
 
-          await autoIssueCertificate(user.id, courseId)
+          issuedCert = await autoIssueCertificate(user.id, courseId)
         } catch (certErr) {
           console.error('Error auto-issuing certificate on post-test passed:', certErr)
         }
       } else {
         try {
           await checkAndUpdateCourseCompletion(user.id, courseId)
+          issuedCert = await prisma.certificate.findFirst({
+            where: { userId: user.id, courseId },
+          })
         } catch (err) {
           console.error('Non-critical: checkAndUpdateCourseCompletion error in submitAssessmentAction:', err)
         }
@@ -273,7 +277,22 @@ export async function submitAssessmentAction(courseId: string, assessmentId: str
       console.warn('Non-critical: revalidation error in submitAssessmentAction:', err)
     }
 
-    return { success: true, passed, score, attemptId }
+    return {
+      success: true,
+      passed,
+      score,
+      attemptId,
+      certificate: issuedCert ? {
+        id: issuedCert.id,
+        userId: issuedCert.userId,
+        courseId: issuedCert.courseId,
+        certificateNumber: issuedCert.certificateNumber,
+        verificationToken: issuedCert.verificationToken,
+        issuedAt: issuedCert.issuedAt instanceof Date ? issuedCert.issuedAt.toISOString() : String(issuedCert.issuedAt),
+        expiresAt: issuedCert.expiresAt ? (issuedCert.expiresAt instanceof Date ? issuedCert.expiresAt.toISOString() : String(issuedCert.expiresAt)) : null,
+        revokedAt: null,
+      } : null,
+    }
   } catch (err: any) {
     console.error('submitAssessmentAction error:', err)
     return { success: false, error: err?.message || 'Failed to submit assessment', passed: false, score: 0 }
@@ -480,8 +499,11 @@ export async function autoIssueCertificate(userId: string, courseId: string) {
         console.warn('Non-critical: queueEmailNotification error in autoIssueCertificate:', emailErr)
       }
     }
+
+    return cert || null
   } catch (err) {
     console.error('Non-critical: autoIssueCertificate failed:', err)
+    return null
   }
 }
 

@@ -53,6 +53,12 @@ export default async function VerifyCertificatePage({
     isValid = !cert.revokedAt
   }
 
+  const recipientDisplayName = (user?.name && !user.name.includes('@'))
+    ? user.name
+    : (user?.email
+        ? user.email.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
+        : 'Staff Officer')
+
   return (
     <main className="verify-shell" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', padding: '2.5rem 1.5rem', alignItems: 'center' }}>
       
@@ -149,7 +155,7 @@ export default async function VerifyCertificatePage({
             <PrintCertificateButton
               certNumber={cert.certificateNumber}
               courseCode={course?.code}
-              recipientName={user?.name}
+              recipientName={recipientDisplayName}
             />
           )}
         </div>
@@ -172,7 +178,7 @@ export default async function VerifyCertificatePage({
               {/* Title */}
               <div className="cert-title-area">
                 <p className="cert-presented-text" style={{ margin: '0 0 5px 0' }}>This is to certify that</p>
-                <h2 className="cert-recipient-name">{user?.name ?? 'Unknown Learner'}</h2>
+                <h2 className="cert-recipient-name">{recipientDisplayName}</h2>
                 <div className="cert-line-divider" />
                 <p className="cert-presented-text" style={{ margin: '5px 0' }}>has successfully completed the training course</p>
                 <h3 className="cert-course-title">{course?.title ?? 'QMS Training Course'}</h3>

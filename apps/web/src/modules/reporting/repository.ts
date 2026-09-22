@@ -209,6 +209,7 @@ export type StaffComplianceRecord = {
   postTestScore: number | null
   passed: boolean
   certificateNumber: string | null
+  verificationToken?: string | null
   completedAt: string | null
   assignedAt: string
 }
@@ -277,6 +278,7 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
         userId: true,
         courseId: true,
         certificateNumber: true,
+        verificationToken: true,
         issuedAt: true,
       },
     }),
@@ -397,15 +399,19 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
   }
 
   // Index certificates by userId_courseId
-  const certMap = new Map<string, string>()
+  const certMap = new Map<string, { certificateNumber: string; verificationToken: string }>()
   for (const cert of allCertificates) {
-    certMap.set(`${cert.userId}_${cert.courseId}`, cert.certificateNumber)
+    certMap.set(`${cert.userId}_${cert.courseId}`, {
+      certificateNumber: cert.certificateNumber,
+      verificationToken: cert.verificationToken,
+    })
   }
 
   const staffRecords: StaffComplianceRecord[] = allAssignments.map((a) => {
     const key = `${a.userId}_${a.courseId}`
     const attInfo = attemptsMap.get(key)
-    const certNumber = certMap.get(key) || null
+    const certInfo = certMap.get(key) || null
+    const certNumber = certInfo?.certificateNumber || null
 
     const fallbackName = a.user?.name && !a.user.name.includes('@')
       ? a.user.name
@@ -427,6 +433,7 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
       postTestScore: attInfo?.postTest ?? null,
       passed: attInfo?.passed || a.status === 'COMPLETED',
       certificateNumber: certNumber,
+      verificationToken: certInfo?.verificationToken || null,
       completedAt: a.completedAt ? a.completedAt.toISOString() : null,
       assignedAt: a.assignedAt ? a.assignedAt.toISOString() : new Date().toISOString(),
     }
