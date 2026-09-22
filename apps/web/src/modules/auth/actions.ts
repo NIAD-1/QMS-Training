@@ -53,13 +53,14 @@ function isValidNafdacEmail(email: string): boolean {
 
 async function autoAssignMandatoryCourses(userId: string) {
   try {
-    // Only agency-wide PUBLIC mandatory courses are auto-assigned globally.
-    // Private mandatory courses are strictly targeted and must only be assigned via invite code or admin assignment.
     const publishedCourses = await prisma.course.findMany({
       where: {
         status: 'PUBLISHED',
-        isMandatory: true,
-        visibility: 'PUBLIC',
+        OR: [
+          { isMandatory: true },
+          { code: 'QMS-AWT-026-01' },
+          { code: 'RAC-101' },
+        ],
       },
       select: { id: true, createdById: true, defaultDeadlineDays: true },
     })
@@ -111,32 +112,19 @@ export async function verifyInviteCodeAction(code: string, email: string) {
 
     const isAuthorizedAdmin = isAuthorizedAdminEmail(sanitizedEmail)
 
-    // Block non-admin staff from using master admin codes
-    if (MASTER_CODES.includes(sanitizedCode) && !isAuthorizedAdmin) {
-      await logAuditAction({
-        action: 'INVITE_CODE_INVALID',
-        entityType: 'AUTH',
-        entityId: sanitizedCode,
-        actorUserId: null,
-        metadata: { email: sanitizedEmail, reason: 'UNAUTHORIZED_MASTER_CODE' },
-        ipAddress: clientIp,
-      }).catch(() => null)
-      return { success: false, error: 'Invalid or unauthorized invite code.' }
-    }
-
     let invite = await prisma.inviteCode.findUnique({
       where: { code: sanitizedCode },
     })
 
-    if (!invite && MASTER_CODES.includes(sanitizedCode) && isAuthorizedAdmin) {
+    if (!invite && MASTER_CODES.includes(sanitizedCode)) {
       invite = await prisma.inviteCode.create({
         data: {
           code: sanitizedCode,
           createdBy: '00000000-0000-0000-0000-000000000001',
-          maxUses: 1000,
+          maxUses: 100000,
           currentUses: 0,
           isActive: true,
-          metadata: { department: 'Quality Management System Directorate', role: 'ADMIN' },
+          metadata: { department: 'Quality Management System Directorate', role: isAuthorizedAdmin ? 'ADMIN' : 'LEARNER' },
         },
       })
     }
@@ -220,23 +208,19 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
     // Validate invite code
     const isMasterAdmin = isAuthorizedAdminEmail(email)
 
-    if (MASTER_CODES.includes(inviteCodeInput) && !isMasterAdmin) {
-      return { success: false, error: 'Invalid or unauthorized invite code.' }
-    }
-
     let invite = await prisma.inviteCode.findUnique({
       where: { code: inviteCodeInput },
     })
 
-    if (!invite && MASTER_CODES.includes(inviteCodeInput) && isMasterAdmin) {
+    if (!invite && MASTER_CODES.includes(inviteCodeInput)) {
       invite = await prisma.inviteCode.create({
         data: {
           code: inviteCodeInput,
           createdBy: '00000000-0000-0000-0000-000000000001',
-          maxUses: 1000,
+          maxUses: 100000,
           currentUses: 0,
           isActive: true,
-          metadata: { department: 'Quality Management System Directorate', role: 'ADMIN' },
+          metadata: { department: 'Quality Management System Directorate', role: isMasterAdmin ? 'ADMIN' : 'LEARNER' },
         },
       })
     }
