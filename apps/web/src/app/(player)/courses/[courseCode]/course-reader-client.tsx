@@ -185,11 +185,34 @@ function AssessmentPanel({
   const [result, setResult] = useState<{ passed: boolean; score: number } | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
+  // Auto-restore saved answers across page reloads or background deployments
   useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(`qms_answers_${test.id}`)
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+          setAnswers(parsed)
+          setResult(null)
+          setSubmitError(null)
+          return
+        }
+      }
+    } catch {}
     setAnswers({})
     setResult(null)
     setSubmitError(null)
   }, [test.id])
+
+  const handleSelectAnswer = (qId: string, val: string) => {
+    setAnswers((prev) => {
+      const next = { ...prev, [qId]: val }
+      try {
+        sessionStorage.setItem(`qms_answers_${test.id}`, JSON.stringify(next))
+      } catch {}
+      return next
+    })
+  }
 
   const questions = useMemo(() => {
     return (test.questions || []).filter((q: any) => q && (q.questionText || typeof q === 'string'))
@@ -200,14 +223,41 @@ function AssessmentPanel({
     setSubmitError(null)
     startTransition(async () => {
       try {
-        const res = await submitAssessmentAction(courseId, test.id, answers)
+        let res: any = null
+        try {
+          res = await submitAssessmentAction(courseId, test.id, answers)
+        } catch (actionErr: any) {
+          console.warn('Server Action unavailable (likely build deployment skew), falling back to REST endpoint:', actionErr)
+          const apiRes = await fetch('/api/learning/submit-assessment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ courseId, assessmentId: test.id, answers }),
+          })
+          if (apiRes.ok) {
+            res = await apiRes.json()
+          } else {
+            throw actionErr
+          }
+        }
+
         if (res && res.success) {
+          try {
+            sessionStorage.removeItem(`qms_answers_${test.id}`)
+          } catch {}
           setResult({ passed: res.passed, score: res.score })
         } else {
           setSubmitError(res?.error || 'Unable to submit assessment. Please try again.')
         }
       } catch (err: any) {
-        setSubmitError(err?.message || 'A network error occurred while submitting. Please try again.')
+        console.error('Submit assessment error:', err)
+        if (
+          err?.message?.includes('was not found on the server') ||
+          err?.message?.includes('failed-to-find-server-action')
+        ) {
+          setSubmitError('A new system update was published. Please refresh the page; your answers will remain saved.')
+        } else {
+          setSubmitError(err?.message || 'A network error occurred while submitting. Please try again.')
+        }
       }
     })
   }
@@ -302,8 +352,29 @@ function AssessmentPanel({
               color: '#991b1b',
               fontSize: '0.88rem',
               marginBottom: '1rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.75rem',
             }}>
-              {submitError}
+              <span>{submitError}</span>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                style={{
+                  background: '#dc2626',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '6px',
+                  padding: '0.4rem 0.8rem',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                🔄 Refresh Page
+              </button>
             </div>
           )}
 
@@ -322,7 +393,7 @@ function AssessmentPanel({
                         name={q.id}
                         value={optStr}
                         checked={answers[q.id] === optStr}
-                        onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
+                        onChange={(e) => handleSelectAnswer(q.id, e.target.value)}
                         required
                       />
                       <span className="option-letter">{String.fromCharCode(65 + j)}</span>
@@ -341,6 +412,37 @@ function AssessmentPanel({
       )}
     </div>
   )
+}
+
+async function safeUpdateWatchProgress(lessonId: string, courseId: string, watchSeconds: number) {
+  try {
+    await updateWatchProgressAction(lessonId, courseId, watchSeconds)
+  } catch {
+    try {
+      await fetch('/api/learning/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'WATCH_UPDATE', courseId, lessonId, watchSeconds }),
+      })
+    } catch {}
+  }
+}
+
+async function safeMarkLessonProgress(courseId: string, lessonId: string, status: LessonProgressState, watchSeconds?: number) {
+  try {
+    return await markLessonProgressAction(courseId, lessonId, status, watchSeconds)
+  } catch {
+    try {
+      const res = await fetch('/api/learning/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'MARK_PROGRESS', courseId, lessonId, status, watchSeconds }),
+      })
+      return await res.json()
+    } catch (fallbackErr) {
+      throw fallbackErr
+    }
+  }
 }
 
 // ── Main Course Reader ──
@@ -582,7 +684,7 @@ export function CourseReaderClient({
         setWatchedSeconds(elapsed)
         if (activeLesson.id && elapsed > 0 && Math.abs(elapsed - lastSavedWatchSecsRef.current) >= 15) {
           lastSavedWatchSecsRef.current = elapsed
-          updateWatchProgressAction(activeLesson.id, courseId, elapsed)
+          safeUpdateWatchProgress(activeLesson.id, courseId, elapsed)
         }
         if (elapsed >= requiredDurationSecs) {
           setCanComplete(true)
@@ -634,7 +736,7 @@ export function CourseReaderClient({
     if (activeLesson?.id && elapsed > 0) {
       if (Math.abs(elapsed - lastSavedWatchSecsRef.current) >= 6) {
         lastSavedWatchSecsRef.current = elapsed
-        updateWatchProgressAction(activeLesson.id, courseId, Math.floor(elapsed))
+        safeUpdateWatchProgress(activeLesson.id, courseId, Math.floor(elapsed))
       }
     }
     // Dynamic unlock: unlock as the video ends (>= 98% of actual video runtime)
@@ -650,7 +752,7 @@ export function CourseReaderClient({
   useEffect(() => {
     const flushWatchProgress = () => {
       if (activeLesson?.id && watchedSeconds > 0) {
-        updateWatchProgressAction(activeLesson.id, courseId, Math.floor(watchedSeconds))
+        safeUpdateWatchProgress(activeLesson.id, courseId, Math.floor(watchedSeconds))
       }
     }
     window.addEventListener('beforeunload', flushWatchProgress)
@@ -699,9 +801,9 @@ export function CourseReaderClient({
 
     startTransition(async () => {
       try {
-        await markLessonProgressAction(courseId, activeLesson.id, 'COMPLETED', watchedSeconds)
+        await safeMarkLessonProgress(courseId, activeLesson.id, 'COMPLETED', watchedSeconds)
       } catch (err) {
-        console.error('Non-critical: markLessonProgressAction error in player client:', err)
+        console.error('Non-critical: safeMarkLessonProgress error in player client:', err)
       }
 
       setLocalStatuses((prev) => ({ ...prev, [activeLesson.id]: 'COMPLETED' }))
