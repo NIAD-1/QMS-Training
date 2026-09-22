@@ -799,41 +799,47 @@ export function CourseReaderClient({
   function completeLesson() {
     if (!activeLesson) return
 
-    startTransition(async () => {
-      try {
-        await safeMarkLessonProgress(courseId, activeLesson.id, 'COMPLETED', watchedSeconds)
-      } catch (err) {
-        console.error('Non-critical: safeMarkLessonProgress error in player client:', err)
-      }
+    const completedLessonId = activeLesson.id
+    const currentWatched = watchedSeconds
 
-      setLocalStatuses((prev) => ({ ...prev, [activeLesson.id]: 'COMPLETED' }))
+    // 1. INSTANT OPTIMISTIC NAVIGATION: Update UI synchronously (0ms delay)
+    setLocalStatuses((prev) => ({ ...prev, [completedLessonId]: 'COMPLETED' }))
 
-      if (nextLessonInModule) {
-        setActiveLessonId(nextLessonInModule.id)
+    if (nextLessonInModule) {
+      setActiveLessonId(nextLessonInModule.id)
+      setActiveQuizId(null)
+    } else if (moduleQuiz && !isModuleQuizPassed) {
+      setActiveQuizId(moduleQuiz.id)
+      setActiveLessonId(null)
+    } else if (nextModule) {
+      setUnlockedModuleIds((prev) => new Set([...prev, nextModule.id]))
+      if (nextModule.lessons[0]) {
+        setActiveLessonId(nextModule.lessons[0].id)
         setActiveQuizId(null)
-      } else if (moduleQuiz && !isModuleQuizPassed) {
-        setActiveQuizId(moduleQuiz.id)
+      } else if (nextModule.assessments?.[0]) {
+        setActiveQuizId(nextModule.assessments[0].id)
         setActiveLessonId(null)
-      } else if (nextModule) {
-        setUnlockedModuleIds((prev) => new Set([...prev, nextModule.id]))
-        if (nextModule.lessons[0]) {
-          setActiveLessonId(nextModule.lessons[0].id)
-          setActiveQuizId(null)
-        } else if (nextModule.assessments?.[0]) {
-          setActiveQuizId(nextModule.assessments[0].id)
-          setActiveLessonId(null)
-        }
-      } else if (postTest && !postTest.isPassed) {
-        setPhase('POST_TEST')
-      } else {
-        setPhase('COMPLETED')
       }
+    } else if (postTest && !postTest.isPassed) {
+      setActiveLessonId(null)
+      setActiveQuizId(null)
+      setPhase('POST_TEST')
+    } else {
+      setActiveLessonId(null)
+      setActiveQuizId(null)
+      setPhase('COMPLETED')
+    }
 
-      try {
-        router.refresh()
-      } catch (err) {
-        console.warn('router.refresh notice:', err)
-      }
+    // Scroll player to top immediately
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      const mainEl = document.querySelector('.modern-player-main')
+      if (mainEl) mainEl.scrollTop = 0
+    }
+
+    // 2. BACKGROUND PERSISTENCE: Save progress silently without blocking UI
+    safeMarkLessonProgress(courseId, completedLessonId, 'COMPLETED', currentWatched).catch((err) => {
+      console.error('Non-critical: safeMarkLessonProgress error in player client:', err)
     })
   }
 
@@ -879,10 +885,11 @@ export function CourseReaderClient({
       setPhase('COMPLETED')
     }
 
-    try {
-      router.refresh()
-    } catch (err) {
-      console.warn('router.refresh notice:', err)
+    // Scroll player to top immediately
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      const mainEl = document.querySelector('.modern-player-main')
+      if (mainEl) mainEl.scrollTop = 0
     }
   }
 
@@ -1159,7 +1166,11 @@ export function CourseReaderClient({
                   setActiveLessonId(firstLesson.id)
                   setActiveQuizId(null)
                 }
-                try { router.refresh() } catch {}
+                if (typeof window !== 'undefined') {
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                  const mainEl = document.querySelector('.modern-player-main')
+                  if (mainEl) mainEl.scrollTop = 0
+                }
               }}
             />
           </main>
@@ -1184,7 +1195,11 @@ export function CourseReaderClient({
                     setActiveLessonId(firstLesson.id)
                     setActiveQuizId(null)
                   }
-                  try { router.refresh() } catch {}
+                  if (typeof window !== 'undefined') {
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                    const mainEl = document.querySelector('.modern-player-main')
+                    if (mainEl) mainEl.scrollTop = 0
+                  }
                 }}
               >
                 Start Training Content →
@@ -1224,7 +1239,14 @@ export function CourseReaderClient({
               onComplete={(res) => {
                 if (res.passed) {
                   setPhase('COMPLETED')
-                  try { router.refresh() } catch {}
+                  if (typeof window !== 'undefined') {
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                    const mainEl = document.querySelector('.modern-player-main')
+                    if (mainEl) mainEl.scrollTop = 0
+                  }
+                  setTimeout(() => {
+                    try { router.refresh() } catch {}
+                  }, 600)
                 }
               }}
             />

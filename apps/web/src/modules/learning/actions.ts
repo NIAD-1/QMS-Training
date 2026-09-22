@@ -206,13 +206,15 @@ export async function submitAssessmentAction(courseId: string, assessmentId: str
             where: { module: { courseId }, isRequired: true },
             select: { id: true },
           })
-          for (const l of requiredLessons) {
-            await prisma.lessonProgress.upsert({
-              where: { userId_lessonId: { userId: user.id, lessonId: l.id } },
-              create: { userId: user.id, lessonId: l.id, status: 'COMPLETED', completedAt: now },
-              update: { status: 'COMPLETED', completedAt: now },
-            }).catch(() => null)
-          }
+          await Promise.all(
+            requiredLessons.map((l) =>
+              prisma.lessonProgress.upsert({
+                where: { userId_lessonId: { userId: user.id, lessonId: l.id } },
+                create: { userId: user.id, lessonId: l.id, status: 'COMPLETED', completedAt: now },
+                update: { status: 'COMPLETED', completedAt: now },
+              }).catch(() => null)
+            )
+          )
 
           await prisma.courseAssignment.upsert({
             where: { courseId_userId: { courseId, userId: user.id } },
@@ -305,21 +307,23 @@ async function checkAndUpdateCourseCompletion(userId: string, courseId: string) 
     where: { courseId },
   })
 
+  const passedAttempts = assessments.length > 0 ? await prisma.assessmentAttempt.findMany({
+    where: {
+      userId,
+      assessmentId: { in: assessments.map((a) => a.id) },
+      passed: true,
+    },
+    select: { assessmentId: true },
+  }) : []
+  const passedSet = new Set(passedAttempts.map((a) => a.assessmentId))
+
   let postTestPassed = true
   let moduleQuizzesPassed = true
   let hasPostTest = false
 
   for (const assessment of assessments) {
     const stage = assessment.stage || 'MODULE_QUIZ'
-    const passedAttempt = await prisma.assessmentAttempt.findFirst({
-      where: {
-        userId,
-        assessmentId: assessment.id,
-        passed: true,
-      },
-    })
-
-    const passed = Boolean(passedAttempt)
+    const passed = passedSet.has(assessment.id)
 
     if (stage === 'POST_TEST') {
       hasPostTest = true
@@ -335,13 +339,15 @@ async function checkAndUpdateCourseCompletion(userId: string, courseId: string) 
 
   if (hasPostTest && postTestPassed && requiredLessons.length > 0) {
     const completeDate = new Date()
-    for (const l of requiredLessons) {
-      await prisma.lessonProgress.upsert({
-        where: { userId_lessonId: { userId, lessonId: l.id } },
-        create: { userId, lessonId: l.id, status: 'COMPLETED', completedAt: completeDate },
-        update: { status: 'COMPLETED', completedAt: completeDate },
-      }).catch(() => null)
-    }
+    await Promise.all(
+      requiredLessons.map((l) =>
+        prisma.lessonProgress.upsert({
+          where: { userId_lessonId: { userId, lessonId: l.id } },
+          create: { userId, lessonId: l.id, status: 'COMPLETED', completedAt: completeDate },
+          update: { status: 'COMPLETED', completedAt: completeDate },
+        }).catch(() => null)
+      )
+    )
   }
 
   const assignment = await prisma.courseAssignment.findUnique({
