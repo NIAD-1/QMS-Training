@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react'
 import type { StaffComplianceRecord } from '@/modules/reporting/repository'
 import { formatDirectorateName, NAFDAC_DIRECTORATES } from '@/lib/constants/directorates'
+import { syncAndEmailAllCertificatesAction, resendCertificateEmailAction } from '@/modules/admin/actions'
 
 interface Props {
   staffRecords: StaffComplianceRecord[]
@@ -14,6 +15,50 @@ export function StaffComplianceTable({ staffRecords }: Props) {
   const [selectedStatus, setSelectedStatus] = useState('ALL')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(25)
+  const [isSyncing, setIsSyncing] = useState(false)
+  const [resendingKey, setResendingKey] = useState<string | null>(null)
+  const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+
+  async function handleSyncCertificates() {
+    setIsSyncing(true)
+    setToastMessage(null)
+    try {
+      const res = await syncAndEmailAllCertificatesAction()
+      if (res.success) {
+        setToastMessage({
+          type: 'success',
+          text: `🎉 ${res.message}`,
+        })
+      } else {
+        setToastMessage({ type: 'error', text: 'Failed to sync certificates.' })
+      }
+    } catch (e) {
+      setToastMessage({ type: 'error', text: e instanceof Error ? e.message : 'Error syncing certificates.' })
+    } finally {
+      setIsSyncing(false)
+    }
+  }
+
+  async function handleResendEmail(userId: string, courseId: string, officerName: string, officerEmail: string) {
+    const key = `${userId}_${courseId}`
+    setResendingKey(key)
+    setToastMessage(null)
+    try {
+      const res = await resendCertificateEmailAction(userId, courseId)
+      if (res.success) {
+        setToastMessage({
+          type: 'success',
+          text: `📧 Official certificate email successfully dispatched directly to ${officerName} (${officerEmail})!`,
+        })
+      } else {
+        setToastMessage({ type: 'error', text: res.error || 'Failed to dispatch email.' })
+      }
+    } catch (e) {
+      setToastMessage({ type: 'error', text: e instanceof Error ? e.message : 'Error sending email.' })
+    } finally {
+      setResendingKey(null)
+    }
+  }
 
   // Extract unique directorates present in records plus official ones
   const directorates = useMemo(() => {
@@ -168,8 +213,63 @@ export function StaffComplianceTable({ staffRecords }: Props) {
           >
             📥 Export Current Filter (CSV)
           </button>
+          <button
+            type="button"
+            disabled={isSyncing}
+            onClick={handleSyncCertificates}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.6rem 1.1rem',
+              background: isSyncing ? '#f1f5f9' : '#ecfdf5',
+              color: isSyncing ? '#94a3b8' : '#065f46',
+              border: '1px solid #a7f3d0',
+              borderRadius: '8px',
+              fontWeight: 600,
+              fontSize: '0.85rem',
+              cursor: isSyncing ? 'not-allowed' : 'pointer',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+            }}
+            title="Scan all completed officers and post-test passers to ensure their official certificate email is dispatched"
+          >
+            {isSyncing ? '⏳ Syncing Certificates...' : '🎓 Email All Passed Certificates'}
+          </button>
         </div>
       </div>
+
+      {toastMessage && (
+        <div
+          style={{
+            padding: '0.85rem 1.5rem',
+            background: toastMessage.type === 'success' ? '#f0fdf4' : '#fef2f2',
+            borderBottom: `1px solid ${toastMessage.type === 'success' ? '#bbf7d0' : '#fecaca'}`,
+            color: toastMessage.type === 'success' ? '#166534' : '#991b1b',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            fontSize: '0.875rem',
+            fontWeight: 600,
+          }}
+        >
+          <span>{toastMessage.text}</span>
+          <button
+            type="button"
+            onClick={() => setToastMessage(null)}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              color: toastMessage.type === 'success' ? '#166534' : '#991b1b',
+              fontWeight: 700,
+              fontSize: '1rem',
+              marginLeft: '1rem',
+            }}
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {/* Quick Summary Pill Bar */}
       <div style={{ padding: '0.85rem 1.5rem', background: '#f8fafc', borderBottom: '1px solid #f1f5f9', display: 'flex', gap: '1.5rem', flexWrap: 'wrap', fontSize: '0.85rem' }}>
@@ -415,46 +515,73 @@ export function StaffComplianceTable({ staffRecords }: Props) {
 
                     {/* Certificate */}
                     <td style={{ padding: '0.85rem 1rem', textAlign: 'center', fontSize: '0.8rem' }}>
-                      {rec.verificationToken ? (
-                        <a
-                          href={`/verify/${rec.verificationToken}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.35rem',
-                            padding: '0.25rem 0.6rem',
-                            borderRadius: '6px',
-                            background: '#ecfdf5',
-                            color: '#047857',
-                            fontWeight: 700,
-                            fontSize: '0.75rem',
-                            border: '1px solid #a7f3d0',
-                            textDecoration: 'none',
-                          }}
-                          title={`Click to view and download official certificate #${rec.certificateNumber || ''}`}
-                        >
-                          🎓 View Certificate
-                        </a>
-                      ) : rec.certificateNumber ? (
-                        <span
-                          style={{
-                            display: 'inline-block',
-                            padding: '0.2rem 0.5rem',
-                            borderRadius: '4px',
-                            background: '#f0fdf4',
-                            color: '#15803d',
-                            fontWeight: 600,
-                            fontSize: '0.75rem',
-                            border: '1px solid #bbf7d0',
-                          }}
-                          title={`Certificate No: ${rec.certificateNumber}`}
-                        >
-                          🎓 {rec.certificateNumber}
-                        </span>
-                      ) : isCompleted ? (
-                        <span style={{ color: '#059669', fontSize: '0.75rem' }}>Issued</span>
+                      {rec.verificationToken || rec.certificateNumber || isCompleted || rec.passed ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem' }}>
+                          {rec.verificationToken ? (
+                            <a
+                              href={`/verify/${rec.verificationToken}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.35rem',
+                                padding: '0.25rem 0.6rem',
+                                borderRadius: '6px',
+                                background: '#ecfdf5',
+                                color: '#047857',
+                                fontWeight: 700,
+                                fontSize: '0.75rem',
+                                border: '1px solid #a7f3d0',
+                                textDecoration: 'none',
+                              }}
+                              title={`Click to view and download official certificate #${rec.certificateNumber || ''}`}
+                            >
+                              🎓 View Certificate
+                            </a>
+                          ) : rec.certificateNumber ? (
+                            <span
+                              style={{
+                                display: 'inline-block',
+                                padding: '0.2rem 0.5rem',
+                                borderRadius: '4px',
+                                background: '#f0fdf4',
+                                color: '#15803d',
+                                fontWeight: 600,
+                                fontSize: '0.75rem',
+                                border: '1px solid #bbf7d0',
+                              }}
+                              title={`Certificate No: ${rec.certificateNumber}`}
+                            >
+                              🎓 {rec.certificateNumber}
+                            </span>
+                          ) : (
+                            <span style={{ color: '#059669', fontSize: '0.75rem', fontWeight: 600 }}>Issued</span>
+                          )}
+
+                          <button
+                            type="button"
+                            disabled={resendingKey === `${rec.userId}_${rec.courseId}`}
+                            onClick={() => handleResendEmail(rec.userId, rec.courseId, rec.name, rec.email)}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.25rem',
+                              padding: '0.2rem 0.5rem',
+                              borderRadius: '4px',
+                              background: '#ffffff',
+                              color: '#475569',
+                              fontSize: '0.7rem',
+                              fontWeight: 600,
+                              border: '1px solid #cbd5e1',
+                              cursor: resendingKey === `${rec.userId}_${rec.courseId}` ? 'not-allowed' : 'pointer',
+                              whiteSpace: 'nowrap',
+                            }}
+                            title={`Send official certificate download link directly to ${rec.email}`}
+                          >
+                            {resendingKey === `${rec.userId}_${rec.courseId}` ? '⏳ Sending...' : '📧 Send Email'}
+                          </button>
+                        </div>
                       ) : (
                         <span style={{ color: '#cbd5e1' }}>Pending</span>
                       )}

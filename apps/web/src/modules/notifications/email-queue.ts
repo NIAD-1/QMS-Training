@@ -18,11 +18,12 @@ export async function queueEmailNotification({
   metadata = {},
   skipImmediateSend = false,
 }: QueueEmailNotificationInput) {
+  const cleanEmail = recipientEmail.trim().toLowerCase()
   let targetUserId = userId
 
   if (!targetUserId) {
-    const user = await prisma.user.findUnique({
-      where: { email: recipientEmail.toLowerCase().trim() },
+    const user = await prisma.user.findFirst({
+      where: { email: { equals: cleanEmail, mode: 'insensitive' } },
     })
     targetUserId = user?.id
   }
@@ -32,7 +33,7 @@ export async function queueEmailNotification({
       await prisma.emailNotification.create({
         data: {
           userId: targetUserId,
-          recipientEmail,
+          recipientEmail: cleanEmail,
           subject,
           body,
           status: 'QUEUED',
@@ -40,29 +41,29 @@ export async function queueEmailNotification({
           sentAt: null,
         },
       })
-
-      // Dispatch send in background without awaiting
-      sendEmailViaWebhook(recipientEmail, subject, body).then(async (sent) => {
-        if (sent && targetUserId) {
-          await prisma.emailNotification.updateMany({
-            where: { userId: targetUserId, recipientEmail, subject, status: 'QUEUED' },
-            data: { status: 'SENT', sentAt: new Date() },
-          }).catch(() => null)
-        }
-      }).catch(() => null)
     }
+
+    // Dispatch send in background without awaiting
+    sendEmailViaWebhook(cleanEmail, subject, body).then(async (sent) => {
+      if (sent && targetUserId) {
+        await prisma.emailNotification.updateMany({
+          where: { userId: targetUserId, recipientEmail: cleanEmail, subject, status: 'QUEUED' },
+          data: { status: 'SENT', sentAt: new Date() },
+        }).catch(() => null)
+      }
+    }).catch(() => null)
 
     return { success: true }
   }
 
   // Try sending immediately via Webhook if configured
-  const sent = await sendEmailViaWebhook(recipientEmail, subject, body)
+  const sent = await sendEmailViaWebhook(cleanEmail, subject, body)
 
   if (targetUserId) {
     await prisma.emailNotification.create({
       data: {
         userId: targetUserId,
-        recipientEmail,
+        recipientEmail: cleanEmail,
         subject,
         body,
         status: sent ? 'SENT' : 'QUEUED',

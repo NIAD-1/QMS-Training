@@ -618,7 +618,7 @@ export async function getAttemptsForUser(userId: string, courseId: string): Prom
 export async function getCertificatesForUser(userId: string): Promise<Certificate[]> {
   if (!userId || !UUID_REGEX.test(userId)) return []
   try {
-    // Check if user has passed any POST_TEST without a certificate issued yet, and auto-issue on the fly!
+    // Check if user has passed any POST_TEST, and ensure certificate is issued and emailed!
     const passedPostTests = await prisma.assessmentAttempt.findMany({
       where: {
         userId,
@@ -628,12 +628,7 @@ export async function getCertificatesForUser(userId: string): Promise<Certificat
       select: { courseId: true },
     })
     for (const pt of passedPostTests) {
-      const existingCert = await prisma.certificate.findFirst({
-        where: { userId, courseId: pt.courseId },
-      })
-      if (!existingCert) {
-        await autoIssueCertificate(userId, pt.courseId)
-      }
+      await autoIssueCertificate(userId, pt.courseId)
     }
 
     // Also auto-issue for any course assignments already marked COMPLETED
@@ -645,12 +640,7 @@ export async function getCertificatesForUser(userId: string): Promise<Certificat
       select: { courseId: true },
     })
     for (const ca of completedAssignments) {
-      const existingCert = await prisma.certificate.findFirst({
-        where: { userId, courseId: ca.courseId },
-      })
-      if (!existingCert) {
-        await autoIssueCertificate(userId, ca.courseId)
-      }
+      await autoIssueCertificate(userId, ca.courseId)
     }
 
     const certs = await prisma.certificate.findMany({
@@ -994,9 +984,13 @@ export async function getCourseDetail(courseIdOrCode: string, userId: string): P
   const postTest = buildTestView(postTestRaw)
 
   // Guarantee certificate is issued and sent if post-test was passed
-  if (postTest && postTest.isPassed && !certificate) {
-    await autoIssueCertificate(userId, course.id)
-    certificate = await getCertificateForUserCourse(userId, course.id)
+  if (postTest && postTest.isPassed) {
+    if (!certificate) {
+      await autoIssueCertificate(userId, course.id)
+      certificate = await getCertificateForUserCourse(userId, course.id)
+    } else {
+      await autoIssueCertificate(userId, course.id)
+    }
   }
 
   let totalLessons = 0

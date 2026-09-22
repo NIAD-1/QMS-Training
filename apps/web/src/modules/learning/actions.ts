@@ -408,7 +408,7 @@ async function checkAndUpdateCourseCompletion(userId: string, courseId: string) 
   }
 }
 
-export async function autoIssueCertificate(userId: string, courseId: string) {
+export async function autoIssueCertificate(userId: string, courseId: string, forceResendEmail: boolean = false) {
   try {
     let cert = await prisma.certificate.findFirst({
       where: { userId, courseId },
@@ -454,46 +454,51 @@ export async function autoIssueCertificate(userId: string, courseId: string) {
       } catch (e) {}
     }
 
-    if (user?.email && cert) {
+    const cleanEmail = user?.email?.trim().toLowerCase()
+    if (cleanEmail && cert) {
       try {
-        // Prevent duplicate spam if completed multiple times in quick succession (5-minute window)
-        const recentEmail = await prisma.emailNotification.findFirst({
+        // Check if an email notification was already marked as SENT for this user
+        const alreadySent = await prisma.emailNotification.findFirst({
           where: {
-            recipientEmail: user.email,
-            subject: { contains: course?.title ?? 'Course' },
-            queuedAt: { gte: new Date(Date.now() - 5 * 60 * 1000) },
+            recipientEmail: { equals: cleanEmail, mode: 'insensitive' },
+            subject: { contains: 'Congratulations' },
+            status: 'SENT',
           },
         })
 
-        if (!recentEmail) {
+        // 2-minute cooldown throttle on repeated attempts to prevent rapid reload spam
+        const recentAttempt = await prisma.emailNotification.findFirst({
+          where: {
+            recipientEmail: { equals: cleanEmail, mode: 'insensitive' },
+            subject: { contains: 'Congratulations' },
+            queuedAt: { gte: new Date(Date.now() - 2 * 60 * 1000) },
+          },
+        })
+
+        const shouldSend = forceResendEmail || (!alreadySent && !recentAttempt)
+
+        if (shouldSend) {
           const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qlms.netlify.app'
           const verifyUrl = `${baseUrl}/verify/${cert.verificationToken}`
+          const displayName = user?.name && !user.name.includes('@')
+            ? user.name
+            : cleanEmail.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())
+
           const emailBody = certificateIssuedTemplate(
-            user.name || 'Learner',
+            displayName,
             course?.title ?? 'QMS Course',
             cert.certificateNumber,
             verifyUrl,
           )
 
-          // 1. Congratulatory email directly to the course completer
+          // Congratulatory email directly and ONLY to the learner who earned the certificate
           await queueEmailNotification({
-            recipientEmail: user.email,
+            recipientEmail: cleanEmail,
             subject: `🎉 Congratulations on Completing ${course?.title ?? 'QMS Course'}!`,
             body: emailBody,
             userId,
             metadata: { certificateId: cert.certificateNumber, courseId },
           })
-
-          // 2. Alert notification to QMS Directorate / Admin
-          const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || 'qms.office@nafdac.gov.ng'
-          if (adminEmail && adminEmail.toLowerCase() !== user.email.toLowerCase()) {
-            await queueEmailNotification({
-              recipientEmail: adminEmail,
-              subject: `🎓 Course Completion Notice: ${user.name || 'Officer'} completed ${course?.title ?? 'QMS Course'}`,
-              body: emailBody,
-              metadata: { certificateId: cert.certificateNumber, courseId, completedBy: user.email },
-            })
-          }
         }
       } catch (emailErr) {
         console.warn('Non-critical: queueEmailNotification error in autoIssueCertificate:', emailErr)

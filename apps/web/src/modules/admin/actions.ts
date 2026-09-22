@@ -13,6 +13,7 @@ import type { AssessmentStage, CourseStatus, CourseVisibility, LessonType } from
 import { createNotification } from '@/modules/notifications/repository'
 import { validateInput, CreateCourseSchema } from '@/lib/validators'
 import { logAuditAction as logAuditEvent } from '@/modules/audit/actions'
+import { autoIssueCertificate } from '@/modules/learning/actions'
 
 async function requireCourseEditPermission(courseId: string, userId: string, role: string) {
   if (role === 'ADMIN') return
@@ -869,5 +870,76 @@ export async function bulkInviteStaffAction(formData: FormData) {
     success: true,
     message: `Bulk invite complete: ${results.created} new accounts created, ${results.existing} existing users found, ${results.assigned} course assignments made, ${results.emailsSent} invite emails sent.`,
     results,
+  }
+}
+
+export async function syncAndEmailAllCertificatesAction() {
+  await requireRole(['ADMIN', 'SUPERVISOR'])
+
+  // 1. Find all passed POST_TEST assessment attempts
+  const passedAttempts = await prisma.assessmentAttempt.findMany({
+    where: {
+      passed: true,
+      assessment: { stage: 'POST_TEST' },
+    },
+    select: { userId: true, courseId: true },
+  })
+
+  // 2. Also find all completed course assignments
+  const completedAssignments = await prisma.courseAssignment.findMany({
+    where: { status: 'COMPLETED' },
+    select: { userId: true, courseId: true },
+  })
+
+  const processed = new Set<string>()
+  let count = 0
+
+  for (const item of [...passedAttempts, ...completedAssignments]) {
+    const key = `${item.userId}_${item.courseId}`
+    if (processed.has(key)) continue
+    processed.add(key)
+
+    try {
+      await autoIssueCertificate(item.userId, item.courseId, false)
+      count++
+    } catch (err) {
+      console.error(`Failed to process certificate for ${item.userId}:`, err)
+    }
+  }
+
+  revalidatePath('/reporting')
+  revalidatePath('/certificates')
+
+  return {
+    success: true,
+    count,
+    message: `Certificate sync complete: processed ${count} completed records. Certificate emails dispatched to respective officers.`,
+  }
+}
+
+export async function resendCertificateEmailAction(userId: string, courseId: string) {
+  await requireRole(['ADMIN', 'SUPERVISOR'])
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { email: true, name: true },
+  })
+
+  if (!user?.email) {
+    return { success: false, error: 'User does not have a registered email address.' }
+  }
+
+  try {
+    await autoIssueCertificate(userId, courseId, true)
+    return {
+      success: true,
+      recipientEmail: user.email.toLowerCase().trim(),
+      message: `Official certificate email successfully dispatched directly to ${user.email}.`,
+    }
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'Failed to send certificate email.',
+    }
   }
 }

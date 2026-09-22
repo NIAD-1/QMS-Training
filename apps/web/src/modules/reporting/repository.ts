@@ -7,6 +7,7 @@ import {
   getAllCourses,
 } from '@/modules/courses/repository'
 import { getAllUsers } from '@/modules/users/repository'
+import { autoIssueCertificate } from '@/modules/learning/actions'
 
 type StatCard = {
   label: string
@@ -283,6 +284,16 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
       },
     }),
   ])
+
+  // Auto-heal: Ensure any officer who passed the POST_TEST has their certificate issued and emailed
+  for (const att of allAttempts) {
+    if (att.assessment?.stage === 'POST_TEST' && att.passed) {
+      const hasCert = allCertificates.some((c) => c.userId === att.userId && c.courseId === att.courseId)
+      if (!hasCert) {
+        autoIssueCertificate(att.userId, att.courseId).catch(() => null)
+      }
+    }
+  }
 
   const activeUsers = allUsers.filter((u) => u.status === 'ACTIVE').length
   const publishedCourses = courses.filter((c) => c.status === 'PUBLISHED').length

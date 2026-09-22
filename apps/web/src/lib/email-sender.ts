@@ -31,18 +31,34 @@ export async function sendEmail(
   subject: string,
   htmlBody: string,
 ): Promise<boolean> {
+  const cleanTo = to.trim().toLowerCase()
+  if (!cleanTo || !cleanTo.includes('@')) {
+    console.warn(`[Email] Invalid or empty recipient email: "${to}"`)
+    return false
+  }
+
   // 1. Try Power Automate Webhook if configured
   if (WEBHOOK_URL) {
     try {
       const response = await fetch(WEBHOOK_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to, subject, body: htmlBody }),
-        signal: AbortSignal.timeout(4000),
+        body: JSON.stringify({
+          to: cleanTo,
+          email: cleanTo,
+          recipient: cleanTo,
+          recipientEmail: cleanTo,
+          emailAddress: cleanTo,
+          subject,
+          body: htmlBody,
+          message: htmlBody,
+          html: htmlBody,
+        }),
+        signal: AbortSignal.timeout(10000),
       })
 
       if (response.ok) {
-        console.log(`[Email] Successfully delivered via Power Automate to ${to}`)
+        console.log(`[Email] Successfully delivered via Power Automate to ${cleanTo}`)
         return true
       }
       console.warn(`[Email] Webhook returned ${response.status}: ${await response.text().catch(() => '')}`)
@@ -57,11 +73,11 @@ export async function sendEmail(
     try {
       await transporter.sendMail({
         from: SMTP_FROM,
-        to,
+        to: cleanTo,
         subject,
         html: htmlBody,
       })
-      console.log(`[Email] Successfully delivered via SMTP to ${to}`)
+      console.log(`[Email] Successfully delivered via SMTP to ${cleanTo}`)
       return true
     } catch (smtpErr) {
       console.error('[Email] Failed to send via SMTP:', smtpErr)
@@ -70,7 +86,7 @@ export async function sendEmail(
 
   // 3. Fallback / Dev environment notice
   if (!WEBHOOK_URL && !transporter) {
-    console.log(`[Email Mock/Dev] Email simulated to: ${to} | Subject: "${subject}"`)
+    console.log(`[Email Mock/Dev] Email simulated to: ${cleanTo} | Subject: "${subject}"`)
   }
 
   return false
@@ -85,12 +101,13 @@ export async function queueEmailNotification(
   body: string,
   metadata: Record<string, unknown> = {},
 ) {
-  const sent = await sendEmailViaWebhook(recipientEmail, subject, body)
+  const cleanEmail = recipientEmail.trim().toLowerCase()
+  const sent = await sendEmailViaWebhook(cleanEmail, subject, body)
 
   await prisma.emailNotification.create({
     data: {
       userId,
-      recipientEmail,
+      recipientEmail: cleanEmail,
       subject,
       body,
       status: sent ? 'SENT' : 'QUEUED',
