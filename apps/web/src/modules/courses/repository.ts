@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { autoIssueCertificate } from '@/modules/learning/actions'
 import type {
   Course,
   CourseCatalogItem,
@@ -617,8 +618,27 @@ export async function getAttemptsForUser(userId: string, courseId: string): Prom
 export async function getCertificatesForUser(userId: string): Promise<Certificate[]> {
   if (!userId || !UUID_REGEX.test(userId)) return []
   try {
+    // Check if user has passed any POST_TEST without a certificate issued yet, and auto-issue on the fly!
+    const passedPostTests = await prisma.assessmentAttempt.findMany({
+      where: {
+        userId,
+        passed: true,
+        assessment: { stage: 'POST_TEST' },
+      },
+      select: { courseId: true },
+    })
+    for (const pt of passedPostTests) {
+      const existingCert = await prisma.certificate.findFirst({
+        where: { userId, courseId: pt.courseId },
+      })
+      if (!existingCert) {
+        await autoIssueCertificate(userId, pt.courseId)
+      }
+    }
+
     const certs = await prisma.certificate.findMany({
       where: { userId },
+      orderBy: { issuedAt: 'desc' },
     })
     return certs.map(mapCertificate)
   } catch {
@@ -928,7 +948,7 @@ export async function getCourseDetail(courseIdOrCode: string, userId: string): P
   const userProgress = await getUserProgressForCourse(userId, course.id)
   const attempts = await getAttemptsForUser(userId, course.id)
   const assessments = await getAssessmentsForCourse(course.id)
-  const certificate = await getCertificateForUserCourse(userId, course.id)
+  let certificate = await getCertificateForUserCourse(userId, course.id)
 
   const preTestRaw = assessments.find((a) => a.stage === 'PRE_TEST')
   const postTestRaw = assessments.find((a) => a.stage === 'POST_TEST')
@@ -955,6 +975,12 @@ export async function getCourseDetail(courseIdOrCode: string, userId: string): P
 
   const preTest = buildTestView(preTestRaw)
   const postTest = buildTestView(postTestRaw)
+
+  // Guarantee certificate is issued and sent if post-test was passed
+  if (postTest && postTest.isPassed && !certificate) {
+    await autoIssueCertificate(userId, course.id)
+    certificate = await getCertificateForUserCourse(userId, course.id)
+  }
 
   let totalLessons = 0
   let completedLessons = 0
@@ -1050,7 +1076,9 @@ export async function getCourseDetail(courseIdOrCode: string, userId: string): P
 
   let currentPhase: CourseDetail['currentPhase'] = 'TRAINING'
   const hasStartedLessons = completedLessons > 0 || userProgress.some((p) => p.status === 'IN_PROGRESS' || p.status === 'COMPLETED')
-  if (preTest && !preTest.isCompleted && !hasStartedLessons) {
+  if (postTest && postTest.isPassed) {
+    currentPhase = 'COMPLETED'
+  } else if (preTest && !preTest.isCompleted && !hasStartedLessons) {
     currentPhase = 'PRE_TEST'
   } else if (overallProgressPercent === 100) {
     if (postTest && !postTest.isPassed) {

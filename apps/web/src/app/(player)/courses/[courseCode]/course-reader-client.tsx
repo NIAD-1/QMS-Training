@@ -1284,13 +1284,32 @@ export function CourseReaderClient({
             <div className="completion-icon">🎓</div>
             <h2 className="phase-gate-title">Course Completed!</h2>
             <p className="phase-gate-subtitle">Congratulations on completing <strong>{courseTitle}</strong></p>
-            {certificate && (
+            {certificate ? (
               <div className="certificate-info">
-                <p>Certificate: <strong>{certificate.certificateNumber}</strong></p>
-                <p>Issued: {new Date(certificate.issuedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                <p>Certificate Number: <strong>{certificate.certificateNumber}</strong></p>
+                <p>Date Issued: {new Date(certificate.issuedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', marginTop: '1.25rem', flexWrap: 'wrap' }}>
+                  <a
+                    href={`/verify/${certificate.verificationToken}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="button-complete-continue"
+                    style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+                  >
+                    📄 Download Official Certificate (PDF) 🎓
+                  </a>
+                  <Link href="/certificates" className="button-exit" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
+                    View All Certificates
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div style={{ marginTop: '1.25rem' }}>
+                <Link href="/certificates" className="button-complete-continue" style={{ textDecoration: 'none' }}>
+                  Go to My Certificates 🎓
+                </Link>
               </div>
             )}
-            <Link href="/certificates" className="button-complete-continue">View Certificates</Link>
           </div>
         </main>
       </div>

@@ -199,10 +199,47 @@ export async function submitAssessmentAction(courseId: string, assessmentId: str
     }
 
     if (passed) {
-      try {
-        await checkAndUpdateCourseCompletion(user.id, courseId)
-      } catch (err) {
-        console.error('Non-critical: checkAndUpdateCourseCompletion error in submitAssessmentAction:', err)
+      if (assessment.stage === 'POST_TEST') {
+        // When Final Post-Test is passed, satisfy all course requirements and issue certificate immediately
+        try {
+          const requiredLessons = await prisma.lesson.findMany({
+            where: { module: { courseId }, isRequired: true },
+            select: { id: true },
+          })
+          for (const l of requiredLessons) {
+            await prisma.lessonProgress.upsert({
+              where: { userId_lessonId: { userId: user.id, lessonId: l.id } },
+              create: { userId: user.id, lessonId: l.id, status: 'COMPLETED', completedAt: now },
+              update: { status: 'COMPLETED', completedAt: now },
+            }).catch(() => null)
+          }
+
+          await prisma.courseAssignment.upsert({
+            where: { courseId_userId: { courseId, userId: user.id } },
+            create: {
+              userId: user.id,
+              courseId,
+              assignedById: user.id,
+              mandatory: true,
+              status: 'COMPLETED',
+              completedAt: now,
+            },
+            update: {
+              status: 'COMPLETED',
+              completedAt: now,
+            },
+          }).catch(() => null)
+
+          await autoIssueCertificate(user.id, courseId)
+        } catch (certErr) {
+          console.error('Error auto-issuing certificate on post-test passed:', certErr)
+        }
+      } else {
+        try {
+          await checkAndUpdateCourseCompletion(user.id, courseId)
+        } catch (err) {
+          console.error('Non-critical: checkAndUpdateCourseCompletion error in submitAssessmentAction:', err)
+        }
       }
     }
 
@@ -294,7 +331,18 @@ async function checkAndUpdateCourseCompletion(userId: string, courseId: string) 
 
   const allLessonsCompleted = totalRequired === 0 || completedRequired >= totalRequired
   const allAssessmentsCompleted = moduleQuizzesPassed && postTestPassed
-  const courseIsComplete = allLessonsCompleted && allAssessmentsCompleted && (totalRequired > 0 || hasPostTest)
+  const courseIsComplete = (hasPostTest && postTestPassed) || (allLessonsCompleted && allAssessmentsCompleted && (totalRequired > 0 || hasPostTest))
+
+  if (hasPostTest && postTestPassed && requiredLessons.length > 0) {
+    const completeDate = new Date()
+    for (const l of requiredLessons) {
+      await prisma.lessonProgress.upsert({
+        where: { userId_lessonId: { userId, lessonId: l.id } },
+        create: { userId, lessonId: l.id, status: 'COMPLETED', completedAt: completeDate },
+        update: { status: 'COMPLETED', completedAt: completeDate },
+      }).catch(() => null)
+    }
+  }
 
   const assignment = await prisma.courseAssignment.findUnique({
     where: {
@@ -335,7 +383,7 @@ async function checkAndUpdateCourseCompletion(userId: string, courseId: string) 
   }
 }
 
-async function autoIssueCertificate(userId: string, courseId: string) {
+export async function autoIssueCertificate(userId: string, courseId: string) {
   try {
     let cert = await prisma.certificate.findFirst({
       where: { userId, courseId },
@@ -349,7 +397,7 @@ async function autoIssueCertificate(userId: string, courseId: string) {
       where: { id: userId },
     })
 
-    if (!cert) {
+    if (!cert && course) {
       const certificateExpiryDays = course?.certificateExpiryDays ?? null
       const now = new Date()
       const expiresAt = certificateExpiryDays
@@ -388,7 +436,7 @@ async function autoIssueCertificate(userId: string, courseId: string) {
           where: {
             recipientEmail: user.email,
             subject: { contains: course?.title ?? 'Course' },
-            createdAt: { gte: new Date(Date.now() - 5 * 60 * 1000) },
+            queuedAt: { gte: new Date(Date.now() - 5 * 60 * 1000) },
           },
         })
 
