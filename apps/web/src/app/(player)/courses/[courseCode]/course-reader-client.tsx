@@ -2026,7 +2026,7 @@ export function CourseReaderClient({
                     </div>
                   ) : (
                     <>
-                      {(activeLesson.lessonType !== 'SLIDE_DECK' || canComplete || isAlreadyComplete || isPreviewMode) && (
+                      {(activeLesson.lessonType !== 'SLIDE_DECK' || canComplete || isAlreadyComplete) && (
                         <div className="modern-lesson-actions">
                           <button
                             type="button"
