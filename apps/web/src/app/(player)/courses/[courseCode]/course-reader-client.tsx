@@ -365,7 +365,14 @@ export function CourseReaderClient({
   const [isPending, startTransition] = useTransition()
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [phase, setPhase] = useState(currentPhase)
-  const [viewMode, setViewMode] = useState<'OVERVIEW' | 'PLAYER'>(isPreviewMode ? 'PLAYER' : 'OVERVIEW')
+  const [viewMode, setViewMode] = useState<'OVERVIEW' | 'PLAYER'>(() => {
+    if (isPreviewMode) return 'PLAYER'
+    // If user is already in training phase or has completed pre-test / made progress, go straight to PLAYER!
+    if (currentPhase === 'TRAINING' || progress.percent > 0 || preTest?.isCompleted) return 'PLAYER'
+    return 'OVERVIEW'
+  })
+  const [detectedVideoDuration, setDetectedVideoDuration] = useState<number | null>(null)
+  const [playerTab, setPlayerTab] = useState<'CONTENT' | 'DISCUSSION'>('CONTENT')
 
   const [canComplete, setCanComplete] = useState(false)
   const [watchedSeconds, setWatchedSeconds] = useState(0)
@@ -429,10 +436,40 @@ export function CourseReaderClient({
 
   const firstAvailableLesson = flatLessons.find((l) => !l.isLocked)
   const firstIncompleteLesson = flatLessons.find((l) => !l.isLocked && (localStatuses[l.id] ?? l.progressStatus) !== 'COMPLETED')
-  const [activeLessonId, setActiveLessonId] = useState<string | null>((firstIncompleteLesson ?? firstAvailableLesson)?.id ?? flatLessons[0]?.id ?? null)
+  const [activeLessonId, setActiveLessonId] = useState<string | null>(() => {
+    // 1. Check if user was previously on a specific unlocked lesson in this course
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem(`nafdac_qms_last_active_lesson_${courseId}`)
+        if (saved) {
+          const match = flatLessons.find((l) => l.id === saved && !l.isLocked)
+          if (match) return match.id
+        }
+      } catch {}
+    }
+    // 2. Otherwise pick in-progress lesson or first incomplete
+    const inProgress = flatLessons.find((l) => !l.isLocked && (localStatuses[l.id] ?? l.progressStatus) === 'IN_PROGRESS')
+    if (inProgress) return inProgress.id
+    return (firstIncompleteLesson ?? firstAvailableLesson)?.id ?? flatLessons[0]?.id ?? null
+  })
   const [activeQuizId, setActiveQuizId] = useState<string | null>(null)
   const [isResetting, setIsResetting] = useState(false)
   const [isPresentationExpanded, setIsPresentationExpanded] = useState(false)
+
+  // Persist active lesson ID to localStorage
+  useEffect(() => {
+    if (activeLessonId && typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(`nafdac_qms_last_active_lesson_${courseId}`, activeLessonId)
+      } catch {}
+    }
+  }, [activeLessonId, courseId])
+
+  // Reset detected video duration when active lesson changes
+  useEffect(() => {
+    setDetectedVideoDuration(null)
+    setPlayerTab('CONTENT')
+  }, [activeLessonId])
 
   // Search across ALL module assessments so activeQuiz is NEVER null if activeQuizId is set
   const activeQuiz = activeQuizId
@@ -582,15 +619,25 @@ export function CourseReaderClient({
     }
   }, [activeLesson, watchedSeconds])
 
-  const handleVideoProgress = useCallback((elapsed: number) => {
+  const handleVideoProgress = useCallback((elapsed: number, actualDurationSecs?: number) => {
     setWatchedSeconds(elapsed)
+    if (actualDurationSecs && actualDurationSecs > 0) {
+      setDetectedVideoDuration((prev) => (prev !== actualDurationSecs ? actualDurationSecs : prev))
+    }
     if (activeLesson?.id && elapsed > 0) {
       if (Math.abs(elapsed - lastSavedWatchSecsRef.current) >= 15) {
         lastSavedWatchSecsRef.current = elapsed
         updateWatchProgressAction(activeLesson.id, courseId, Math.floor(elapsed))
       }
     }
-  }, [activeLesson?.id, courseId])
+    // Dynamic unlock: unlock as the video ends (>= 98% of actual video runtime)
+    const effectiveDur = (actualDurationSecs && actualDurationSecs > 0)
+      ? actualDurationSecs
+      : ((activeLesson?.durationMinutes ?? 1) * 60)
+    if (elapsed >= effectiveDur * 0.98) {
+      setCanComplete(true)
+    }
+  }, [activeLesson?.id, activeLesson?.durationMinutes, courseId])
 
   const handleVideoComplete = useCallback(() => {
     setCanComplete(true)
@@ -982,6 +1029,12 @@ export function CourseReaderClient({
               continueLabel="Start Training Content →"
               onComplete={() => {
                 setPhase('TRAINING')
+                setViewMode('PLAYER')
+                const firstLesson = flatLessons.find((l) => !l.isLocked) ?? flatLessons[0]
+                if (firstLesson) {
+                  setActiveLessonId(firstLesson.id)
+                  setActiveQuizId(null)
+                }
                 try { router.refresh() } catch {}
               }}
             />
@@ -1001,6 +1054,12 @@ export function CourseReaderClient({
                 className="button-complete-continue"
                 onClick={() => {
                   setPhase('TRAINING')
+                  setViewMode('PLAYER')
+                  const firstLesson = flatLessons.find((l) => !l.isLocked) ?? flatLessons[0]
+                  if (firstLesson) {
+                    setActiveLessonId(firstLesson.id)
+                    setActiveQuizId(null)
+                  }
                   try { router.refresh() } catch {}
                 }}
               >
@@ -1130,7 +1189,16 @@ export function CourseReaderClient({
 
   const lessonStatus = activeLesson ? (localStatuses[activeLesson.id] ?? activeLesson.progressStatus) : 'NOT_STARTED'
   const isAlreadyComplete = lessonStatus === 'COMPLETED'
-  const requiredDuration = activeLesson ? (activeLesson.durationMinutes ?? 1) * 60 : 60
+  const totalVideoDurationSecs = (activeLesson?.lessonType === 'VIDEO' && detectedVideoDuration && detectedVideoDuration > 0)
+    ? detectedVideoDuration
+    : (activeLesson?.durationMinutes ?? 1) * 60
+  const requiredDuration = totalVideoDurationSecs
+
+  const formatSeconds = (secs: number) => {
+    const m = Math.floor(secs / 60)
+    const s = Math.floor(secs % 60)
+    return `${m}:${s < 10 ? '0' : ''}${s}`
+  }
 
   let nextButtonLabel = 'Complete & Continue'
   if (nextLessonInModule) {
@@ -1313,6 +1381,27 @@ export function CourseReaderClient({
           </div>
 
           <div className="control-actions">
+            {activeLesson && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPlayerTab((prev) => (prev === 'DISCUSSION' ? 'CONTENT' : 'DISCUSSION'))
+                  const elem = document.getElementById('lesson-player-tabs-container')
+                  elem?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }}
+                className="button-exit"
+                style={{
+                  background: playerTab === 'DISCUSSION' ? '#0f5132' : '#f0fdf4',
+                  color: playerTab === 'DISCUSSION' ? '#ffffff' : '#166534',
+                  border: '1px solid #bbf7d0',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+                title="View & Post Comments on this Lesson"
+              >
+                <span>💬 Discussion</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setViewMode('OVERVIEW')}
@@ -1348,7 +1437,7 @@ export function CourseReaderClient({
                   {(activeLesson.lessonType === 'VIDEO' || activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT') && !isAlreadyComplete && (
                     <div className="anti-skip-indicator" style={{ display: 'inline-flex', marginTop: '0.5rem', background: 'rgba(0,0,0,0.3)', padding: '3px 10px', borderRadius: '12px', fontSize: '0.75rem' }}>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                      <span style={{ marginLeft: '4px' }}>{Math.floor(watchedSeconds / 60)}:{String(watchedSeconds % 60).padStart(2, '0')} / {activeLesson.durationMinutes ?? 1}:00</span>
+                      <span style={{ marginLeft: '4px' }}>{formatSeconds(watchedSeconds)} / {formatSeconds(requiredDuration)}</span>
                     </div>
                   )}
                 </div>
@@ -1374,7 +1463,10 @@ export function CourseReaderClient({
                   {isPreviewMode ? (
                     <><strong>Admin Preview Mode:</strong> Playback timers and progression restrictions are bypassed for administrative QA review.</>
                   ) : (
-                    <><strong>Active Engagement Policy:</strong> You must spend the scheduled time ({activeLesson.durationMinutes ?? 10} minutes) on this lesson before the continue button unlocks. Skipping or fast-forwarding playback will not bypass the timer. Your progress auto-saves every 15 seconds.</>
+                    <><strong>Active Engagement Policy:</strong> {activeLesson.lessonType === 'VIDEO'
+                      ? 'You must watch the full video to the end before the continue button unlocks. Skipping or fast-forwarding ahead is locked for trainees.'
+                      : `You must spend the scheduled time (${activeLesson.durationMinutes ?? 10} minutes) on this lesson before the continue button unlocks.`
+                    } Your progress auto-saves every 15 seconds.</>
                   )}
                 </span>
               </div>
@@ -1392,10 +1484,12 @@ export function CourseReaderClient({
                         title={activeLesson.title}
                         durationMinutes={activeLesson.durationMinutes}
                         initialWatchedSeconds={activeLesson.watchSeconds ?? 0}
+                        lessonId={activeLesson.id}
                         isAlreadyComplete={isAlreadyComplete}
                         isPreviewMode={isPreviewMode}
                         onProgress={handleVideoProgress}
                         onComplete={handleVideoComplete}
+                        onDurationDetected={(dur) => setDetectedVideoDuration(dur)}
                       />
                     )}
 
@@ -1667,36 +1761,162 @@ export function CourseReaderClient({
                     })()}
                   </div>
 
-                  {(activeLesson.lessonType !== 'SLIDE_DECK' || canComplete || isAlreadyComplete || isPreviewMode) && (
-                    <div className="modern-lesson-actions">
+                  {/* High-Visibility Tab Bar directly below viewer */}
+                  <div id="lesson-player-tabs-container" style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.75rem',
+                    borderBottom: '2px solid #e2e8f0',
+                    marginTop: '1.5rem',
+                    marginBottom: '1.25rem',
+                    paddingBottom: '0.25rem',
+                    flexWrap: 'wrap',
+                  }}>
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                       <button
                         type="button"
-                        className="button-complete-continue"
-                        disabled={isPending || (!isPreviewMode && !canComplete && !isAlreadyComplete)}
-                        onClick={() => completeLesson()}
+                        onClick={() => setPlayerTab('CONTENT')}
+                        style={{
+                          padding: '0.65rem 1.15rem',
+                          fontSize: '0.9rem',
+                          fontWeight: 700,
+                          borderRadius: '8px 8px 0 0',
+                          border: 'none',
+                          borderBottom: playerTab === 'CONTENT' ? '3px solid #0f5132' : '3px solid transparent',
+                          background: playerTab === 'CONTENT' ? '#f0fdf4' : 'transparent',
+                          color: playerTab === 'CONTENT' ? '#0f5132' : '#64748b',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          transition: 'all 0.15s ease',
+                        }}
                       >
-                        {isPending ? 'Saving...' : (!isPreviewMode && !canComplete && !isAlreadyComplete)
-                          ? (activeLesson.lessonType === 'VIDEO'
-                              ? `Watch to continue (${Math.min(100, Math.round((watchedSeconds / requiredDuration) * 100))}%)`
-                              : (activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT'
-                                  ? (scrollPercent < 85 && watchedSeconds >= requiredDuration * 0.95
-                                      ? 'Scroll to end of document to continue'
-                                      : `Read to continue (${Math.min(100, Math.round((watchedSeconds / requiredDuration) * 100))}%)`)
-                                  : 'Complete the content to continue'))
-                          : nextButtonLabel}
+                        <span>📖 Lesson Material & Completion</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setPlayerTab('DISCUSSION')}
+                        style={{
+                          padding: '0.65rem 1.15rem',
+                          fontSize: '0.9rem',
+                          fontWeight: 700,
+                          borderRadius: '8px 8px 0 0',
+                          border: 'none',
+                          borderBottom: playerTab === 'DISCUSSION' ? '3px solid #0f5132' : '3px solid transparent',
+                          background: playerTab === 'DISCUSSION' ? '#f0fdf4' : 'transparent',
+                          color: playerTab === 'DISCUSSION' ? '#0f5132' : '#64748b',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        <span>💬 Discussion & Q&A</span>
+                        <span style={{
+                          fontSize: '0.72rem',
+                          background: playerTab === 'DISCUSSION' ? '#0f5132' : '#e2e8f0',
+                          color: playerTab === 'DISCUSSION' ? '#ffffff' : '#334155',
+                          padding: '2px 8px',
+                          borderRadius: '9999px',
+                          fontWeight: 800,
+                        }}>
+                          Live
+                        </span>
                       </button>
                     </div>
+
+                    {playerTab === 'CONTENT' ? (
+                      <button
+                        type="button"
+                        onClick={() => setPlayerTab('DISCUSSION')}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.4rem',
+                          background: '#f0fdf4',
+                          color: '#166534',
+                          border: '1px solid #bbf7d0',
+                          padding: '0.4rem 0.85rem',
+                          borderRadius: '6px',
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <span>💬 View & Add Comments →</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setPlayerTab('CONTENT')}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.4rem',
+                          background: '#f8fafc',
+                          color: '#334155',
+                          border: '1px solid #cbd5e1',
+                          padding: '0.4rem 0.85rem',
+                          borderRadius: '6px',
+                          fontSize: '0.8rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <span>📖 Back to Lesson Material</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {playerTab === 'DISCUSSION' ? (
+                    <div style={{ marginTop: '0.5rem', marginBottom: '2rem' }}>
+                      <LessonCommentsClient
+                        courseId={courseId}
+                        lessonId={activeLesson.id}
+                        lessonTitle={activeLesson.title}
+                        currentUser={currentUser}
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      {(activeLesson.lessonType !== 'SLIDE_DECK' || canComplete || isAlreadyComplete || isPreviewMode) && (
+                        <div className="modern-lesson-actions">
+                          <button
+                            type="button"
+                            className="button-complete-continue"
+                            disabled={isPending || (!isPreviewMode && !canComplete && !isAlreadyComplete)}
+                            onClick={() => completeLesson()}
+                          >
+                            {isPending ? 'Saving...' : (!isPreviewMode && !canComplete && !isAlreadyComplete)
+                              ? (activeLesson.lessonType === 'VIDEO'
+                                  ? `Watch to continue (${Math.min(100, Math.round((watchedSeconds / requiredDuration) * 100))}%)`
+                                  : (activeLesson.lessonType === 'READING' || activeLesson.lessonType === 'DOCUMENT'
+                                      ? (scrollPercent < 85 && watchedSeconds >= requiredDuration * 0.95
+                                          ? 'Scroll to end of document to continue'
+                                          : `Read to continue (${Math.min(100, Math.round((watchedSeconds / requiredDuration) * 100))}%)`)
+                                      : 'Complete the content to continue'))
+                              : nextButtonLabel}
+                          </button>
+                        </div>
+                      )}
+                    </>
                   )}
                 </>
               )}
 
               {/* Lesson Discussion & Comments Section */}
-              <LessonCommentsClient
-                courseId={courseId}
-                lessonId={activeLesson.id}
-                lessonTitle={activeLesson.title}
-                currentUser={currentUser}
-              />
+              {playerTab === 'CONTENT' && (
+                <LessonCommentsClient
+                  courseId={courseId}
+                  lessonId={activeLesson.id}
+                  lessonTitle={activeLesson.title}
+                  currentUser={currentUser}
+                />
+              )}
             </div>
           </>
         ) : (

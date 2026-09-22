@@ -164,7 +164,8 @@ export async function submitAssessmentAction(courseId: string, assessmentId: str
     const score = questions.length > 0
       ? Math.round((correctCount / questions.length) * 100)
       : 100
-    const passed = questions.length > 0 ? score >= assessment.passScore : true
+    const isPreTest = assessment.stage === 'PRE_TEST'
+    const passed = isPreTest ? true : (questions.length > 0 ? score >= assessment.passScore : true)
 
     let attemptNumber = 1
     try {

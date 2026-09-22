@@ -936,13 +936,18 @@ export async function getCourseDetail(courseIdOrCode: string, userId: string): P
   function buildTestView(raw: Assessment | undefined): PrePostTestView | null {
     if (!raw) return null
     const userAttempts = attempts.filter((at) => at.assessmentId === raw.id)
-    const isPassed = userAttempts.some((at) => at.passed)
+    const isPreTest = raw.stage === 'PRE_TEST'
+    // Pre-test is a baseline diagnostic evaluation; once submitted, it fulfills the pre-training requirement
+    const isPassed = isPreTest ? userAttempts.length > 0 : userAttempts.some((at) => at.passed)
+    const isCompleted = isPreTest
+      ? userAttempts.length > 0
+      : (isPassed || (raw.maxAttempts !== null && userAttempts.length >= raw.maxAttempts))
     const bestScore = userAttempts.length > 0 ? Math.max(...userAttempts.map((at) => at.score)) : null
 
     return {
       ...raw,
       isPassed,
-      isCompleted: isPassed || (raw.maxAttempts !== null && userAttempts.length >= raw.maxAttempts),
+      isCompleted,
       bestScore,
       attemptCount: userAttempts.length,
     }
@@ -1043,7 +1048,8 @@ export async function getCourseDetail(courseIdOrCode: string, userId: string): P
   const overallProgressPercent = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0
 
   let currentPhase: CourseDetail['currentPhase'] = 'TRAINING'
-  if (preTest && !preTest.isCompleted) {
+  const hasStartedLessons = completedLessons > 0 || userProgress.some((p) => p.status === 'IN_PROGRESS' || p.status === 'COMPLETED')
+  if (preTest && !preTest.isCompleted && !hasStartedLessons) {
     currentPhase = 'PRE_TEST'
   } else if (overallProgressPercent === 100) {
     if (postTest && !postTest.isPassed) {

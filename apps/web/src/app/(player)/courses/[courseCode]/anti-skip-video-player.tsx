@@ -8,10 +8,12 @@ type Props = {
   title: string
   durationMinutes: number | null
   initialWatchedSeconds?: number
+  lessonId?: string
   isAlreadyComplete: boolean
   isPreviewMode?: boolean
-  onProgress?: (secondsWatched: number) => void
+  onProgress?: (secondsWatched: number, actualDurationSecs?: number) => void
   onComplete: () => void
+  onDurationDetected?: (durationSeconds: number) => void
 }
 
 function getYouTubeId(url: string): string | null {
@@ -50,32 +52,51 @@ export function AntiSkipVideoPlayer({
   title,
   durationMinutes,
   initialWatchedSeconds = 0,
+  lessonId,
   isAlreadyComplete,
   isPreviewMode = false,
   onProgress,
   onComplete,
+  onDurationDetected,
 }: Props) {
-  const [maxWatchedTime, setMaxWatchedTime] = useState(initialWatchedSeconds)
-  const [currentTime, setCurrentTime] = useState(initialWatchedSeconds)
+  // Read local storage cache for resume position if available
+  const getSavedResumeSeconds = useCallback(() => {
+    let localSaved = 0
+    if (lessonId && typeof window !== 'undefined') {
+      try {
+        const val = localStorage.getItem(`nafdac_qms_video_pos_${lessonId}`)
+        if (val) localSaved = parseFloat(val) || 0
+      } catch {}
+    }
+    return Math.max(initialWatchedSeconds ?? 0, localSaved)
+  }, [lessonId, initialWatchedSeconds])
+
+  const initialResume = getSavedResumeSeconds()
+  const [maxWatchedTime, setMaxWatchedTime] = useState(initialResume)
+  const [currentTime, setCurrentTime] = useState(initialResume)
   const [duration, setDuration] = useState((durationMinutes ?? 1) * 60)
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
   const [volume, setVolume] = useState(1)
   const [isCompletedState, setIsCompletedState] = useState(isAlreadyComplete)
+  const [resumedBadge, setResumedBadge] = useState<number | null>(null)
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const maxWatchedRef = useRef(initialWatchedSeconds)
+  const maxWatchedRef = useRef(initialResume)
   const ytPlayerRef = useRef<any>(null)
   const ytIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const iframeTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const elapsedRef = useRef(initialWatchedSeconds)
+  const elapsedRef = useRef(initialResume)
+  const hasAppliedResumeRef = useRef(false)
 
   // Stable callback refs to prevent any timer resets on parent re-renders
   const onProgressRef = useRef(onProgress)
   onProgressRef.current = onProgress
   const onCompleteRef = useRef(onComplete)
   onCompleteRef.current = onComplete
+  const onDurationDetectedRef = useRef(onDurationDetected)
+  onDurationDetectedRef.current = onDurationDetected
 
   const ytId = getYouTubeId(videoUrl)
   const isDirect = isDirectVideo(videoUrl)
@@ -90,15 +111,16 @@ export function AntiSkipVideoPlayer({
     }
   }, [isCompletedState])
 
-  // Reset or restore internal tracking when videoUrl or initialWatchedSeconds changes
+  // Reset or restore internal tracking when videoUrl, lessonId, or initialWatchedSeconds changes
   useEffect(() => {
-    const initSecs = initialWatchedSeconds ?? 0
-    elapsedRef.current = initSecs
-    maxWatchedRef.current = initSecs
-    setMaxWatchedTime(initSecs)
-    setCurrentTime(initSecs)
+    const resumeSecs = getSavedResumeSeconds()
+    elapsedRef.current = resumeSecs
+    maxWatchedRef.current = resumeSecs
+    setMaxWatchedTime(resumeSecs)
+    setCurrentTime(resumeSecs)
     setIsCompletedState(isAlreadyComplete)
-  }, [videoUrl, isAlreadyComplete, initialWatchedSeconds])
+    hasAppliedResumeRef.current = false
+  }, [videoUrl, lessonId, isAlreadyComplete, getSavedResumeSeconds])
 
   // ─────────────────────────────────────────────────────────────
   // 1. Direct HTML5 Video Player Logic (MP4/WebM/Local Uploads)
@@ -109,9 +131,39 @@ export function AntiSkipVideoPlayer({
     const vid = videoRef.current
     if (!vid) return
 
+    const applyResumePosition = (targetSecs: number, vidDuration: number) => {
+      if (hasAppliedResumeRef.current || isAlreadyComplete || isCompletedState || targetSecs <= 0) return
+      const safeTime = vidDuration > 0 ? Math.min(targetSecs, Math.max(0, vidDuration - 2)) : targetSecs
+      if (safeTime > 0) {
+        try {
+          vid.currentTime = safeTime
+          setCurrentTime(safeTime)
+          if (safeTime > maxWatchedRef.current) {
+            maxWatchedRef.current = safeTime
+            setMaxWatchedTime(safeTime)
+          }
+          hasAppliedResumeRef.current = true
+          setResumedBadge(safeTime)
+          setTimeout(() => setResumedBadge(null), 4000)
+        } catch (err) {
+          console.warn('Could not seek HTML5 video to resume time:', err)
+        }
+      }
+    }
+
     const handleLoadedMetadata = () => {
       if (vid.duration && !isNaN(vid.duration) && isFinite(vid.duration)) {
         setDuration(vid.duration)
+        onDurationDetectedRef.current?.(vid.duration)
+        const resumeSecs = getSavedResumeSeconds()
+        applyResumePosition(resumeSecs, vid.duration)
+      }
+    }
+
+    const handleCanPlay = () => {
+      if (!hasAppliedResumeRef.current) {
+        const resumeSecs = getSavedResumeSeconds()
+        applyResumePosition(resumeSecs, vid.duration || duration)
       }
     }
 
@@ -119,14 +171,22 @@ export function AntiSkipVideoPlayer({
       const cur = vid.currentTime
       setCurrentTime(cur)
 
+      // Save position to localStorage on each progress tick so reload/exit never loses exact timestamp
+      if (lessonId && cur > 1) {
+        try {
+          localStorage.setItem(`nafdac_qms_video_pos_${lessonId}`, String(Math.floor(cur)))
+        } catch {}
+      }
+
       if (cur > maxWatchedRef.current) {
         maxWatchedRef.current = cur
         setMaxWatchedTime(cur)
-        onProgressRef.current?.(Math.floor(cur))
+        onProgressRef.current?.(Math.floor(cur), vid.duration || duration)
       }
 
+      // Unlock completion as the video finishes (at >= 98% of actual runtime or on ended)
       const targetDuration = (vid.duration && !isNaN(vid.duration)) ? vid.duration : duration
-      if (targetDuration > 0 && cur >= targetDuration * 0.95) {
+      if (targetDuration > 0 && cur >= targetDuration * 0.98) {
         markComplete()
       }
     }
@@ -148,21 +208,28 @@ export function AntiSkipVideoPlayer({
     }
 
     vid.addEventListener('loadedmetadata', handleLoadedMetadata)
+    vid.addEventListener('canplay', handleCanPlay)
     vid.addEventListener('timeupdate', handleTimeUpdate)
     vid.addEventListener('seeking', handleSeeking)
     vid.addEventListener('play', handlePlay)
     vid.addEventListener('pause', handlePause)
     vid.addEventListener('ended', handleEnded)
 
+    // In case metadata loaded before effect ran
+    if (vid.readyState >= 1 && vid.duration) {
+      handleLoadedMetadata()
+    }
+
     return () => {
       vid.removeEventListener('loadedmetadata', handleLoadedMetadata)
+      vid.removeEventListener('canplay', handleCanPlay)
       vid.removeEventListener('timeupdate', handleTimeUpdate)
       vid.removeEventListener('seeking', handleSeeking)
       vid.removeEventListener('play', handlePlay)
       vid.removeEventListener('pause', handlePause)
       vid.removeEventListener('ended', handleEnded)
     }
-  }, [isDirect, duration, isAlreadyComplete, isCompletedState, isPreviewMode, markComplete])
+  }, [isDirect, duration, lessonId, isAlreadyComplete, isCompletedState, isPreviewMode, getSavedResumeSeconds, markComplete])
 
   // ─────────────────────────────────────────────────────────────
   // 2. YouTube Player Logic with Anti-Skip
@@ -191,7 +258,19 @@ export function AntiSkipVideoPlayer({
             onReady: (e: any) => {
               if (!isMounted) return
               const dur = e.target.getDuration()
-              if (dur && dur > 0) setDuration(dur)
+              if (dur && dur > 0) {
+                setDuration(dur)
+                onDurationDetectedRef.current?.(dur)
+              }
+              const resumeSecs = getSavedResumeSeconds()
+              if (resumeSecs > 0 && !isAlreadyComplete && !isCompletedState) {
+                try {
+                  e.target.seekTo(resumeSecs, true)
+                  setCurrentTime(resumeSecs)
+                  setResumedBadge(resumeSecs)
+                  setTimeout(() => setResumedBadge(null), 4000)
+                } catch {}
+              }
             },
             onStateChange: (e: any) => {
               if (!isMounted) return
@@ -203,16 +282,23 @@ export function AntiSkipVideoPlayer({
                     const cur = ytPlayerRef.current.getCurrentTime() || 0
                     setCurrentTime(cur)
 
+                    if (lessonId && cur > 1) {
+                      try {
+                        localStorage.setItem(`nafdac_qms_video_pos_${lessonId}`, String(Math.floor(cur)))
+                      } catch {}
+                    }
+
                     if (!isPreviewMode && cur > maxWatchedRef.current + 2.5 && !isAlreadyComplete && !isCompletedState) {
                       ytPlayerRef.current.seekTo(maxWatchedRef.current, true)
                     } else if (cur > maxWatchedRef.current) {
                       maxWatchedRef.current = cur
                       setMaxWatchedTime(cur)
-                      onProgressRef.current?.(Math.floor(cur))
+                      const dur = ytPlayerRef.current.getDuration() || duration
+                      onProgressRef.current?.(Math.floor(cur), dur)
                     }
 
                     const dur = ytPlayerRef.current.getDuration() || duration
-                    if (dur > 0 && cur >= dur * 0.95) {
+                    if (dur > 0 && cur >= dur * 0.98) {
                       markComplete()
                     }
                   }, 500)
@@ -375,7 +461,31 @@ export function AntiSkipVideoPlayer({
   }
 
   return (
-    <div className="anti-skip-player-wrapper" ref={containerRef}>
+    <div className="anti-skip-player-wrapper" ref={containerRef} style={{ position: 'relative' }}>
+      {resumedBadge !== null && resumedBadge > 3 && (
+        <div style={{
+          position: 'absolute',
+          top: '16px',
+          left: '16px',
+          backgroundColor: 'rgba(15, 23, 42, 0.88)',
+          color: '#ffffff',
+          padding: '6px 14px',
+          borderRadius: '20px',
+          fontSize: '0.8rem',
+          fontWeight: 600,
+          zIndex: 40,
+          backdropFilter: 'blur(4px)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+          border: '1px solid rgba(255,255,255,0.2)',
+          pointerEvents: 'none',
+        }}>
+          <span style={{ color: '#22c55e', fontSize: '0.9rem' }}>▶</span>
+          <span>Resumed playback from {Math.floor(resumedBadge / 60)}:{String(Math.floor(resumedBadge % 60)).padStart(2, '0')}</span>
+        </div>
+      )}
       {/* ── CASE A: Direct Video (MP4 / WebM / Local Upload) ── */}
       {isDirect && (
         <div className="custom-video-container">
