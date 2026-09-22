@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createLessonAction } from '@/modules/admin/actions'
 import { PPTUploadClient } from './ppt-upload-client'
+import { uploadVideoDirectToFirebase } from '@/lib/direct-video-upload'
 
 type ModuleItem = {
   id: string
@@ -54,52 +55,20 @@ export function AddContentClient({ courseId, modules }: Props) {
     if (!file) return
 
     setIsVideoUploading(true)
-    setVideoUploadProgress(15)
+    setVideoUploadProgress(5)
     setVideoUploadError(null)
 
     try {
-      const formData = new FormData()
-      formData.append('file', file)
-
-      const progressTimer = setInterval(() => {
-        setVideoUploadProgress((p) => (p < 85 ? p + 15 : p))
-      }, 300)
-
-      const res = await fetch('/api/admin/upload-video', {
-        method: 'POST',
-        body: formData,
+      const result = await uploadVideoDirectToFirebase(file, (percent) => {
+        setVideoUploadProgress(percent)
       })
 
-      clearInterval(progressTimer)
-
-      if (!res.ok) {
-        let errorMsg = 'Failed to upload video'
-        try {
-          const data = await res.json()
-          errorMsg = data.error || errorMsg
-        } catch {
-          if (res.status === 413 || res.status === 502 || res.status === 504) {
-            errorMsg = 'This video file is too large for direct cloud server upload (exceeds 6MB server limit). Please paste the video URL or SharePoint link into the field below.'
-          } else {
-            errorMsg = 'Direct file upload is not supported on this cloud host. Please paste the video link into the URL field below.'
-          }
-        }
-        throw new Error(errorMsg)
-      }
-
-      let data: any
-      try {
-        data = await res.json()
-      } catch {
-        throw new Error('This video file is too large for cloud server upload (exceeds 6MB limit). Please paste the video link directly into the URL box below.')
-      }
-
       setVideoUploadProgress(100)
-      setVideoUrl(data.url)
+      setVideoUrl(result.url)
       if (!videoTitle) {
         setVideoTitle(file.name.replace(/\.[^/.]+$/, ''))
       }
-      setFeedback({ type: 'success', text: `✓ Video "${file.name}" uploaded successfully! Ready to add.` })
+      setFeedback({ type: 'success', text: `✓ Video "${file.name}" uploaded directly to Firebase Storage! Ready to add.` })
     } catch (err: any) {
       setVideoUploadError(err?.message || 'Video upload failed.')
       setFeedback({ type: 'error', text: err?.message || 'Video upload failed.' })

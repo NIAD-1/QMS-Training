@@ -3,6 +3,7 @@
 import { useState, useTransition, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { createCourseAction } from '@/modules/admin/actions'
+import { uploadVideoDirectToFirebase } from '@/lib/direct-video-upload'
 
 const MAX_FILE_SIZE_MB = 50
 const ALLOWED_FILE_TYPES = [
@@ -58,33 +59,17 @@ export function CreateCourseFormClient() {
     if (!file) return
 
     setIsVideoUploading(true)
-    setVideoUploadProgress(15)
+    setVideoUploadProgress(5)
     setErrorMsg(null)
 
     try {
-      const formData = new FormData()
-      formData.append('file', file)
-
-      const progressTimer = setInterval(() => {
-        setVideoUploadProgress((p) => (p < 85 ? p + 15 : p))
-      }, 300)
-
-      const res = await fetch('/api/admin/upload-video', {
-        method: 'POST',
-        body: formData,
+      const result = await uploadVideoDirectToFirebase(file, (percent) => {
+        setVideoUploadProgress(percent)
       })
 
-      clearInterval(progressTimer)
-
-      if (!res.ok) {
-        const data = await res.json()
-        throw new Error(data.error || 'Failed to upload video')
-      }
-
-      const data = await res.json()
       setVideoUploadProgress(100)
-      setInitialStreamEmbedUrl(data.url)
-      setSuccessMsg(`✓ Video "${file.name}" uploaded successfully!`)
+      setInitialStreamEmbedUrl(result.url)
+      setSuccessMsg(`✓ Video "${file.name}" uploaded directly to Firebase Storage!`)
       if (!initialLessonTitle || initialLessonTitle === 'Introduction & Learning Objectives') {
         setInitialLessonTitle(file.name.replace(/\.[^/.]+$/, ''))
       }
