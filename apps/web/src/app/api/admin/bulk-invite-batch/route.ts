@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
       coursesToAssign = await prisma.course.findMany({
         where: {
           status: 'PUBLISHED',
-          OR: [{ isMandatory: true }, { code: 'RAC-101' }],
+          isMandatory: true,
         },
         select: { id: true, code: true, title: true, status: true, createdById: true, defaultDeadlineDays: true },
       })

@@ -56,11 +56,7 @@ async function autoAssignMandatoryCourses(userId: string) {
     const publishedCourses = await prisma.course.findMany({
       where: {
         status: 'PUBLISHED',
-        OR: [
-          { isMandatory: true },
-          { code: 'QMS-AWT-026-01' },
-          { code: 'RAC-101' },
-        ],
+        isMandatory: true,
       },
       select: { id: true, createdById: true, defaultDeadlineDays: true },
     })
@@ -281,7 +277,7 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
       data: { currentUses: { increment: 1 } },
     })
 
-    // Auto-assign mandatory courses (e.g. RAC-101)
+    // Auto-assign published mandatory courses if configured
     await autoAssignMandatoryCourses(user.id)
 
     // Auto-assign course explicitly attached to this invite code
@@ -620,12 +616,12 @@ export async function requestMagicLinkAction(formData: FormData) {
         },
       })
 
-      // Auto-assign published mandatory courses (like RAC-101) upon registration
+      // Auto-assign published mandatory courses upon registration
       try {
         const publishedCourses = await prisma.course.findMany({
           where: {
             status: 'PUBLISHED',
-            OR: [{ isMandatory: true }, { code: 'RAC-101' }],
+            isMandatory: true,
           },
           select: { id: true, createdById: true, defaultDeadlineDays: true },
         })

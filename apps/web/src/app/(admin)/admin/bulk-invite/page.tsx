@@ -643,7 +643,7 @@ export default function BulkInvitePage() {
                   backgroundColor: '#fff',
                 }}
               >
-                <option value="">All Mandatory Courses (includes RAC-101)</option>
+                <option value="">All Mandatory Courses</option>
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.code} — {c.title}{c.status === 'DRAFT' ? ' (Draft)' : ''}

@@ -852,7 +852,7 @@ export async function bulkInviteStaffAction(formData: FormData) {
     coursesToAssign = await prisma.course.findMany({
       where: {
         status: 'PUBLISHED',
-        OR: [{ isMandatory: true }, { code: 'RAC-101' }],
+        isMandatory: true,
       },
       select: { id: true, code: true, title: true, createdById: true, defaultDeadlineDays: true },
     })
