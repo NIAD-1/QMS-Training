@@ -1,14 +1,26 @@
 import { prisma } from '@/lib/prisma'
 import type {
+  TrainingSession as PrismaTrainingSession,
+  TrainingRegistration as PrismaTrainingRegistration,
+  TrainingAttendance as PrismaTrainingAttendance,
+  TrainerEvaluation as PrismaTrainerEvaluation,
+  TrainingSessionComment as PrismaTrainingSessionComment,
+  TrainingSessionInvitation as PrismaTrainingSessionInvitation,
+  User as PrismaUser,
+} from '@prisma/client'
+import type {
   AttendanceRecord,
   TrainerEvaluation,
   TrainingRegistration,
   TrainingSession,
+  TrainingSessionComment,
+  TrainingSessionDetail,
+  TrainingSessionInvitation,
   TrainingSessionView,
   TrainingSessionStatus,
 } from './types'
 
-function mapSession(s: any): TrainingSession {
+function mapSession(s: PrismaTrainingSession): TrainingSession {
   return {
     id: s.id,
     courseId: s.courseId,
@@ -20,8 +32,13 @@ function mapSession(s: any): TrainingSession {
     organizerName: s.trainerName || null,
     teamsJoinUrl: s.teamsJoinUrl || null,
     teamsMeetingId: s.teamsMeetingId || null,
+    joinUrl: s.joinUrl || s.teamsJoinUrl || null,
+    liveStreamUrl: s.liveStreamUrl || null,
     attendanceCode: s.attendanceCode || null,
     status: s.status as TrainingSessionStatus,
+    visibility: s.visibility,
+    inviteCode: s.inviteCode || null,
+    maxParticipants: s.maxParticipants ?? null,
     recordingUrl: s.recordingUrl || null,
     recordingEmbedUrl: s.recordingEmbedUrl || null,
     createdById: s.createdById,
@@ -30,19 +47,19 @@ function mapSession(s: any): TrainingSession {
   }
 }
 
-function mapRegistration(r: any): TrainingRegistration {
+function mapRegistration(r: PrismaTrainingRegistration): TrainingRegistration {
   return {
     id: r.id,
     sessionId: r.sessionId,
     courseId: r.courseId,
     userId: r.userId,
-    status: r.status as any,
+    status: r.status as 'REGISTERED' | 'ATTENDED' | 'CANCELLED',
     registeredAt: r.registeredAt ? r.registeredAt.toISOString() : new Date().toISOString(),
     updatedAt: r.updatedAt ? r.updatedAt.toISOString() : new Date().toISOString(),
   }
 }
 
-function mapAttendance(a: any): AttendanceRecord {
+function mapAttendance(a: PrismaTrainingAttendance & { user?: PrismaUser | null }): AttendanceRecord {
   return {
     id: a.id,
     sessionId: a.sessionId,
@@ -56,7 +73,7 @@ function mapAttendance(a: any): AttendanceRecord {
   }
 }
 
-function mapEvaluation(e: any): TrainerEvaluation {
+function mapEvaluation(e: PrismaTrainerEvaluation): TrainerEvaluation {
   return {
     id: e.id,
     sessionId: e.sessionId,
@@ -67,6 +84,31 @@ function mapEvaluation(e: any): TrainerEvaluation {
     usefulnessRating: e.usefulnessRating || 5,
     comments: e.comments || null,
     submittedAt: e.submittedAt ? e.submittedAt.toISOString() : new Date().toISOString(),
+  }
+}
+
+function mapComment(c: PrismaTrainingSessionComment): TrainingSessionComment {
+  return {
+    id: c.id,
+    sessionId: c.sessionId,
+    userId: c.userId,
+    authorName: c.authorName,
+    authorRole: c.authorRole || null,
+    authorDept: c.authorDept || null,
+    content: c.content,
+    createdAt: c.createdAt ? c.createdAt.toISOString() : new Date().toISOString(),
+  }
+}
+
+function mapInvitation(i: PrismaTrainingSessionInvitation): TrainingSessionInvitation {
+  return {
+    id: i.id,
+    sessionId: i.sessionId,
+    userId: i.userId,
+    email: i.email,
+    inviteCode: i.inviteCode,
+    status: i.status as 'INVITED' | 'ATTENDED',
+    createdAt: i.createdAt ? i.createdAt.toISOString() : new Date().toISOString(),
   }
 }
 
@@ -155,7 +197,7 @@ export async function getAllTrainingSessions(): Promise<(TrainingSession & { cou
       orderBy: { startsAt: 'asc' },
       include: { course: { select: { title: true, code: true } } },
     })
-    return sessions.map((s: any) => ({
+    return sessions.map((s) => ({
       ...mapSession(s),
       courseTitle: s.course?.title || 'QMS Training',
       courseCode: s.course?.code || 'QMS',
@@ -167,9 +209,10 @@ export async function getAllTrainingSessions(): Promise<(TrainingSession & { cou
 }
 
 /**
- * Returns training sessions only for courses the user can access:
- * - PUBLIC published courses (visible to everyone)
- * - PRIVATE published courses the user is explicitly assigned to
+ * Returns training sessions the user can access:
+ * - Session must belong to a published course the user can access (public or assigned)
+ * - If session is PUBLIC, visible to all eligible users
+ * - If session is PRIVATE, visible ONLY if user is invited or registered
  */
 export async function getTrainingSessionsForUser(userId: string): Promise<(TrainingSession & { courseTitle?: string; courseCode?: string })[]> {
   try {
@@ -182,11 +225,16 @@ export async function getTrainingSessionsForUser(userId: string): Promise<(Train
             { assignments: { some: { userId } } },
           ],
         },
+        OR: [
+          { visibility: 'PUBLIC' },
+          { invitations: { some: { userId } } },
+          { registrations: { some: { userId } } },
+        ],
       },
       orderBy: { startsAt: 'asc' },
       include: { course: { select: { title: true, code: true } } },
     })
-    return sessions.map((s: any) => ({
+    return sessions.map((s) => ({
       ...mapSession(s),
       courseTitle: s.course?.title || 'QMS Training',
       courseCode: s.course?.code || 'QMS',
@@ -194,5 +242,136 @@ export async function getTrainingSessionsForUser(userId: string): Promise<(Train
   } catch (err) {
     console.error('getTrainingSessionsForUser error:', err)
     return []
+  }
+}
+
+export async function getSessionComments(sessionId: string): Promise<TrainingSessionComment[]> {
+  try {
+    const comments = await prisma.trainingSessionComment.findMany({
+      where: { sessionId },
+      orderBy: { createdAt: 'asc' },
+    })
+    return comments.map(mapComment)
+  } catch (err) {
+    console.error('getSessionComments error:', err)
+    return []
+  }
+}
+
+export async function getSessionInvitation(sessionId: string, userId: string): Promise<TrainingSessionInvitation | null> {
+  try {
+    const inv = await prisma.trainingSessionInvitation.findUnique({
+      where: { sessionId_userId: { sessionId, userId } },
+    })
+    return inv ? mapInvitation(inv) : null
+  } catch {
+    return null
+  }
+}
+
+export async function getSessionInvitations(sessionId: string): Promise<TrainingSessionInvitation[]> {
+  try {
+    const invs = await prisma.trainingSessionInvitation.findMany({
+      where: { sessionId },
+      orderBy: { createdAt: 'asc' },
+    })
+    return invs.map(mapInvitation)
+  } catch {
+    return []
+  }
+}
+
+export async function verifySessionAccess(
+  sessionId: string,
+  userId: string,
+  inviteCode?: string
+): Promise<{ hasAccess: boolean; reason?: string }> {
+  try {
+    const session = await prisma.trainingSession.findUnique({
+      where: { id: sessionId },
+      include: {
+        course: { select: { visibility: true, assignments: { where: { userId } } } },
+        invitations: { where: { userId } },
+        registrations: { where: { userId } },
+      },
+    })
+
+    if (!session) {
+      return { hasAccess: false, reason: 'Training session not found.' }
+    }
+
+    // Admins and supervisors always have access
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    })
+    if (user?.role === 'ADMIN' || user?.role === 'SUPERVISOR') {
+      return { hasAccess: true }
+    }
+
+    // Check if an invite code was provided that matches the session's inviteCode
+    if (inviteCode && session.inviteCode && inviteCode.trim().toUpperCase() === session.inviteCode.toUpperCase()) {
+      return { hasAccess: true }
+    }
+
+    // If session is public, check course accessibility
+    if (session.visibility === 'PUBLIC') {
+      if (session.course.visibility === 'PUBLIC' || session.course.assignments.length > 0) {
+        return { hasAccess: true }
+      }
+    }
+
+    // If private, check if user is invited or registered
+    if (session.invitations.length > 0 || session.registrations.length > 0) {
+      return { hasAccess: true }
+    }
+
+    return { hasAccess: false, reason: 'This session is private. An invitation or invite code is required.' }
+  } catch (err) {
+    console.error('verifySessionAccess error:', err)
+    return { hasAccess: false, reason: 'Verification error' }
+  }
+}
+
+export async function getTrainingSessionWithDetails(
+  sessionId: string,
+  userId: string,
+  inviteCode?: string
+): Promise<TrainingSessionDetail | null> {
+  try {
+    const session = await prisma.trainingSession.findUnique({
+      where: { id: sessionId },
+      include: {
+        course: { select: { title: true, code: true, visibility: true } },
+        comments: { orderBy: { createdAt: 'asc' } },
+        _count: { select: { registrations: true } },
+      },
+    })
+
+    if (!session) return null
+
+    const [registration, attendance, evaluation, invitation, accessCheck] = await Promise.all([
+      getSessionRegistration(sessionId, userId),
+      getSessionAttendance(sessionId, userId),
+      getTrainerEvaluation(sessionId, userId),
+      getSessionInvitation(sessionId, userId),
+      verifySessionAccess(sessionId, userId, inviteCode),
+    ])
+
+    return {
+      ...mapSession(session),
+      registration,
+      attendance,
+      evaluation,
+      comments: session.comments.map(mapComment),
+      invitation,
+      registrationCount: session._count.registrations,
+      courseTitle: session.course?.title || 'QMS Course',
+      courseCode: session.course?.code || 'QMS',
+      hasAccess: accessCheck.hasAccess,
+    }
+  } catch (err) {
+    console.error('getTrainingSessionWithDetails error:', err)
+    return null
   }
 }

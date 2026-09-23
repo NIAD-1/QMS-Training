@@ -1,3 +1,5 @@
+import type { CourseVisibility } from '@/modules/courses/types'
+
 export type TrainingSessionStatus = 'SCHEDULED' | 'COMPLETED' | 'CANCELLED'
 
 export type TrainingSession = {
@@ -11,8 +13,13 @@ export type TrainingSession = {
   organizerName: string | null
   teamsJoinUrl: string | null
   teamsMeetingId: string | null
+  joinUrl: string | null
+  liveStreamUrl: string | null
   attendanceCode: string | null
   status: TrainingSessionStatus
+  visibility: CourseVisibility
+  inviteCode: string | null
+  maxParticipants: number | null
   recordingUrl: string | null
   recordingEmbedUrl: string | null
   createdById: string
@@ -54,8 +61,41 @@ export type TrainerEvaluation = {
   submittedAt: string
 }
 
+export type TrainingSessionComment = {
+  id: string
+  sessionId: string
+  userId: string
+  authorName: string
+  authorRole: string | null
+  authorDept: string | null
+  content: string
+  createdAt: string
+}
+
+export type TrainingSessionInvitation = {
+  id: string
+  sessionId: string
+  userId: string
+  email: string
+  inviteCode: string
+  status: 'INVITED' | 'ATTENDED'
+  createdAt: string
+}
+
 export type TrainingSessionView = TrainingSession & {
   registration: TrainingRegistration | null
   attendance: AttendanceRecord | null
   evaluation: TrainerEvaluation | null
+}
+
+export type TrainingSessionDetail = TrainingSession & {
+  registration: TrainingRegistration | null
+  attendance: AttendanceRecord | null
+  evaluation: TrainerEvaluation | null
+  comments: TrainingSessionComment[]
+  invitation: TrainingSessionInvitation | null
+  registrationCount: number
+  courseTitle: string
+  courseCode: string
+  hasAccess: boolean
 }

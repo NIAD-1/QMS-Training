@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, useTransition } from 'react'
+import Link from 'next/link'
 
 import {
   registerForTrainingSessionAction,
@@ -85,9 +86,9 @@ export function LiveSessionCard({ session }: Props) {
           )}
 
           {canJoin && (
-            <a className="button-secondary" href={session.teamsJoinUrl ?? '#'} target="_blank" rel="noreferrer">
-              Join in Microsoft Teams
-            </a>
+            <Link className="button-primary" href={`/dashboard/live/${session.id}`}>
+              🟢 Enter Classroom
+            </Link>
           )}
         </div>
 

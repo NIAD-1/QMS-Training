@@ -112,6 +112,10 @@ model User {
   // Lesson Comments
   lessonComments     LessonComment[]
 
+  // Live Training
+  sessionComments    TrainingSessionComment[]
+  sessionInvitations TrainingSessionInvitation[]
+
   @@index([managerId])
   @@index([department])
   @@map("users")
@@ -502,6 +506,11 @@ model TrainingSession {
   status            TrainingSessionStatus  @default(SCHEDULED)
   recordingUrl      String?
   recordingEmbedUrl String?
+  visibility        CourseVisibility       @default(PUBLIC)
+  inviteCode        String?
+  maxParticipants   Int?
+  liveStreamUrl     String?
+  joinUrl           String?
   createdById       String                 @db.Uuid
   createdAt         DateTime               @default(now())
   updatedAt         DateTime               @updatedAt
@@ -510,6 +519,8 @@ model TrainingSession {
   registrations     TrainingRegistration[]
   attendance        TrainingAttendance[]
   evaluations       TrainerEvaluation[]
+  comments          TrainingSessionComment[]
+  invitations       TrainingSessionInvitation[]
 
   @@index([courseId, startsAt])
   @@map("training_sessions")
@@ -561,5 +572,43 @@ model TrainerEvaluation {
 
   @@unique([sessionId, userId])
   @@map("trainer_evaluations")
+}
+
+model TrainingSessionComment {
+  id         String          @id @default(uuid()) @db.Uuid
+  sessionId  String          @db.Uuid
+  userId     String          @db.Uuid
+  authorName String
+  authorRole String?
+  authorDept String?
+  content    String
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  session    TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@index([userId])
+  @@map("training_session_comments")
+}
+
+model TrainingSessionInvitation {
+  id         String          @id @default(uuid()) @db.Uuid
+  sessionId  String          @db.Uuid
+  userId     String          @db.Uuid
+  email      String
+  inviteCode String
+  status     String          @default("INVITED")
+  createdAt  DateTime        @default(now())
+
+  session    TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([inviteCode])
+  @@map("training_session_invitations")
 }
 

@@ -85,7 +85,7 @@ export function DashboardLiveTrainingFeed({ sessions }: { sessions: LiveTraining
               <div className="live-feed-copy" style={{ flex: 1 }}>
                 <div className="course-topline" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
                   <span className="course-code" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', background: '#f1f5f9', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>{session.courseCode}</span>
-                  <span className="status-pill" data-tone="info" style={{ fontSize: '0.75rem' }}>Teams session</span>
+                  <span className="status-pill" data-tone="info" style={{ fontSize: '0.75rem' }}>Virtual Classroom</span>
                   {isAttended && <span className="status-pill" data-tone="success" style={{ fontSize: '0.75rem' }}>Attended</span>}
                 </div>
                 <h4 style={{ margin: '0 0 0.2rem 0', fontSize: '1.1rem', color: '#0f172a' }}>{session.title}</h4>
@@ -104,10 +104,10 @@ export function DashboardLiveTrainingFeed({ sessions }: { sessions: LiveTraining
                   </button>
                 )}
 
-                {isRegistered && session.teamsJoinUrl && (
-                  <a className="button-primary" href={session.teamsJoinUrl} target="_blank" rel="noreferrer">
-                    Join Teams
-                  </a>
+                {isRegistered && (
+                  <Link className="button-primary" href={`/dashboard/live/${session.id}`}>
+                    🟢 Enter Classroom
+                  </Link>
                 )}
 
                 <Link className="button-secondary" href={`/courses/${encodeURIComponent(session.courseCode)}#live-sessions`}>
