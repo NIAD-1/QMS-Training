@@ -816,6 +816,72 @@ export async function kickLearnerFromCourseAction(courseId: string, userId: stri
   return { success: true }
 }
 
+export async function bulkKickLearnersFromCourseAction(courseId: string, userIds: string[]) {
+  const adminUser = await requireRole(['ADMIN', 'SUPERVISOR'])
+  await requireCourseEditPermission(courseId, adminUser.id, adminUser.role)
+
+  if (!courseId || !Array.isArray(userIds) || userIds.length === 0) {
+    return { success: false, error: 'Course ID and at least one user ID are required.' }
+  }
+
+  const course = await prisma.course.findUnique({
+    where: { id: courseId },
+    select: { id: true, code: true, title: true },
+  })
+
+  // 1. Remove course assignments
+  await prisma.courseAssignment.deleteMany({
+    where: {
+      courseId,
+      userId: { in: userIds },
+    },
+  })
+
+  // 2. Clean up unauthorized lesson progress and assessment attempts for this course
+  await prisma.lessonProgress.deleteMany({
+    where: {
+      userId: { in: userIds },
+      lesson: {
+        module: { courseId },
+      },
+    },
+  })
+
+  await prisma.assessmentAttempt.deleteMany({
+    where: {
+      userId: { in: userIds },
+      courseId,
+    },
+  })
+
+  // 3. Log audit trail
+  await logAuditEvent({
+    action: 'COURSE_LEARNERS_BULK_REMOVED',
+    entityType: 'ASSIGNMENT',
+    entityId: courseId,
+    actorUserId: adminUser.id,
+    metadata: {
+      courseId,
+      courseCode: course?.code,
+      courseTitle: course?.title,
+      removedUserCount: userIds.length,
+      targetUserIds: userIds,
+    },
+  })
+
+  if (course?.code) {
+    revalidatePath(`/admin/courses/${encodeURIComponent(course.code)}`)
+    revalidatePath(`/courses/${encodeURIComponent(course.code)}`)
+  }
+  revalidatePath('/admin/courses')
+  revalidatePath('/courses')
+  revalidatePath('/dashboard')
+  revalidatePath('/dashboard/catalogue')
+  revalidatePath('/reporting')
+
+  return { success: true, count: userIds.length }
+}
+
 export async function bulkInviteStaffAction(formData: FormData) {
   const adminUser = await requireRole(['ADMIN', 'SUPERVISOR'])
 
