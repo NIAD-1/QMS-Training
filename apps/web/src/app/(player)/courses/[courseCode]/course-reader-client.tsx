@@ -1813,6 +1813,7 @@ export function CourseReaderClient({
                                 style={{
                                   width: '100%',
                                   height: isPresentationExpanded ? 'calc(100vh - 140px)' : '780px',
+                                  minHeight: isPresentationExpanded ? 'calc(100vh - 140px)' : '780px',
                                   border: 'none',
                                   display: 'block',
                                   backgroundColor: '#ffffff',
@@ -1953,14 +1954,24 @@ export function CourseReaderClient({
                 </>
               )}
 
-              {/* Lesson Discussion & Comments Section — always below course material */}
-              <LessonCommentsClient
-                key={`${courseId}-${activeLesson.id}`}
-                courseId={courseId}
-                lessonId={activeLesson.id}
-                lessonTitle={activeLesson.title}
-                currentUser={currentUser}
-              />
+              {/* Lesson Discussion & Comments Section — always at the very end after all course material */}
+              <div
+                style={{
+                  width: '100%',
+                  maxWidth: activeLesson.lessonType === 'SLIDE_DECK' ? '1160px' : '800px',
+                  margin: '2.5rem auto 0',
+                  padding: activeLesson.lessonType === 'SLIDE_DECK' ? '0 1.5rem 4rem' : '0 0 4rem',
+                  boxSizing: 'border-box',
+                }}
+              >
+                <LessonCommentsClient
+                  key={`${courseId}-${activeLesson.id}`}
+                  courseId={courseId}
+                  lessonId={activeLesson.id}
+                  lessonTitle={activeLesson.title}
+                  currentUser={currentUser}
+                />
+              </div>
             </div>
           </>
         ) : (

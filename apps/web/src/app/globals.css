@@ -3765,21 +3765,16 @@ iframe {
 
 .modern-lesson-content-full {
   width: 100%;
-  flex: 1;
-  min-height: 0;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
 }
 
 .modern-lesson-content-full .lesson-body-content {
-  flex: 1;
-  min-height: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
-  overflow: visible;
 }
 
 .modern-lesson-content-full .modern-lesson-actions {
