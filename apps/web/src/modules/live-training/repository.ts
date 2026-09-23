@@ -165,3 +165,34 @@ export async function getAllTrainingSessions(): Promise<(TrainingSession & { cou
     return []
   }
 }
+
+/**
+ * Returns training sessions only for courses the user can access:
+ * - PUBLIC published courses (visible to everyone)
+ * - PRIVATE published courses the user is explicitly assigned to
+ */
+export async function getTrainingSessionsForUser(userId: string): Promise<(TrainingSession & { courseTitle?: string; courseCode?: string })[]> {
+  try {
+    const sessions = await prisma.trainingSession.findMany({
+      where: {
+        course: {
+          status: 'PUBLISHED',
+          OR: [
+            { visibility: 'PUBLIC' },
+            { assignments: { some: { userId } } },
+          ],
+        },
+      },
+      orderBy: { startsAt: 'asc' },
+      include: { course: { select: { title: true, code: true } } },
+    })
+    return sessions.map((s: any) => ({
+      ...mapSession(s),
+      courseTitle: s.course?.title || 'QMS Training',
+      courseCode: s.course?.code || 'QMS',
+    }))
+  } catch (err) {
+    console.error('getTrainingSessionsForUser error:', err)
+    return []
+  }
+}

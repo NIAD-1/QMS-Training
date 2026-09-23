@@ -93,32 +93,26 @@ export async function getLessonCommentsAction(lessonId: string): Promise<LessonC
       },
     })
 
-    if (dbComments && dbComments.length > 0) {
-      return dbComments.map((c) => ({
-        id: c.id,
-        lessonId: c.lessonId,
-        userId: c.userId,
-        authorName: c.authorName || c.user?.name || 'NAFDAC Officer',
-        authorRole: c.authorRole || c.user?.role || null,
-        authorDept: c.authorDept || c.user?.department || null,
-        content: c.content,
-        createdAt: c.createdAt.toISOString(),
-        updatedAt: c.updatedAt?.toISOString(),
-      }))
-    }
+    // Always return DB results when the query succeeds, even if empty.
+    // This prevents falling through to fallback seed comments that leak across courses.
+    return dbComments.map((c) => ({
+      id: c.id,
+      lessonId: c.lessonId,
+      userId: c.userId,
+      authorName: c.authorName || c.user?.name || 'NAFDAC Officer',
+      authorRole: c.authorRole || c.user?.role || null,
+      authorDept: c.authorDept || c.user?.department || null,
+      content: c.content,
+      createdAt: c.createdAt.toISOString(),
+      updatedAt: c.updatedAt?.toISOString(),
+    }))
   } catch {
     // Database connection or table not yet present; fall back to resilient file/memory store
   }
 
   const fallbacks = await loadFallbackComments()
-  // If no comments found for this exact lessonId, but lesson is an active lesson in SOP-101,
-  // return matching or seeded comments
-  const matching = fallbacks.filter((c) => c.lessonId === lessonId)
-  if (matching.length > 0) {
-    return matching
-  }
-
-  return fallbacks.filter((c) => c.lessonId === lessonId || c.lessonId.endsWith('101'))
+  // Only return comments that exactly match this lessonId — no cross-course leaking
+  return fallbacks.filter((c) => c.lessonId === lessonId)
 }
 
 export async function postLessonCommentAction(input: PostCommentInput): Promise<CommentActionResult> {

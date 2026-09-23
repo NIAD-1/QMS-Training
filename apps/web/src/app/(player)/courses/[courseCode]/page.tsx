@@ -87,6 +87,7 @@ export default async function CoursePlayerPage({ params, searchParams }: Props) 
   return (
     <div className="course-player-wrapper">
       <CourseReaderClient 
+        key={course.id}
         courseId={course.id}
         courseCode={course.code}
         courseTitle={course.title}

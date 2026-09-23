@@ -86,6 +86,7 @@ export function LessonCommentsClient({ courseId, lessonId, lessonTitle, currentU
 
   const loadComments = useCallback(async () => {
     if (!lessonId) return
+    setComments([])
     setIsLoading(true)
     setErrorMessage(null)
     try {

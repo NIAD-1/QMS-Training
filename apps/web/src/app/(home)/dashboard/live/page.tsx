@@ -1,17 +1,16 @@
 import Link from 'next/link'
 import { requireUser } from '@/modules/auth/authorization'
-import { getAllTrainingSessions } from '@/modules/live-training/repository'
+import { getAllTrainingSessions, getTrainingSessionsForUser } from '@/modules/live-training/repository'
 import { getAllCourses } from '@/modules/courses/repository'
 import { createTrainingSessionAction } from '@/modules/live-training/actions'
 
 export default async function LiveTrainingPage() {
   const user = await requireUser()
-  const [sessions, courses] = await Promise.all([
-    getAllTrainingSessions(),
-    getAllCourses(),
-  ])
-
   const isAdminOrSupervisor = user.role === 'ADMIN' || user.role === 'SUPERVISOR'
+  const [sessions, courses] = await Promise.all([
+    isAdminOrSupervisor ? getAllTrainingSessions() : getTrainingSessionsForUser(user.id),
+    isAdminOrSupervisor ? getAllCourses() : Promise.resolve([]),
+  ])
 
   const upcomingSessions = sessions.filter((s) => s.status === 'SCHEDULED')
   const pastSessions = sessions.filter((s) => s.status === 'COMPLETED')
