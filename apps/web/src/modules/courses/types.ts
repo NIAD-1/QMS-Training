@@ -241,3 +241,21 @@ export type CourseDetail = {
   modules: CourseModuleView[]
   certificate: Certificate | null
 }
+
+export type CourseAssignedLearner = {
+  id: string
+  userId: string
+  userName: string
+  userEmail: string
+  department: string | null
+  mandatory: boolean
+  status: AssignmentStatus
+  statusLabel: string
+  statusTone: StatusTone
+  assignedAt: string
+  dueAt: string | null
+  completedAt: string | null
+  assignedById: string
+  assignedByName: string
+  isSelfEnrolled: boolean
+}

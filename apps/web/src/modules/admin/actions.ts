@@ -496,7 +496,7 @@ export async function updateCourseSettingsAction(courseId: string, formData: For
     ? rawObjectives.split('\n').map((line) => line.trim()).filter(Boolean)
     : []
 
-  await prisma.course.update({
+  const updated = await prisma.course.update({
     where: { id: courseId },
     data: {
       isMandatory,
@@ -505,9 +505,18 @@ export async function updateCourseSettingsAction(courseId: string, formData: For
       certificateExpiryDays,
       objectives: objectives as any,
     },
+    select: { code: true },
   })
 
+  if (updated?.code) {
+    revalidatePath(`/admin/courses/${encodeURIComponent(updated.code)}`)
+    revalidatePath(`/courses/${encodeURIComponent(updated.code)}`)
+  }
   revalidatePath('/admin/courses')
+  revalidatePath('/courses')
+  revalidatePath('/dashboard')
+  revalidatePath('/dashboard/catalogue')
+  revalidatePath('/reporting')
 }
 
 // ── Pre-Test & Post-Test Actions ─────────────────────────────
@@ -733,6 +742,78 @@ export async function bulkAssignCoursesAction(formData: FormData) {
 
   revalidatePath('/admin/courses')
   revalidatePath('/dashboard')
+}
+
+export async function kickLearnerFromCourseAction(courseId: string, userId: string) {
+  const adminUser = await requireRole(['ADMIN', 'SUPERVISOR'])
+  await requireCourseEditPermission(courseId, adminUser.id, adminUser.role)
+
+  if (!courseId || !userId) {
+    return { success: false, error: 'Course ID and User ID are required.' }
+  }
+
+  const course = await prisma.course.findUnique({
+    where: { id: courseId },
+    select: { id: true, code: true, title: true },
+  })
+
+  const targetUser = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, name: true, email: true },
+  })
+
+  // 1. Remove course assignment
+  await prisma.courseAssignment.deleteMany({
+    where: {
+      courseId,
+      userId,
+    },
+  })
+
+  // 2. Clean up unauthorized lesson progress and assessment attempts for this course
+  await prisma.lessonProgress.deleteMany({
+    where: {
+      userId,
+      lesson: {
+        module: { courseId },
+      },
+    },
+  })
+
+  await prisma.assessmentAttempt.deleteMany({
+    where: {
+      userId,
+      courseId,
+    },
+  })
+
+  // 3. Log audit trail
+  await logAuditEvent({
+    action: 'COURSE_LEARNER_REMOVED',
+    entityType: 'ASSIGNMENT',
+    entityId: `${courseId}:${userId}`,
+    actorUserId: adminUser.id,
+    metadata: {
+      courseId,
+      courseCode: course?.code,
+      courseTitle: course?.title,
+      targetUserId: userId,
+      targetUserName: targetUser?.name,
+      targetUserEmail: targetUser?.email,
+    },
+  })
+
+  if (course?.code) {
+    revalidatePath(`/admin/courses/${encodeURIComponent(course.code)}`)
+    revalidatePath(`/courses/${encodeURIComponent(course.code)}`)
+  }
+  revalidatePath('/admin/courses')
+  revalidatePath('/courses')
+  revalidatePath('/dashboard')
+  revalidatePath('/dashboard/catalogue')
+  revalidatePath('/reporting')
+
+  return { success: true }
 }
 
 export async function bulkInviteStaffAction(formData: FormData) {

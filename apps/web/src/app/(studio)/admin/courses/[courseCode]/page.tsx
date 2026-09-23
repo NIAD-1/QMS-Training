@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 
 import { requireRole } from '@/modules/auth/authorization'
-import { getCourseByCode, getModulesForCourse, getLessonsForModule, getAssessmentsForCourse } from '@/modules/courses/repository'
+import { getCourseByCode, getModulesForCourse, getLessonsForModule, getAssessmentsForCourse, getAssignedUsersForCourse } from '@/modules/courses/repository'
 import { updateCourseAction, createModuleAction, createLessonAction, updateCourseSettingsAction, createPrePostTestAction, assignCourseToUserAction, bulkAssignCoursesAction } from '@/modules/admin/actions'
 import { getAllUsers } from '@/modules/users/repository'
 import { QuizBuilderClient } from './quiz-builder-client'
@@ -11,6 +11,7 @@ import { LessonItemEditor } from './lesson-item-editor'
 import { AddContentClient } from './add-content-client'
 import { CurriculumSidebarClient } from './curriculum-sidebar-client'
 import { CurriculumOverviewClient } from './curriculum-overview-client'
+import { AssignedLearnersClient } from './assigned-learners-client'
 import { CourseAdminActions } from '../course-admin-actions'
 
 type Props = {
@@ -39,6 +40,8 @@ export default async function AdminCourseStudioPage({ params }: Props) {
   ])
   const allUsers = await getAllUsers()
   if (!course) notFound()
+
+  const assignedLearners = await getAssignedUsersForCourse(course.id)
 
   const canEdit = user.role === 'ADMIN' || course.createdById === user.id
 
@@ -181,11 +184,29 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                       <input type="radio" name="visibility" value="PRIVATE" defaultChecked={visibility === 'PRIVATE'} />
                       <div className="visibility-card">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                        <strong>Private</strong>
-                        <p>Only visible when assigned</p>
+                        <strong>Private (Assigned Only)</strong>
+                        <p>Restricted strictly to assigned officers</p>
                       </div>
                     </label>
                   </div>
+
+                  {visibility === 'PUBLIC' && (
+                    <div style={{ marginTop: '0.85rem', padding: '0.85rem 1rem', borderRadius: '8px', backgroundColor: '#fffbeb', border: '1px solid #fef3c7', fontSize: '0.85rem', color: '#92400e', display: 'flex', alignItems: 'flex-start', gap: '0.6rem' }}>
+                      <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>⚠️</span>
+                      <div style={{ lineHeight: 1.45 }}>
+                        <strong>Open Access Notice:</strong> This course is currently <strong>Public</strong>. All NAFDAC officers can view lessons and take assessments in the open Course Catalogue without prior assignment. If this training is an SOP or restricted curriculum, change this setting to <strong>Private</strong>.
+                      </div>
+                    </div>
+                  )}
+
+                  {visibility === 'PRIVATE' && (
+                    <div style={{ marginTop: '0.85rem', padding: '0.85rem 1rem', borderRadius: '8px', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', fontSize: '0.85rem', color: '#166534', display: 'flex', alignItems: 'flex-start', gap: '0.6rem' }}>
+                      <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>🔒</span>
+                      <div style={{ lineHeight: 1.45 }}>
+                        <strong>Restricted Access Active:</strong> This course is <strong>Private</strong>. Only officers explicitly assigned by an administrator or supervisor can access this course. Unassigned staff cannot open or view this curriculum.
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="premium-input-wrap" style={{ marginTop: '1.5rem' }}>
@@ -314,6 +335,15 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                 </div>
               </form>
             </div>
+
+            {/* ── Enrolled & Assigned Learners Roster ── */}
+            <AssignedLearnersClient
+              courseId={course.id}
+              courseCode={course.code}
+              courseTitle={course.title}
+              learners={assignedLearners}
+              canEdit={canEdit}
+            />
 
             {/* ── Pre-Test & Post-Test ── */}
             <div className="premium-editor-section">

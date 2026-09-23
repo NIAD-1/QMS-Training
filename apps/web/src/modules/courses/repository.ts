@@ -17,6 +17,7 @@ import type {
   AssignmentStatus,
   LessonProgressState,
   StatusTone,
+  CourseAssignedLearner,
 } from './types'
 
 // ── Helpers ──────────────────────────────────────────────────
@@ -569,6 +570,56 @@ export async function getAssignmentsForUser(userId: string): Promise<CourseAssig
 export async function getAllAssignments(): Promise<CourseAssignment[]> {
   const assignments = await prisma.courseAssignment.findMany()
   return assignments.map(mapAssignment)
+}
+
+export async function getAssignedUsersForCourse(courseId: string): Promise<CourseAssignedLearner[]> {
+  if (!courseId || !UUID_REGEX.test(courseId)) return []
+  try {
+    const assignments = await prisma.courseAssignment.findMany({
+      where: { courseId },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            department: true,
+          },
+        },
+        assignedBy: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+      orderBy: { assignedAt: 'desc' },
+    })
+
+    return assignments.map((a) => {
+      const isSelfEnrolled = a.assignedById === a.userId
+      return {
+        id: a.id,
+        userId: a.userId,
+        userName: a.user?.name || 'Unknown Officer',
+        userEmail: a.user?.email || '',
+        department: a.user?.department || null,
+        mandatory: a.mandatory,
+        status: a.status as AssignmentStatus,
+        statusLabel: assignmentLabel(a.status as AssignmentStatus),
+        statusTone: assignmentTone(a.status as AssignmentStatus),
+        assignedAt: a.assignedAt ? a.assignedAt.toISOString() : a.createdAt.toISOString(),
+        dueAt: a.dueAt ? a.dueAt.toISOString() : null,
+        completedAt: a.completedAt ? a.completedAt.toISOString() : null,
+        assignedById: a.assignedById,
+        assignedByName: isSelfEnrolled ? 'Self-Enrolled' : (a.assignedBy?.name || 'Administrator'),
+        isSelfEnrolled,
+      }
+    })
+  } catch (err) {
+    console.error('[getAssignedUsersForCourse] Error:', err)
+    return []
+  }
 }
 
 export async function getUserProgressForCourse(userId: string, courseId: string): Promise<LessonProgress[]> {
