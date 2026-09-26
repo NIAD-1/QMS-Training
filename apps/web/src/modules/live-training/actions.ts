@@ -126,7 +126,7 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
         await queueEmailNotification({
           recipientEmail: invitedUser.email,
           subject: `Private Training Invitation: ${title}`,
-          body: `Hello ${invitedUser.name},\n\nYou have been privately invited to attend a specialized QMS training session:\n\nTitle: ${title}\nCourse: ${course?.title || 'QMS Training'}\nDate & Time: ${startsAt.toLocaleString('en-GB')} (${timezone})\n\n🔑 YOUR PRIVATE INVITE CODE: ${inviteCode}\n\nPlease use your private invite code to access the live session, sign your attendance, and unlock the private recording.\n\nClassroom Link: https://qlms.netlify.app${classroomHref}`,
+          body: `Hello ${invitedUser.name},\n\nYou have been privately invited to attend a specialized QMS training session:\n\nTitle: ${title}\nCourse: ${course?.title || 'QMS Training'}\nDate & Time: ${startsAt.toLocaleString('en-GB')} (${timezone})\n\n🔑 YOUR PRIVATE INVITE CODE: ${inviteCode}\n\nPlease use your private invite code to access the live session, sign your attendance, and unlock the private recording.\n\nClassroom Link: ${process.env.NEXT_PUBLIC_APP_URL || 'https://nafdac-qms-academy.vercel.app'}${classroomHref}`,
           userId: invitedUser.id,
           metadata: { type: 'private_training_invitation', sessionId: session.id, inviteCode },
         })
@@ -258,7 +258,7 @@ export async function registerForTrainingSessionAction(sessionId: string, course
   await queueEmailNotification({
     recipientEmail: user.email,
     subject: `Training registration confirmed: ${session.title}`,
-    body: `Hello ${user.name},\n\nYour registration for "${session.title}" is confirmed.\nStart time: ${new Date(session.startsAt).toLocaleString('en-GB')}.\nClassroom: https://qlms.netlify.app/dashboard/live/${sessionId}\nPlease sign attendance from the portal during the session.`,
+    body: `Hello ${user.name},\n\nYour registration for "${session.title}" is confirmed.\nStart time: ${new Date(session.startsAt).toLocaleString('en-GB')}.\nClassroom: ${process.env.NEXT_PUBLIC_APP_URL || 'https://nafdac-qms-academy.vercel.app'}/dashboard/live/${sessionId}\nPlease sign attendance from the portal during the session.`,
     userId: user.id,
     metadata: { type: 'live_training_registration', sessionId, courseId },
   })

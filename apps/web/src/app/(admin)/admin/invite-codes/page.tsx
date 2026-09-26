@@ -9,6 +9,8 @@ import {
   revokeInviteCodeAction,
 } from '@/modules/auth/actions'
 
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://nafdac-qms-academy.vercel.app'
+
 function getStaffInstructionsText(code: string, courseCode?: string, courseTitle?: string) {
   const courseHeader = courseTitle
     ? `${courseCode ? `${courseCode} — ` : ''}${courseTitle}`
@@ -24,7 +26,7 @@ Dear Officer,
 You are hereby invited and required to complete the following mandatory QMS training course on the official NAFDAC Training Portal:
 
 📚 COURSE: ${courseHeader}
-🔗 DIRECT ENROLLMENT LINK: https://qlms.netlify.app/login?invite=${code}
+🔗 DIRECT ENROLLMENT LINK: ${APP_URL}/login?invite=${code}
 🔑 INVITE CODE: ${code}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -32,7 +34,7 @@ You are hereby invited and required to complete the following mandatory QMS trai
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 STEP 1: ACTIVATE YOUR ACCOUNT WITH YOUR INVITE CODE
-1. Click the direct link above or visit: https://qlms.netlify.app/login
+1. Click the direct link above or visit: ${APP_URL}/login
 2. Select the "First-Time Activation" tab (auto-filled if using direct link).
 3. Enter your official NAFDAC email address (e.g. name.surname@nafdac.gov.ng).
 4. Create a secure personal password (minimum 8 characters, at least 1 uppercase letter and 1 number).
@@ -60,7 +62,7 @@ STEP 5: EARN & DOWNLOAD YOUR OFFICIAL CERTIFICATE 🎓
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 PORTAL SUPPORT:
 If you experience any difficulties, contact the QMS Secretariat at:
-Email: qms.office@nafdac.gov.ng | Portal: https://qlms.netlify.app
+Email: qms.office@nafdac.gov.ng | Portal: ${APP_URL}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`
 }
 
@@ -446,7 +448,7 @@ export default function InviteCodesPage() {
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText(`https://qlms.netlify.app/login?invite=${newCode}`)
+                  navigator.clipboard.writeText(`${APP_URL}/login?invite=${newCode}`)
                   setCopyNotice(`✓ Copied direct link to clipboard!`)
                   setTimeout(() => setCopyNotice(''), 3000)
                 }}
@@ -465,12 +467,12 @@ export default function InviteCodesPage() {
 
             <div style={{ backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '0.75rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '0.85rem', color: '#0369a1', fontFamily: 'monospace', wordBreak: 'break-all' }}>
-                https://qlms.netlify.app/login?invite={newCode}
+                {APP_URL}/login?invite={newCode}
               </span>
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText(`https://qlms.netlify.app/login?invite=${newCode}`)
+                  navigator.clipboard.writeText(`${APP_URL}/login?invite=${newCode}`)
                   setCopyNotice(`✓ Copied direct link to clipboard!`)
                   setTimeout(() => setCopyNotice(''), 3000)
                 }}

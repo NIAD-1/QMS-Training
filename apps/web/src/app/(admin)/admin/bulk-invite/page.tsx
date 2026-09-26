@@ -27,6 +27,7 @@ type StaffRecipient = {
 
 const BATCH_SIZE = 10
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://nafdac-qms-academy.vercel.app'
 
 function getStaffInstructionsText(code: string, courseCode?: string, courseTitle?: string) {
   const courseHeader = courseTitle
@@ -43,7 +44,7 @@ Dear Officer,
 You are hereby invited and required to complete the following mandatory QMS training course on the official NAFDAC Training Portal:
 
 📚 COURSE: ${courseHeader}
-🔗 DIRECT ENROLLMENT LINK: https://qlms.netlify.app/login?invite=${code}
+🔗 DIRECT ENROLLMENT LINK: ${APP_URL}/login?invite=${code}
 🔑 INVITE CODE: ${code}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -51,7 +52,7 @@ You are hereby invited and required to complete the following mandatory QMS trai
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 STEP 1: ACTIVATE YOUR ACCOUNT WITH YOUR INVITE CODE
-1. Click the direct link above or visit: https://qlms.netlify.app/login
+1. Click the direct link above or visit: ${APP_URL}/login
 2. Select the "First-Time Activation" tab (auto-filled if using direct link).
 3. Enter your official NAFDAC email address (e.g. name.surname@nafdac.gov.ng).
 4. Create a secure personal password (minimum 8 characters, at least 1 uppercase letter and 1 number).
@@ -80,7 +81,7 @@ STEP 5: EARN & DOWNLOAD YOUR OFFICIAL CERTIFICATE 🎓
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 PORTAL SUPPORT:
 If you experience any difficulties, contact the QMS Secretariat at:
-Email: qms.office@nafdac.gov.ng | Portal: https://qlms.netlify.app
+Email: qms.office@nafdac.gov.ng | Portal: ${APP_URL}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`
 }
 
@@ -503,13 +504,13 @@ export default function BulkInvitePage() {
                     <input
                       type="text"
                       readOnly
-                      value={`https://qlms.netlify.app/login?invite=${completedInviteCode}`}
+                      value={`${APP_URL}/login?invite=${completedInviteCode}`}
                       style={{ width: '100%', fontSize: '0.8rem', padding: '0.35rem 0.5rem', backgroundColor: '#fff', border: '1px solid #cbd5e1', borderRadius: '6px', color: '#334155' }}
                     />
                     <button
                       type="button"
                       onClick={() => {
-                        navigator.clipboard.writeText(`https://qlms.netlify.app/login?invite=${completedInviteCode}`)
+                        navigator.clipboard.writeText(`${APP_URL}/login?invite=${completedInviteCode}`)
                         setCopyNotice('✓ Copied direct link to clipboard')
                         setTimeout(() => setCopyNotice(''), 3000)
                       }}
@@ -775,7 +776,7 @@ export default function BulkInvitePage() {
           <p style={{ margin: '0 0 0.4rem', fontWeight: 700, color: '#0f2d59' }}>🏛️ Official NAFDAC QMS Training Invitation</p>
           <ul style={{ margin: 0, paddingLeft: '1.2rem', lineHeight: 1.7 }}>
             <li><strong>Assigned Training Title:</strong> The exact course you selected above.</li>
-            <li><strong>Step 1 (Login):</strong> Direct link to access the portal at <code>qlms.netlify.app</code> with their NAFDAC email.</li>
+            <li><strong>Step 1 (Login):</strong> Direct link to access the portal at <code>nafdac-qms-academy.vercel.app</code> with their NAFDAC email.</li>
             <li><strong>Step 2 (Pre-Test):</strong> Complete the diagnostic pre-test assessment to unlock the lesson.</li>
             <li><strong>Step 3 (Study):</strong> Watch the video lecture and review the SOP presentation slides.</li>
             <li><strong>Step 4 (Post-Test):</strong> Pass the final mastery post-test assessment (70%+).</li>
@@ -794,7 +795,7 @@ export default function BulkInvitePage() {
           <li><strong>Auto-Creation:</strong> Any email not already registered has an active account automatically created.</li>
           <li><strong>Instant Enrollment:</strong> Mandatory training is assigned immediately to their learning record.</li>
           <li><strong>Email Invitation:</strong> Official NAFDAC invitation emails are dispatched with login link and instructions.</li>
-          <li><strong>Dashboard Ready:</strong> When staff sign in at <a href="https://qlms.netlify.app" target="_blank" rel="noreferrer" style={{ color: '#059669', fontWeight: 600 }}>qlms.netlify.app</a>, the course is waiting under <strong>&quot;My Assigned Training&quot;</strong>.</li>
+          <li><strong>Dashboard Ready:</strong> When staff sign in at <a href={APP_URL} target="_blank" rel="noreferrer" style={{ color: '#059669', fontWeight: 600 }}>{APP_URL}</a>, the course is waiting under <strong>&quot;My Assigned Training&quot;</strong>.</li>
         </ul>
       </section>
 

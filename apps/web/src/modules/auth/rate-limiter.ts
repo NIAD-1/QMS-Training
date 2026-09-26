@@ -16,7 +16,7 @@ export type RateLimitResult = {
 
 /**
  * Extracts the real client IP address from request headers.
- * Supports Netlify edge headers, Cloudflare, standard proxies, and local development.
+ * Supports Vercel edge headers, Cloudflare, standard proxies, and local development.
  */
 export async function getClientIp(): Promise<string> {
   try {
@@ -27,6 +27,7 @@ export async function getClientIp(): Promise<string> {
     }
     return (
       reqHeaders.get('x-nf-client-connection-ip') ||
+      reqHeaders.get('x-vercel-forwarded-for') ||
       reqHeaders.get('x-real-ip') ||
       reqHeaders.get('cf-connecting-ip') ||
       '127.0.0.1'

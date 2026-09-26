@@ -98,7 +98,13 @@ export function getBaseTemplate(title: string, content: string, callToAction?: {
   `
 }
 
-export function courseAssignmentTemplate(userName: string, courseTitle: string, courseUrl: string) {
+export function courseAssignmentTemplate(
+  userName: string,
+  courseTitle: string,
+  courseUrl: string,
+  portalUrl: string = process.env.NEXT_PUBLIC_APP_URL || 'https://nafdac-qms-academy.vercel.app'
+) {
+  const portalDisplay = portalUrl.replace(/^https?:\/\//, '')
   const content = `
     <h2 style="color: ${NAFDAC_BLUE}; margin-top: 0; font-size: 20px;">New Training Assigned</h2>
     <p>Dear <strong>${userName}</strong>,</p>
@@ -109,7 +115,7 @@ export function courseAssignmentTemplate(userName: string, courseTitle: string, 
     
     <div style="background-color: #e0f2fe; border: 1px solid #bae6fd; padding: 16px; border-radius: 6px; margin: 24px 0;">
       <h4 style="margin: 0 0 12px 0; color: #0369a1; font-size: 15px;">Login Instructions</h4>
-      <p style="margin: 0 0 8px 0; font-size: 14px; color: #0f172a;"><strong>Portal URL:</strong> <a href="https://qlms.netlify.app" style="color: #0284c7; text-decoration: none;">qlms.netlify.app</a></p>
+      <p style="margin: 0 0 8px 0; font-size: 14px; color: #0f172a;"><strong>Portal URL:</strong> <a href="${portalUrl}" style="color: #0284c7; text-decoration: none;">${portalDisplay}</a></p>
       <p style="margin: 0; font-size: 14px; color: #0f172a;"><strong>Default Password:</strong> <code>Nafdac@2024</code></p>
       <p style="margin: 8px 0 0 0; font-size: 12px; color: #64748b;">(If you have already changed your password, please use your personalized password instead).</p>
     </div>
@@ -279,4 +285,35 @@ export function bulkTrainingInviteTemplate(userName: string, courseTitle: string
     </p>
   `
   return getBaseTemplate(`NAFDAC Training Invitation: ${courseTitle}`, content, { text: 'Go to Training Portal & Start', url: loginUrl })
+}
+
+export function platformMigrationTemplate(userName: string, newPortalUrl: string) {
+  const content = `
+    <h2 style="color: ${NAFDAC_BLUE}; margin-top: 0; font-size: 20px;">Important Platform Update</h2>
+    <p>Dear <strong>${userName}</strong>,</p>
+    <p>We are writing to inform you that the <strong>NAFDAC QMS Academy</strong> training portal has been migrated to a new, faster, and more reliable hosting platform.</p>
+
+    <div style="background-color: #ecfdf5; border-left: 4px solid #10b981; padding: 16px; margin: 24px 0; border-radius: 0 4px 4px 0;">
+      <h4 style="margin: 0 0 8px 0; color: #059669; font-size: 15px;">✅ Your Data is Completely Safe</h4>
+      <p style="margin: 0; font-size: 14px; color: #0f172a;">All your training records, certificates, assessment scores, course progress, and account information are <strong>fully intact</strong>. Nothing has been lost or changed.</p>
+    </div>
+
+    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 16px; border-radius: 6px; margin: 24px 0;">
+      <h4 style="margin: 0 0 12px 0; color: ${NAFDAC_BLUE}; font-size: 15px;">What You Need to Know</h4>
+      <ul style="margin: 0; padding-left: 20px; color: #334155; font-size: 14px; line-height: 1.8;">
+        <li><strong>New Portal URL:</strong> <a href="${newPortalUrl}" style="color: #0284c7; text-decoration: none; font-weight: 600;">${newPortalUrl.replace('https://', '')}</a></li>
+        <li><strong>Your login credentials</strong> remain the same — use your existing NAFDAC email and password</li>
+        <li><strong>All assigned courses</strong> and progress are exactly where you left off</li>
+        <li><strong>All certificates</strong> you have earned remain valid and verifiable</li>
+      </ul>
+    </div>
+
+    <p style="font-size: 14px; color: #334155;">No action is required on your part. Simply use the new link above to access the portal and continue your learning journey.</p>
+
+    <p style="font-size: 13px; color: #64748b; line-height: 1.5;">
+      If you experience any issues accessing the platform, please contact us at
+      <a href="mailto:qms.office@nafdac.gov.ng" style="color: #0284c7; text-decoration: none;">qms.office@nafdac.gov.ng</a>.
+    </p>
+  `
+  return getBaseTemplate('Important: NAFDAC QMS Academy Has Moved', content, { text: 'Access the New Portal', url: newPortalUrl })
 }

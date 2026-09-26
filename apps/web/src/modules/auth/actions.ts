@@ -318,7 +318,7 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
     }
 
     // Send confirmation email with direct login link
-    const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qlms.netlify.app'
+    const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://nafdac-qms-academy.vercel.app'
     const loginLink = `${appBaseUrl}/login?email=${encodeURIComponent(email)}&activated=1`
 
     try {
@@ -666,7 +666,7 @@ export async function requestMagicLinkAction(formData: FormData) {
       },
     })
     
-    const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qlms.netlify.app'
+    const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://nafdac-qms-academy.vercel.app'
     const magicLink = `${appBaseUrl}/auth/verify?token=${token}&email=${encodeURIComponent(email)}`
     
     try {

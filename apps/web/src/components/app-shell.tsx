@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { LogoutForm } from '@/components/logout-form'
 import { Breadcrumbs } from '@/components/breadcrumbs'
 import { RoleBadge } from '@/components/role-badge'
+import { AnnouncementBanner } from '@/components/announcement-banner'
 import { getUnreadNotificationCount } from '@/modules/notifications/repository'
 import type { SessionUser } from '@/modules/users/types'
 
@@ -80,6 +81,8 @@ export async function AppShell({ user, children }: { user: SessionUser, children
       </header>
 
       <Breadcrumbs />
+
+      <AnnouncementBanner />
 
       <main className="portal-main portal-main-full" id="main-content" role="main" tabIndex={-1}>
         {children}

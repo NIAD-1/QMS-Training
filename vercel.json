@@ -1,0 +1,6 @@
+{
+  "buildCommand": "npx prisma generate --schema=../../db/schema/schema.prisma && next build",
+  "installCommand": "npm install",
+  "framework": "nextjs",
+  "outputDirectory": ".next"
+}
