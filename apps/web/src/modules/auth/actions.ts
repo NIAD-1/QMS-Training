@@ -518,7 +518,7 @@ export async function loginWithPasswordAction(formData: FormData) {
         })
         return {
           success: false,
-          error: 'Incorrect password. If this is your first time signing in, please use the default password from your invitation email (Nafdac@2024).',
+          error: 'Incorrect password. Please verify your credentials or check your invitation email.',
         }
       }
     }

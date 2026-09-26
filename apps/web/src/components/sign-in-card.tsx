@@ -754,18 +754,6 @@ export function SignInCard() {
       {/* ────────────────────────────────────────────────────────── */}
       {tab === 'PASSWORD' && (
         <form onSubmit={handlePasswordLogin} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
-          <div style={{
-            backgroundColor: '#e0f2fe',
-            border: '1px solid #bae6fd',
-            borderRadius: '8px',
-            padding: '0.75rem 0.9rem',
-            fontSize: '0.82rem',
-            color: '#0369a1',
-            lineHeight: 1.45,
-          }}>
-            📩 <strong>Assigned Staff:</strong> Enter your official NAFDAC email and the default password sent in your email (<code>Nafdac@2024</code>).
-          </div>
-
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
             <label htmlFor="login-email" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
               Staff Email Address
