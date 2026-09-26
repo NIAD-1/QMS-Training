@@ -102,7 +102,7 @@ export function courseAssignmentTemplate(
   userName: string,
   courseTitle: string,
   courseUrl: string,
-  portalUrl: string = process.env.NEXT_PUBLIC_APP_URL || 'https://nafdac-qms-academy.vercel.app'
+  portalUrl: string = process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'
 ) {
   const portalDisplay = portalUrl.replace(/^https?:\/\//, '')
   const content = `

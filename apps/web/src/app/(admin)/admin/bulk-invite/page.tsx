@@ -27,7 +27,7 @@ type StaffRecipient = {
 
 const BATCH_SIZE = 10
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://nafdac-qms-academy.vercel.app'
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'
 
 function getStaffInstructionsText(code: string, courseCode?: string, courseTitle?: string) {
   const courseHeader = courseTitle
@@ -776,7 +776,7 @@ export default function BulkInvitePage() {
           <p style={{ margin: '0 0 0.4rem', fontWeight: 700, color: '#0f2d59' }}>🏛️ Official NAFDAC QMS Training Invitation</p>
           <ul style={{ margin: 0, paddingLeft: '1.2rem', lineHeight: 1.7 }}>
             <li><strong>Assigned Training Title:</strong> The exact course you selected above.</li>
-            <li><strong>Step 1 (Login):</strong> Direct link to access the portal at <code>nafdac-qms-academy.vercel.app</code> with their NAFDAC email.</li>
+            <li><strong>Step 1 (Login):</strong> Direct link to access the portal at <code>qms-training-web.vercel.app</code> with their NAFDAC email.</li>
             <li><strong>Step 2 (Pre-Test):</strong> Complete the diagnostic pre-test assessment to unlock the lesson.</li>
             <li><strong>Step 3 (Study):</strong> Watch the video lecture and review the SOP presentation slides.</li>
             <li><strong>Step 4 (Post-Test):</strong> Pass the final mastery post-test assessment (70%+).</li>

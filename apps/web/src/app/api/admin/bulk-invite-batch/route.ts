@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
       }).catch(() => null)
     }
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://nafdac-qms-academy.vercel.app'
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'
     const results = {
       total: emails.length,
       created: 0,

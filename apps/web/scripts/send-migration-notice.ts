@@ -16,7 +16,7 @@ import { platformMigrationTemplate } from '../src/lib/email-templates.js'
 
 const prisma = new PrismaClient()
 
-const NEW_PORTAL_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://nafdac-qms-academy.vercel.app'
+const NEW_PORTAL_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'
 
 const NOTIFICATION_TITLE = '🔄 Platform Migration — Your Data is Safe'
 const NOTIFICATION_BODY = 

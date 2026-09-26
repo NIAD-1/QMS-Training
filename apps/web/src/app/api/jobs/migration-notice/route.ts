@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/modules/auth/session'
+import { sendEmail } from '@/lib/email-sender'
 import { platformMigrationTemplate } from '@/lib/email-templates'
 
-const NEW_PORTAL_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://nafdac-qms-academy.vercel.app'
+const NEW_PORTAL_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'
 
 const NOTIFICATION_TITLE = '🔄 Platform Migration — Your Data is Safe'
 const NOTIFICATION_BODY =
@@ -43,13 +44,14 @@ export async function POST() {
   })
 
   let inAppSuccess = 0
-  let emailQueued = 0
+  let emailsSent = 0
+  let emailsFailed = 0
   let errors = 0
   const errorDetails: string[] = []
 
   for (const user of users) {
     try {
-      // Create in-app notification
+      // 1. Create in-app notification
       await prisma.notification.create({
         data: {
           userId: user.id,
@@ -62,19 +64,29 @@ export async function POST() {
       })
       inAppSuccess++
 
-      // Queue email notification
+      // 2. Send email via Power Automate webhook (or SMTP fallback)
+      const cleanEmail = user.email.trim().toLowerCase()
       const emailHtml = platformMigrationTemplate(user.name, NEW_PORTAL_URL)
+      const sent = await sendEmail(cleanEmail, EMAIL_SUBJECT, emailHtml)
+
+      // 3. Record in email_notifications table
       await prisma.emailNotification.create({
         data: {
           userId: user.id,
-          recipientEmail: user.email.trim().toLowerCase(),
+          recipientEmail: cleanEmail,
           subject: EMAIL_SUBJECT,
           body: emailHtml,
-          status: 'QUEUED',
+          status: sent ? 'SENT' : 'QUEUED',
           metadata: { type: 'platform_migration' },
+          sentAt: sent ? new Date() : null,
         },
       })
-      emailQueued++
+
+      if (sent) {
+        emailsSent++
+      } else {
+        emailsFailed++
+      }
     } catch (err) {
       errors++
       errorDetails.push(`${user.email}: ${err instanceof Error ? err.message : String(err)}`)
@@ -86,10 +98,11 @@ export async function POST() {
     summary: {
       totalUsers: users.length,
       inAppNotificationsSent: inAppSuccess,
-      emailsQueued: emailQueued,
+      emailsSent,
+      emailsFailed,
       errors,
       errorDetails: errorDetails.length > 0 ? errorDetails : undefined,
     },
-    message: `Migration notice sent to ${inAppSuccess} users. ${emailQueued} emails queued for delivery.`,
+    message: `Migration notice sent to ${inAppSuccess} users. ${emailsSent} emails delivered via Power Automate, ${emailsFailed} queued for retry.`,
   })
 }

@@ -478,7 +478,7 @@ export async function autoIssueCertificate(userId: string, courseId: string, for
         const shouldSend = forceResendEmail || (!alreadySent && !recentAttempt)
 
         if (shouldSend) {
-          const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://nafdac-qms-academy.vercel.app'
+          const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'
           const verifyUrl = `${baseUrl}/verify/${cert.verificationToken}`
           const displayName = user?.name && !user.name.includes('@')
             ? user.name

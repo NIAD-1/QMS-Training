@@ -9,7 +9,7 @@ import {
   revokeInviteCodeAction,
 } from '@/modules/auth/actions'
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://nafdac-qms-academy.vercel.app'
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'
 
 function getStaffInstructionsText(code: string, courseCode?: string, courseTitle?: string) {
   const courseHeader = courseTitle
