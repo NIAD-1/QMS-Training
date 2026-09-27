@@ -305,6 +305,7 @@ export function platformMigrationTemplate(userName: string, newPortalUrl: string
         <li><strong>Your login credentials</strong> remain the same — use your existing NAFDAC email and password</li>
         <li><strong>All assigned courses</strong> and progress are exactly where you left off</li>
         <li><strong>All certificates</strong> you have earned remain valid and verifiable</li>
+        <li><strong>First-time staff:</strong> If you haven't activated your account yet, your existing <strong>Invite Code remains 100% valid</strong>. Simply switch to the <em>Invite Code Activation</em> tab on the new portal to get started.</li>
       </ul>
     </div>
 
