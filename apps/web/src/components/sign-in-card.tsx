@@ -6,10 +6,11 @@ import {
   verifyInviteCodeAction,
   activateStaffAccountWithPasswordAction,
   loginWithPasswordAction,
+  requestMagicLinkAction,
 } from '@/modules/auth/actions'
 import { NAFDAC_DIRECTORATES, DIRECTORATE_LABELS } from '@/lib/constants/directorates'
 
-type AuthTab = 'INVITE' | 'PASSWORD'
+type AuthTab = 'INVITE' | 'PASSWORD' | 'FORGOT_PASSWORD'
 type InviteStep = 'VERIFY_CODE' | 'SET_PASSWORD' | 'SUCCESS'
 
 export function SignInCard() {
@@ -183,6 +184,29 @@ export function SignInCard() {
       }
     } catch {
       setError('A system update was recently deployed. Please refresh your browser (Cmd + Shift + R) and try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // ── 4. Self-Service Forgot Password (Magic Link) ──
+  async function handleForgotPassword(e: React.FormEvent) {
+    e.preventDefault()
+    setError('')
+    setSuccessMsg('')
+    setLoading(true)
+
+    try {
+      const formData = new FormData()
+      formData.set('email', email)
+      const res = await requestMagicLinkAction(formData)
+      if (res.success) {
+        setSuccessMsg(res.message || `A secure login link has been sent to ${email}. Please check your inbox.`)
+      } else {
+        setError(res.error || 'Failed to send login link.')
+      }
+    } catch {
+      setError('Unable to send password reset link. Please check your internet connection.')
     } finally {
       setLoading(false)
     }
@@ -813,6 +837,28 @@ export function SignInCard() {
                 width: '100%',
               }}
             />
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.2rem' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setError('')
+                  setSuccessMsg('')
+                  setTab('FORGOT_PASSWORD')
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#0f5132',
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  padding: 0,
+                  textDecoration: 'underline',
+                }}
+              >
+                Forgot your password?
+              </button>
+            </div>
           </div>
 
           <button
@@ -860,6 +906,98 @@ export function SignInCard() {
               }}
             >
               Activate with Invite Code →
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* ────────────────────────────────────────────────────────── */}
+      {/* TAB 3: SELF-SERVICE FORGOT PASSWORD                         */}
+      {/* ────────────────────────────────────────────────────────── */}
+      {tab === 'FORGOT_PASSWORD' && (
+        <form onSubmit={handleForgotPassword} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+          <div style={{
+            backgroundColor: '#f0fdf4',
+            border: '1px solid #bbf7d0',
+            borderRadius: '8px',
+            padding: '0.85rem 1rem',
+            fontSize: '0.84rem',
+            color: '#166534',
+            lineHeight: 1.5,
+          }}>
+            🔐 <strong>Self-Service Password Reset:</strong> Enter your official NAFDAC email address below. We will send a secure one-time login link directly to your inbox so you can access your account and reset your password.
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+            <label htmlFor="forgot-email" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
+              Official NAFDAC Email Address
+            </label>
+            <input
+              id="forgot-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="e.g. officer@nafdac.gov.ng"
+              required
+              autoComplete="email"
+              disabled={loading}
+              style={{
+                padding: '0.8rem 1rem',
+                borderRadius: '8px',
+                border: '1px solid #cbd5e1',
+                fontSize: '0.95rem',
+                backgroundColor: '#ffffff',
+                color: '#0f172a',
+                outline: 'none',
+                width: '100%',
+              }}
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            style={{
+              marginTop: '0.35rem',
+              padding: '0.9rem 1.5rem',
+              borderRadius: '8px',
+              backgroundColor: '#0f5132',
+              color: '#ffffff',
+              fontWeight: 800,
+              fontSize: '0.98rem',
+              border: 'none',
+              cursor: loading ? 'not-allowed' : 'pointer',
+              opacity: loading ? 0.7 : 1,
+              width: '100%',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              gap: '0.5rem',
+              boxShadow: '0 2px 6px rgba(15, 81, 50, 0.2)',
+            }}
+          >
+            {loading ? 'Sending Link…' : '📧 Send Password Reset Link'}
+          </button>
+
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '0.82rem', marginTop: '0.4rem' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setTab('PASSWORD')
+                setError('')
+                setSuccessMsg('')
+              }}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#64748b',
+                cursor: 'pointer',
+                fontWeight: 600,
+                padding: '0.25rem 0.5rem',
+                textDecoration: 'underline',
+              }}
+            >
+              ← Back to Password Sign-In
             </button>
           </div>
         </form>

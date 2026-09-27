@@ -5,7 +5,8 @@ import crypto from 'crypto'
 import { prisma } from '@/lib/prisma'
 import { queueEmailNotification } from '@/modules/notifications/email-queue'
 import { createSessionCookie, clearSessionCookie, getCurrentUser } from './session'
-import { requireRole } from './authorization'
+import { requireRole, requireUser } from './authorization'
+import { passwordResetMagicLinkTemplate } from '@/lib/email-templates'
 
 function escapeHtml(str: string): string {
   return String(str)
@@ -670,18 +671,11 @@ export async function requestMagicLinkAction(formData: FormData) {
     const magicLink = `${appBaseUrl}/auth/verify?token=${token}&email=${encodeURIComponent(email)}`
     
     try {
+      const emailBody = passwordResetMagicLinkTemplate(user.name || 'Officer', magicLink)
       await queueEmailNotification({
         recipientEmail: email,
-        subject: 'NAFDAC QMS Academy - Login Link',
-        body: `
-          <h2>Welcome to NAFDAC QMS Academy</h2>
-          <p>Click the link below to log in (valid for 15 minutes):</p>
-          <a href="${magicLink}" style="display: inline-block; padding: 12px 24px; background-color: #059669; color: white; text-decoration: none; border-radius: 6px; margin: 20px 0; font-weight: 600;">Log In to NAFDAC QMS Academy</a>
-          <p>If you didn't request this link, please ignore this email.</p>
-          <p><strong>Security Note:</strong> This link can only be used once and will expire in 15 minutes.</p>
-          <hr/>
-          <p style="color: #666; font-size: 12px;">NAFDAC Quality Management System Academy</p>
-        `,
+        subject: 'NAFDAC QMS Academy - Password Reset & Access Link',
+        body: emailBody,
         userId: user.id,
         metadata: { type: 'MAGIC_LINK', email },
       })
@@ -1034,3 +1028,34 @@ export async function logoutAction() {
   await clearSessionCookie()
   return { success: true }
 }
+
+export async function changePasswordAction(formData: FormData) {
+  try {
+    const user = await requireUser()
+    const newPassword = (formData.get('newPassword') as string)?.trim()
+    const confirmPassword = (formData.get('confirmPassword') as string)?.trim()
+
+    if (!newPassword || newPassword.length < 6) {
+      return { success: false, error: 'Password must be at least 6 characters long.' }
+    }
+    if (newPassword !== confirmPassword) {
+      return { success: false, error: 'Passwords do not match.' }
+    }
+
+    await saveUserPasswordCredential(user.id, user.email, newPassword)
+
+    await logAuditAction({
+      action: 'PASSWORD_CHANGED',
+      entityType: 'USER',
+      entityId: user.id,
+      actorUserId: user.id,
+      metadata: { email: user.email },
+    }).catch(() => null)
+
+    return { success: true, message: 'Password updated successfully! You can now use your new password.' }
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : String(error)
+    return { success: false, error: errMsg || 'Failed to update password.' }
+  }
+}
+

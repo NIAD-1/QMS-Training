@@ -318,3 +318,27 @@ export function platformMigrationTemplate(userName: string, newPortalUrl: string
   `
   return getBaseTemplate('Important: NAFDAC QMS Academy Has Moved', content, { text: 'Access the New Portal', url: newPortalUrl })
 }
+
+export function passwordResetMagicLinkTemplate(userName: string, magicLinkUrl: string) {
+  const content = `
+    <h2 style="color: ${NAFDAC_BLUE}; margin-top: 0; font-size: 20px;">Password Reset & Access Link</h2>
+    <p>Dear <strong>${userName}</strong>,</p>
+    <p>We received a request to access your <strong>NAFDAC QMS Academy</strong> account or reset your password.</p>
+    
+    <div style="background-color: #f0fdf4; border-left: 4px solid #10b981; padding: 16px; margin: 24px 0; border-radius: 0 4px 4px 0;">
+      <h4 style="margin: 0 0 8px 0; color: #166534; font-size: 15px;">🔐 One-Time Secure Login Link</h4>
+      <p style="margin: 0; font-size: 14px; color: #0f172a;">Click the button below to log into the academy securely without your password. Once logged in, you can update your password under your Profile settings.</p>
+    </div>
+
+    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 6px; margin: 20px 0; font-size: 13px; color: #64748b;">
+      ⚠️ <strong>Security Note:</strong> This link is single-use and will automatically expire in <strong>15 minutes</strong>. If you did not request this link, you can safely ignore this email.
+    </div>
+
+    <p style="font-size: 13px; color: #64748b; line-height: 1.5;">
+      If you need additional assistance, please reach out to the QMS Secretariat at
+      <a href="mailto:qms.office@nafdac.gov.ng" style="color: #0284c7; text-decoration: none;">qms.office@nafdac.gov.ng</a>.
+    </p>
+  `
+  return getBaseTemplate('Password Reset - NAFDAC QMS Academy', content, { text: 'Log In & Access Account', url: magicLinkUrl })
+}
+

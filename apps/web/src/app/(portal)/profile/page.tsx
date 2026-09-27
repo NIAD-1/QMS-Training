@@ -4,6 +4,7 @@ import { getCertificatesForUser, getCourseById } from '@/modules/courses/reposit
 import { RoleBadge } from '@/components/role-badge'
 import { formatDirectorateName } from '@/lib/constants/directorates'
 import { ProfileForm } from '@/components/profile/profile-form'
+import { ChangePasswordForm } from '@/components/profile/change-password-form'
 
 export default async function ProfilePage() {
   const user = await requireUser()
@@ -79,6 +80,30 @@ export default async function ProfilePage() {
         </div>
 
         <ProfileForm initialUser={user} />
+      </section>
+
+      {/* Change Password Section */}
+      <section
+        style={{
+          background: '#ffffff',
+          borderRadius: '16px',
+          border: '1px solid #e2e8f0',
+          padding: '2rem',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+          marginBottom: '2rem',
+        }}
+      >
+        <div style={{ borderBottom: '1px solid #f1f5f9', paddingBottom: '1.25rem', marginBottom: '1.5rem' }}>
+          <p className="panel-label">Security Settings</p>
+          <h3 style={{ margin: '0.25rem 0 0', fontSize: '1.2rem', color: '#0f172a' }}>
+            Change Your Password
+          </h3>
+          <p style={{ margin: '0.4rem 0 0', fontSize: '0.85rem', color: '#64748b' }}>
+            Update your personal password for logging into the NAFDAC QMS Training Portal.
+          </p>
+        </div>
+
+        <ChangePasswordForm />
       </section>
 
       {/* Verified Certificates Connection Status */}
