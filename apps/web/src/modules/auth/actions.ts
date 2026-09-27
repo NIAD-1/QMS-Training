@@ -668,13 +668,13 @@ export async function requestMagicLinkAction(formData: FormData) {
     })
     
     const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'
-    const magicLink = `${appBaseUrl}/auth/verify?token=${token}&email=${encodeURIComponent(email)}`
+    const magicLink = `${appBaseUrl}/auth/verify?token=${token}&email=${encodeURIComponent(email)}&reset=1`
     
     try {
       const emailBody = passwordResetMagicLinkTemplate(user.name || 'Officer', magicLink)
       await queueEmailNotification({
         recipientEmail: email,
-        subject: 'NAFDAC QMS Academy - Password Reset & Access Link',
+        subject: 'Action Required: Reset & Register Your New Password - NAFDAC QMS Academy',
         body: emailBody,
         userId: user.id,
         metadata: { type: 'MAGIC_LINK', email },
@@ -791,10 +791,12 @@ export async function verifyMagicLinkAction(formData: FormData) {
       },
     })
     
+    const isReset = formData.get('reset') === '1'
+    
     return {
       success: true,
-      message: 'Login successful!',
-      redirectUrl: '/dashboard',
+      message: isReset ? 'Identity verified! Redirecting to set your new password...' : 'Login successful!',
+      redirectUrl: isReset ? '/profile?reset=1' : '/dashboard',
     }
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error)

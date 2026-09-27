@@ -1,9 +1,13 @@
 'use client'
 
 import { useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { changePasswordAction } from '@/modules/auth/actions'
 
 export function ChangePasswordForm() {
+  const searchParams = useSearchParams()
+  const isResetFlow = searchParams?.get('reset') === '1'
+
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -34,7 +38,7 @@ export function ChangePasswordForm() {
 
       const res = await changePasswordAction(formData)
       if (res.success) {
-        setSuccessMsg(res.message || 'Password updated successfully!')
+        setSuccessMsg(res.message || 'Password updated successfully! You can now use your new password.')
         setNewPassword('')
         setConfirmPassword('')
       } else {
@@ -49,6 +53,30 @@ export function ChangePasswordForm() {
 
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      {isResetFlow && !successMsg && (
+        <div
+          style={{
+            padding: '1rem 1.25rem',
+            borderRadius: '10px',
+            backgroundColor: '#fefce8',
+            border: '1px solid #fde047',
+            color: '#854d0e',
+            fontSize: '0.9rem',
+            lineHeight: 1.5,
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '0.6rem',
+          }}
+        >
+          <span style={{ fontSize: '1.3rem' }}>🔐</span>
+          <div>
+            <strong>Action Required: Register Your New Password</strong>
+            <div style={{ marginTop: '0.2rem', fontSize: '0.85rem' }}>
+              Welcome back! Please enter and confirm your new personal password below. Once saved, you can use it for all future logins.
+            </div>
+          </div>
+        </div>
+      )}
       {successMsg && (
         <div
           style={{

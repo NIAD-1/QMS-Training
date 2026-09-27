@@ -321,24 +321,34 @@ export function platformMigrationTemplate(userName: string, newPortalUrl: string
 
 export function passwordResetMagicLinkTemplate(userName: string, magicLinkUrl: string) {
   const content = `
-    <h2 style="color: ${NAFDAC_BLUE}; margin-top: 0; font-size: 20px;">Password Reset & Access Link</h2>
+    <h2 style="color: ${NAFDAC_BLUE}; margin-top: 0; font-size: 20px;">Password Reset & Register New Password</h2>
     <p>Dear <strong>${userName}</strong>,</p>
-    <p>We received a request to access your <strong>NAFDAC QMS Academy</strong> account or reset your password.</p>
+    <p>We received a request to reset your password for your <strong>NAFDAC QMS Academy</strong> account.</p>
     
-    <div style="background-color: #f0fdf4; border-left: 4px solid #10b981; padding: 16px; margin: 24px 0; border-radius: 0 4px 4px 0;">
-      <h4 style="margin: 0 0 8px 0; color: #166534; font-size: 15px;">🔐 One-Time Secure Login Link</h4>
-      <p style="margin: 0; font-size: 14px; color: #0f172a;">Click the button below to log into the academy securely without your password. Once logged in, you can update your password under your Profile settings.</p>
+    <div style="background-color: #fefce8; border-left: 4px solid #ca8a04; padding: 16px; margin: 20px 0; border-radius: 0 4px 4px 0;">
+      <h4 style="margin: 0 0 6px 0; color: #854d0e; font-size: 15px;">⚠️ Action Required: Register a New Password</h4>
+      <p style="margin: 0; font-size: 14px; color: #713f12; line-height: 1.5;">To keep your institutional account secure, please log in via the link below and immediately register a new password for future logins.</p>
     </div>
 
-    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 6px; margin: 20px 0; font-size: 13px; color: #64748b;">
-      ⚠️ <strong>Security Note:</strong> This link is single-use and will automatically expire in <strong>15 minutes</strong>. If you did not request this link, you can safely ignore this email.
+    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 16px; border-radius: 8px; margin: 20px 0;">
+      <h4 style="margin: 0 0 10px 0; color: ${NAFDAC_BLUE}; font-size: 14px;">How to complete your password update:</h4>
+      <ol style="margin: 0; padding-left: 20px; color: #334155; font-size: 14px; line-height: 1.8;">
+        <li>Click the green button below: <strong>"Log In & Register New Password"</strong>.</li>
+        <li>You will be taken directly to your <strong>Profile & Security Settings</strong>.</li>
+        <li>Enter and confirm your <strong>new password</strong> (at least 6 characters).</li>
+        <li>Click <strong>"Update Password"</strong> to save your new credentials.</li>
+      </ol>
+    </div>
+
+    <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; padding: 12px 16px; border-radius: 6px; margin: 20px 0; font-size: 13px; color: #166534;">
+      ⏱️ <strong>Security Notice:</strong> This secure single-use link will expire in <strong>15 minutes</strong>. If you did not request this password reset, please notify <a href="mailto:qms.office@nafdac.gov.ng" style="color: #0284c7; text-decoration: none;">qms.office@nafdac.gov.ng</a> immediately.
     </div>
 
     <p style="font-size: 13px; color: #64748b; line-height: 1.5;">
-      If you need additional assistance, please reach out to the QMS Secretariat at
-      <a href="mailto:qms.office@nafdac.gov.ng" style="color: #0284c7; text-decoration: none;">qms.office@nafdac.gov.ng</a>.
+      Kind regards,<br/>
+      <strong>NAFDAC QMS Administration Team</strong>
     </p>
   `
-  return getBaseTemplate('Password Reset - NAFDAC QMS Academy', content, { text: 'Log In & Access Account', url: magicLinkUrl })
+  return getBaseTemplate('Action Required: Reset & Register Your New Password', content, { text: 'Log In & Register New Password', url: magicLinkUrl })
 }
 

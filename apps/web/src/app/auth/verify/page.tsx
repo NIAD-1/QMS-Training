@@ -16,6 +16,7 @@ function VerifyMagicLinkContent() {
   useEffect(() => {
     const token = searchParams.get('token')
     const email = searchParams.get('email')
+    const reset = searchParams.get('reset')
 
     if (!token || !email) {
       setStatus('error')
@@ -27,12 +28,13 @@ function VerifyMagicLinkContent() {
     startTransition(async () => {
       const formData = new FormData()
       formData.set('token', token)
+      if (reset) formData.set('reset', reset)
       
       const result = await verifyMagicLinkAction(formData)
       
       if (result.success) {
         setStatus('success')
-        setMessage('Login successful! Redirecting to dashboard...')
+        setMessage(result.message || 'Login successful! Redirecting...')
         
         // Redirect after short delay
         setTimeout(() => {
