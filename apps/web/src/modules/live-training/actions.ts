@@ -851,34 +851,43 @@ export async function startLiveSessionAndNotifyAction(sessionId: string) {
       take: 300,
     })
 
-    for (const activeUser of activeUsers) {
-      const emailHtml = publicSessionStartedBroadcastTemplate({
-        userName: activeUser.name,
-        sessionTitle: session.title,
-        courseTitle: session.course?.title || 'QMS Training',
-        classroomUrl,
-        trainerName,
-      })
+    const CHUNK_SIZE = 20
+    for (let i = 0; i < activeUsers.length; i += CHUNK_SIZE) {
+      const chunk = activeUsers.slice(i, i + CHUNK_SIZE)
+      await Promise.all(
+        chunk.map(async (activeUser) => {
+          try {
+            const emailHtml = publicSessionStartedBroadcastTemplate({
+              userName: activeUser.name,
+              sessionTitle: session.title,
+              courseTitle: session.course?.title || 'QMS Training',
+              classroomUrl,
+              trainerName,
+            })
 
-      await queueEmailNotification({
-        recipientEmail: activeUser.email,
-        subject: `🔴 LIVE NOW: ${session.title} is in Session!`,
-        body: emailHtml,
-        userId: activeUser.id,
-        metadata: { type: 'live_meeting_started_public', sessionId: session.id },
-      })
+            await queueEmailNotification({
+              recipientEmail: activeUser.email,
+              subject: `🔴 LIVE NOW: ${session.title} is in Session!`,
+              body: emailHtml,
+              userId: activeUser.id,
+              metadata: { type: 'live_meeting_started_public', sessionId: session.id },
+            })
 
-      await createNotification({
-        userId: activeUser.id,
-        title: '🔴 LIVE Masterclass in Progress',
-        body: `"${session.title}" is live right now! Click here to join the classroom.`,
-        href: classroomHref,
-        tone: 'INFO',
-        metadata: { type: 'public_live_session_started', sessionId: session.id },
-        idempotencyKey: `meeting_started_pub_${session.id}_${activeUser.id}`,
-      })
-
-      notifiedCount++
+            await createNotification({
+              userId: activeUser.id,
+              title: '🔴 LIVE Masterclass in Progress',
+              body: `"${session.title}" is live right now! Click here to join the classroom.`,
+              href: classroomHref,
+              tone: 'INFO',
+              metadata: { type: 'public_live_session_started', sessionId: session.id },
+              idempotencyKey: `meeting_started_pub_${session.id}_${activeUser.id}`,
+            })
+          } catch (pingErr) {
+            console.warn(`[startLiveSessionAndNotifyAction] Failed to notify ${activeUser.id}:`, pingErr)
+          }
+        })
+      )
+      notifiedCount += chunk.length
     }
   }
 

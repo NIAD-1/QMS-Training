@@ -2,8 +2,10 @@ import Link from 'next/link'
 import Image from 'next/image'
 
 import { CourseReaderClient } from './course-reader-client'
+import { LiveCoursePlayerClient } from './live-course-player-client'
 import { requireUser } from '@/modules/auth/authorization'
 import { getCourseDetail } from '@/modules/courses/repository'
+import { getTrainingSessionsForCourse, getTrainingSessionWithDetails } from '@/modules/live-training/repository'
 
 type Props = {
   params: Promise<{ courseCode: string }>
@@ -81,6 +83,56 @@ export default async function CoursePlayerPage({ params, searchParams }: Props) 
           </div>
         </div>
       </main>
+    )
+  }
+
+  const liveSessions = await getTrainingSessionsForCourse(course.id)
+  const isLiveCourse =
+    liveSessions.length > 0 ||
+    course.category?.toLowerCase().includes('live') ||
+    course.category?.toLowerCase().includes('webinar') ||
+    course.category?.toLowerCase().includes('masterclass') ||
+    course.title.toLowerCase().includes('interactive') ||
+    course.title.toLowerCase().includes('live') ||
+    course.title.toLowerCase().includes('webinar') ||
+    course.title.toLowerCase().includes('masterclass')
+
+  let activeLiveSession = null
+  if (liveSessions.length > 0) {
+    activeLiveSession = await getTrainingSessionWithDetails(liveSessions[0].id, user.id)
+  }
+
+  if (isLiveCourse) {
+    return (
+      <div className="course-player-wrapper">
+        <LiveCoursePlayerClient
+          key={course.id}
+          courseId={course.id}
+          courseCode={course.code}
+          courseTitle={course.title}
+          courseDescription={course.description}
+          courseCategory={course.category}
+          courseObjectives={course.objectives || []}
+          isMandatory={(course as any).isMandatory ?? false}
+          defaultDeadlineDays={(course as any).defaultDeadlineDays ?? null}
+          modules={course.modules}
+          progress={course.progress}
+          currentPhase={course.currentPhase}
+          lastActiveLessonId={course.lastActiveLessonId ?? null}
+          preTest={course.preTest}
+          postTest={course.postTest}
+          certificate={course.certificate}
+          isPreviewMode={Boolean(isPreviewMode)}
+          currentUser={{
+            id: user.id,
+            name: user.name,
+            role: user.role,
+            department: user.department || 'General',
+          }}
+          activeLiveSession={activeLiveSession}
+          allLiveSessions={liveSessions}
+        />
+      </div>
     )
   }
 

@@ -30,9 +30,17 @@ type Props = {
   courseId: string
   modules: Module[]
   canEdit?: boolean
+  isLiveCourse?: boolean
+  liveSessionsCount?: number
 }
 
-export function CurriculumSidebarClient({ courseId, modules, canEdit = true }: Props) {
+export function CurriculumSidebarClient({
+  courseId,
+  modules,
+  canEdit = true,
+  isLiveCourse = false,
+  liveSessionsCount = 0,
+}: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
@@ -196,19 +204,31 @@ export function CurriculumSidebarClient({ courseId, modules, canEdit = true }: P
               width: '100%',
               display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.35rem',
-              backgroundColor: '#ecfdf5',
-              color: '#065f46',
-              border: '1px solid #a7f3d0',
-              padding: '0.35rem 0.6rem',
-              borderRadius: '6px',
-              fontSize: '0.78rem',
-              fontWeight: 700,
+              justifyContent: 'space-between',
+              backgroundColor: isLiveCourse ? '#064e3b' : '#ecfdf5',
+              color: isLiveCourse ? '#ffffff' : '#065f46',
+              border: isLiveCourse ? '1px solid #059669' : '1px solid #a7f3d0',
+              padding: '0.55rem 0.85rem',
+              borderRadius: '8px',
+              fontSize: '0.82rem',
+              fontWeight: 800,
               cursor: 'pointer',
+              boxShadow: isLiveCourse ? '0 2px 8px rgba(6, 78, 59, 0.2)' : 'none',
             }}
           >
-            🎙️ Live Classes &amp; Webinars
+            <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <span>🎙️</span> Live Masterclass
+            </span>
+            <span style={{
+              fontSize: '0.72rem',
+              padding: '1px 6px',
+              borderRadius: '4px',
+              backgroundColor: isLiveCourse ? '#10b981' : '#d1fae5',
+              color: isLiveCourse ? '#022c22' : '#065f46',
+              fontWeight: 800,
+            }}>
+              {liveSessionsCount > 0 ? `${liveSessionsCount} Active` : 'Schedule'}
+            </span>
           </button>
         </div>
       </div>

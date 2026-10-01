@@ -72,6 +72,16 @@ export default async function AdminCourseStudioPage({ params }: Props) {
   const defaultDeadlineDays = (course as Record<string, unknown>).defaultDeadlineDays as number | null ?? null
   const certificateExpiryDays = (course as Record<string, unknown>).certificateExpiryDays as number | null ?? null
 
+  const isLiveCourse =
+    liveSessions.length > 0 ||
+    course.category?.toLowerCase().includes('live') ||
+    course.category?.toLowerCase().includes('webinar') ||
+    course.category?.toLowerCase().includes('masterclass') ||
+    course.title.toLowerCase().includes('interactive') ||
+    course.title.toLowerCase().includes('live') ||
+    course.title.toLowerCase().includes('webinar') ||
+    course.title.toLowerCase().includes('masterclass')
+
   return (
     <div className="premium-studio-layout" style={{ backgroundColor: '#f8fafc' }}>
       {/* Top Navbar */}
@@ -96,7 +106,7 @@ export default async function AdminCourseStudioPage({ params }: Props) {
         <div className="premium-nav-right" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <CourseAdminActions courseId={course.id} courseCode={course.code} status={course.status} />
           <Link href={`/courses/${course.code}?preview=true`} className="premium-action-btn" target="_blank">
-            👁️ Preview Player
+            👁️ Preview Player &amp; Classroom
           </Link>
         </div>
       </header>
@@ -108,6 +118,8 @@ export default async function AdminCourseStudioPage({ params }: Props) {
           courseId={course.id}
           modules={modulesWithLessons}
           canEdit={canEdit}
+          isLiveCourse={isLiveCourse}
+          liveSessionsCount={liveSessions.length}
         />
 
         {/* Main Content Area: Editor */}
@@ -119,6 +131,98 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
                 <span><strong>Read-Only Mode:</strong> This course was created by another author. As a Course Creator, you can view the curriculum, but only the original author or a System Administrator can modify this course.</span>
               </div>
+            )}
+
+            {/* ── LIVE INTERACTIVE COURSE HERO BANNER ── */}
+            {isLiveCourse && (
+              <div
+                style={{
+                  background: 'linear-gradient(135deg, #064e3b 0%, #022c22 100%)',
+                  color: '#ffffff',
+                  padding: '1.5rem 1.75rem',
+                  borderRadius: '16px',
+                  marginBottom: '1.75rem',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '1rem',
+                  border: '1px solid #059669',
+                  boxShadow: '0 8px 24px rgba(6, 78, 59, 0.25)',
+                }}
+              >
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '1.3rem' }}>🎙️</span>
+                    <span
+                      style={{
+                        fontSize: '0.78rem',
+                        fontWeight: 800,
+                        background: '#10b981',
+                        color: '#022c22',
+                        padding: '0.2rem 0.65rem',
+                        borderRadius: '4px',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.05em',
+                      }}
+                    >
+                      Live Interactive Masterclass Mode
+                    </span>
+                    <span
+                      style={{
+                        fontSize: '0.75rem',
+                        background: 'rgba(255,255,255,0.15)',
+                        color: '#e2e8f0',
+                        padding: '0.2rem 0.6rem',
+                        borderRadius: '4px',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {liveSessions.length > 0 ? `${liveSessions.length} Session(s) Scheduled` : 'No Session Attached Yet'}
+                    </span>
+                  </div>
+                  <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0, color: '#ffffff' }}>
+                    {course.title}
+                  </h2>
+                  <p style={{ margin: '0.35rem 0 0', color: '#a7f3d0', fontSize: '0.88rem', maxWidth: '640px', lineHeight: 1.5 }}>
+                    This training is delivered as an interactive virtual masterclass. Virtual classroom launch controls, attendance PIN codes, and attendee RSVPs are managed in the Live Command Center below.
+                  </p>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <Link
+                    href={`/courses/${course.code}?preview=true`}
+                    target="_blank"
+                    style={{
+                      backgroundColor: '#ffffff',
+                      color: '#064e3b',
+                      fontWeight: 800,
+                      fontSize: '0.88rem',
+                      padding: '0.65rem 1.25rem',
+                      borderRadius: '8px',
+                      textDecoration: 'none',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.4rem',
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                    }}
+                  >
+                    👁️ Test Live Player &amp; Classroom ↗
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {/* ── ELEVATED LIVE SESSIONS COMMAND CENTER (FOR LIVE COURSES) ── */}
+            {isLiveCourse && (
+              <LiveClassesClient
+                courseId={course.id}
+                courseCode={course.code}
+                courseTitle={course.title}
+                canEdit={canEdit}
+                sessions={liveSessions}
+                accessRequests={accessRequests}
+                allStaff={allUsers}
+              />
             )}
             
             {/* ── Course Information ── */}
@@ -353,11 +457,36 @@ export default async function AdminCourseStudioPage({ params }: Props) {
               canEdit={canEdit}
             />
 
+            {/* ── Supplementary Materials Section Indicator for Live Courses ── */}
+            {isLiveCourse && (
+              <div style={{
+                margin: '2.5rem 0 1rem',
+                padding: '1.1rem 1.4rem',
+                background: '#f8fafc',
+                borderRadius: '12px',
+                border: '1.5px solid #cbd5e1',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '0.75rem',
+              }}>
+                <div>
+                  <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <span style={{ fontSize: '1.1rem' }}>📚</span> Supplementary Handouts, Slides &amp; Assessments
+                  </div>
+                  <p style={{ margin: '0.25rem 0 0', fontSize: '0.82rem', color: '#64748b', lineHeight: 1.4 }}>
+                    Optional for Live Webinars. Trainees primarily participate in the live virtual classroom above. You can optionally add lecture slide decks, handouts, or certification exams below.
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* ── Pre-Test & Post-Test ── */}
             <div className="premium-editor-section">
               <div className="section-header-block">
-                <h2>Training Pipeline</h2>
-                <p>Configure the Pre-Test → Training → Post-Test flow. Learners must complete the pre-test before accessing training content, and pass the post-test to earn a certificate.</p>
+                <h2>{isLiveCourse ? 'Optional Certification Assessments' : 'Training Pipeline'}</h2>
+                <p>{isLiveCourse ? 'Configure optional diagnostic pre-tests or certification post-tests to evaluate comprehension after the live masterclass.' : 'Configure the Pre-Test → Training → Post-Test flow. Learners must complete the pre-test before accessing training content, and pass the post-test to earn a certificate.'}</p>
               </div>
 
               <div className="pipeline-visual">
@@ -459,16 +588,18 @@ export default async function AdminCourseStudioPage({ params }: Props) {
               </div>
             </div>
 
-            {/* ── Live Classes & Webinars ── */}
-            <LiveClassesClient
-              courseId={course.id}
-              courseCode={course.code}
-              courseTitle={course.title}
-              canEdit={canEdit}
-              sessions={liveSessions}
-              accessRequests={accessRequests}
-              allStaff={allUsers}
-            />
+            {/* ── Live Classes & Webinars (Standard Course Fallback Position) ── */}
+            {!isLiveCourse && (
+              <LiveClassesClient
+                courseId={course.id}
+                courseCode={course.code}
+                courseTitle={course.title}
+                canEdit={canEdit}
+                sessions={liveSessions}
+                accessRequests={accessRequests}
+                allStaff={allUsers}
+              />
+            )}
 
             {/* ── Curriculum Structure & Content Inspector ── */}
             <CurriculumOverviewClient

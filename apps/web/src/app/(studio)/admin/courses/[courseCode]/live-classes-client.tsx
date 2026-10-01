@@ -46,6 +46,23 @@ export function LiveClassesClient({
   const [isPending, startTransition] = useTransition()
 
   const [startingSessionId, setStartingSessionId] = useState<string | null>(null)
+  const [previewSessionId, setPreviewSessionId] = useState<string | null>(null)
+  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null)
+  const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null)
+
+  function handleCopyCode(code: string, sessionId: string) {
+    navigator.clipboard.writeText(code)
+    setCopiedCodeId(sessionId)
+    setTimeout(() => setCopiedCodeId(null), 2500)
+  }
+
+  function handleCopyLink(sessionId: string) {
+    const origin = typeof window !== 'undefined' ? window.location.origin : ''
+    const link = `${origin}/dashboard/live/${sessionId}`
+    navigator.clipboard.writeText(link)
+    setCopiedLinkId(sessionId)
+    setTimeout(() => setCopiedLinkId(null), 2500)
+  }
 
   function handleApprove(requestId: string, traineeName: string) {
     setStatusMessage(null)
@@ -613,11 +630,20 @@ export function LiveClassesClient({
         </h3>
 
         {sessions.length === 0 ? (
-          <div style={{ padding: '2.5rem 1.5rem', backgroundColor: '#f8fafc', borderRadius: '10px', border: '1px dashed #cbd5e1', textAlign: 'center' }}>
-            <div style={{ fontSize: '2.2rem', marginBottom: '0.5rem' }}>📅</div>
-            <div style={{ fontWeight: 700, color: '#334155', fontSize: '0.95rem' }}>No Live Sessions Scheduled for this Course</div>
-            <p style={{ color: '#64748b', fontSize: '0.85rem', maxWidth: '420px', margin: '0.25rem auto 1rem' }}>
-              Live interactive webinars enable real-time Q&amp;A and workshops for your trainees.
+          <div style={{
+            padding: '2.5rem 2rem',
+            background: 'linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%)',
+            borderRadius: '14px',
+            border: '1.5px dashed #059669',
+            textAlign: 'center',
+            boxShadow: '0 4px 14px rgba(5,150,105,0.06)'
+          }}>
+            <div style={{ fontSize: '2.5rem', marginBottom: '0.65rem' }}>🎙️</div>
+            <div style={{ fontWeight: 800, color: '#064e3b', fontSize: '1.15rem' }}>
+              Live Masterclass &amp; Virtual Classroom Setup
+            </div>
+            <p style={{ color: '#047857', fontSize: '0.92rem', maxWidth: '520px', margin: '0.4rem auto 1.5rem', lineHeight: 1.5 }}>
+              This course is configured for Live Interactive Training. Schedule your live virtual classroom session below to generate the encrypted meeting room, attendance code, and trainee calendar invitations.
             </p>
             {canEdit && (
               <button
@@ -627,14 +653,18 @@ export function LiveClassesClient({
                   backgroundColor: '#0f5132',
                   color: '#ffffff',
                   border: 'none',
-                  borderRadius: '6px',
-                  padding: '0.55rem 1.1rem',
-                  fontWeight: 700,
-                  fontSize: '0.85rem',
+                  borderRadius: '8px',
+                  padding: '0.75rem 1.75rem',
+                  fontWeight: 800,
+                  fontSize: '0.95rem',
                   cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  boxShadow: '0 4px 12px rgba(15,81,50,0.25)',
                 }}
               >
-                + Schedule First Session
+                + Schedule Live Virtual Classroom Now
               </button>
             )}
           </div>
@@ -703,7 +733,7 @@ export function LiveClassesClient({
                             fontWeight: 800,
                             color: '#ffffff',
                             backgroundColor: '#dc2626',
-                            padding: '0.35rem 0.85rem',
+                            padding: '0.4rem 0.9rem',
                             borderRadius: '6px',
                             border: 'none',
                             cursor: isPending && startingSessionId === session.id ? 'not-allowed' : 'pointer',
@@ -713,21 +743,42 @@ export function LiveClassesClient({
                             boxShadow: '0 2px 6px rgba(220,38,38,0.25)',
                           }}
                         >
-                          {startingSessionId === session.id ? '🚀 Starting & Pinging...' : '🚀 Start Meeting & Ping Trainees'}
+                          {startingSessionId === session.id ? '🚀 Starting & Pinging...' : '🚀 Start Meeting as Host'}
                         </button>
                       )}
+
+                      <button
+                        type="button"
+                        onClick={() => setPreviewSessionId(previewSessionId === session.id ? null : session.id)}
+                        style={{
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
+                          color: '#0f5132',
+                          backgroundColor: previewSessionId === session.id ? '#dcfce7' : '#ecfdf5',
+                          border: '1px solid #a7f3d0',
+                          padding: '0.4rem 0.85rem',
+                          borderRadius: '6px',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                        }}
+                      >
+                        {previewSessionId === session.id ? '✕ Close In-Page Preview' : '👁️ Preview Embedded Classroom'}
+                      </button>
+
                       <Link
                         href={`/dashboard/live/${session.id}`}
                         target="_blank"
                         style={{
                           fontSize: '0.8rem',
                           fontWeight: 700,
-                          color: '#0f5132',
+                          color: '#334155',
                           textDecoration: 'none',
-                          backgroundColor: '#ecfdf5',
-                          padding: '0.35rem 0.75rem',
+                          backgroundColor: '#f1f5f9',
+                          padding: '0.4rem 0.75rem',
                           borderRadius: '6px',
-                          border: '1px solid #a7f3d0',
+                          border: '1px solid #cbd5e1',
                         }}
                       >
                         Open Classroom ↗
@@ -744,26 +795,93 @@ export function LiveClassesClient({
                     </p>
                   )}
 
-                  <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', fontSize: '0.8rem', color: '#475569', background: '#f8fafc', padding: '0.65rem 0.85rem', borderRadius: '6px' }}>
+                  <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', fontSize: '0.82rem', color: '#475569', background: '#f8fafc', padding: '0.65rem 0.85rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
                     <div>
                       Trainer: <strong>{session.organizerName || 'QMS Lead'}</strong>
                     </div>
+
                     {session.attendanceCode && (
-                      <div>
-                        Attendance Code: <code style={{ color: '#0f5132', fontWeight: 800 }}>{session.attendanceCode}</code>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                        <span>Attendance PIN:</span>
+                        <code style={{ color: '#0f5132', fontWeight: 800, background: '#ecfdf5', padding: '2px 6px', borderRadius: '4px' }}>
+                          {session.attendanceCode}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyCode(session.attendanceCode!, session.id)}
+                          style={{
+                            background: copiedCodeId === session.id ? '#059669' : '#ffffff',
+                            color: copiedCodeId === session.id ? '#ffffff' : '#334155',
+                            border: '1px solid #cbd5e1',
+                            borderRadius: '4px',
+                            padding: '2px 6px',
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {copiedCodeId === session.id ? '✓ Copied' : 'Copy'}
+                        </button>
                       </div>
                     )}
+
                     {session.inviteCode && (
                       <div>
                         Invite Code: <code style={{ color: '#dc2626', fontWeight: 800 }}>{session.inviteCode}</code>
                       </div>
                     )}
+
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyLink(session.id)}
+                        style={{
+                          background: copiedLinkId === session.id ? '#059669' : '#ffffff',
+                          color: copiedLinkId === session.id ? '#ffffff' : '#0284c7',
+                          border: '1px solid #bae6fd',
+                          borderRadius: '4px',
+                          padding: '2px 8px',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {copiedLinkId === session.id ? '✓ Trainee Link Copied' : '🔗 Copy Trainee Link'}
+                      </button>
+                    </div>
+
                     {session.recordingUrl && (
                       <div>
                         Recording: <span style={{ color: '#059669', fontWeight: 700 }}>Attached ✓</span>
                       </div>
                     )}
                   </div>
+
+                  {/* ── IN-STUDIO EMBEDDED CLASSROOM PREVIEW ── */}
+                  {previewSessionId === session.id && (
+                    <div style={{ marginTop: '1rem', borderRadius: '12px', overflow: 'hidden', border: '2px solid #0f5132', background: '#0f172a' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#0f5132', color: '#fff', padding: '0.55rem 1rem', fontSize: '0.85rem', fontWeight: 700 }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <span>🎙️</span> In-Studio Classroom Preview (Organizer View)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewSessionId(null)}
+                          style={{ background: 'none', border: 'none', color: '#fff', fontSize: '0.9rem', cursor: 'pointer', fontWeight: 700 }}
+                        >
+                          ✕ Close Preview
+                        </button>
+                      </div>
+                      <div style={{ width: '100%', aspectRatio: '16 / 9' }}>
+                        <iframe
+                          src={session.joinUrl || session.teamsJoinUrl || `https://meet.jit.si/NAFDAC-QMS-Preview-${session.id}`}
+                          title="NAFDAC Live Classroom In-Studio Preview"
+                          allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write"
+                          style={{ width: '100%', height: '100%', border: 'none' }}
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   {/* Recording Embed / Replay Form */}
                   {canEdit && (

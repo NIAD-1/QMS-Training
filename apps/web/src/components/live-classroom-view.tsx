@@ -9,6 +9,7 @@ import {
   submitTrainerEvaluationAction,
   unlockPrivateSessionAction,
   registerForTrainingSessionAction,
+  startLiveSessionAndNotifyAction,
 } from '@/modules/live-training/actions'
 
 type Props = {
@@ -206,6 +207,47 @@ export function LiveClassroomView({
     })
   }
 
+  const isHost = currentUserRole === 'ADMIN' || currentUserRole === 'SUPERVISOR' || session.createdById === currentUserId
+  const [copiedCode, setCopiedCode] = useState(false)
+  const [copiedLink, setCopiedLink] = useState(false)
+  const [isStartingLive, setIsStartingLive] = useState(false)
+
+  function handleStartMeeting() {
+    setActionMessage(null)
+    setIsStartingLive(true)
+    startTransition(async () => {
+      try {
+        const res = await startLiveSessionAndNotifyAction(session.id)
+        if (res.success) {
+          setActionMessage({
+            type: 'success',
+            text: res.message || 'Meeting started! Live alert notifications dispatched to registered officers.',
+          })
+        } else {
+          setActionMessage({ type: 'error', text: res.message || 'Failed to start live session.' })
+        }
+      } catch (err: any) {
+        setActionMessage({ type: 'error', text: err?.message || 'Error launching session.' })
+      } finally {
+        setIsStartingLive(false)
+      }
+    })
+  }
+
+  function handleCopyAttendanceCode() {
+    if (!session.attendanceCode) return
+    navigator.clipboard.writeText(session.attendanceCode)
+    setCopiedCode(true)
+    setTimeout(() => setCopiedCode(false), 2500)
+  }
+
+  function handleCopyMeetingLink() {
+    const url = typeof window !== 'undefined' ? window.location.href : `/dashboard/live/${session.id}`
+    navigator.clipboard.writeText(url)
+    setCopiedLink(true)
+    setTimeout(() => setCopiedLink(false), 2500)
+  }
+
   const isCompleted = session.status === 'COMPLETED'
   const isCancelled = session.status === 'CANCELLED'
 
@@ -216,6 +258,130 @@ export function LiveClassroomView({
 
   return (
     <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '1.5rem', fontFamily: 'Inter, system-ui, sans-serif' }}>
+      {/* ── ORGANIZER / HOST COMMAND CENTER ── */}
+      {isHost && (
+        <div style={{
+          background: 'linear-gradient(135deg, #064e3b 0%, #022c22 100%)',
+          borderRadius: '14px',
+          padding: '1.1rem 1.4rem',
+          marginBottom: '1.25rem',
+          color: '#ffffff',
+          boxShadow: '0 4px 14px rgba(6, 78, 59, 0.25)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '1rem',
+          border: '1px solid #059669',
+        }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '1.2rem' }}>👑</span>
+              <strong style={{ fontSize: '1rem', letterSpacing: '0.01em' }}>
+                Organizer &amp; Host Command Center
+              </strong>
+              <span style={{
+                fontSize: '0.72rem',
+                fontWeight: 800,
+                padding: '0.2rem 0.6rem',
+                borderRadius: '6px',
+                background: '#10b981',
+                color: '#022c22',
+              }}>
+                Logged in as {currentUserRole}
+              </span>
+              <span style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                padding: '0.2rem 0.6rem',
+                borderRadius: '6px',
+                background: 'rgba(255,255,255,0.15)',
+                color: '#e2e8f0',
+              }}>
+                👥 {session.registrationCount ?? 0} Registered Attendees
+              </span>
+            </div>
+            <p style={{ margin: '0.35rem 0 0', fontSize: '0.82rem', color: '#a7f3d0' }}>
+              You have host privileges. Start the session to broadcast live alerts, or share the official attendance code below with participants.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+            {session.attendanceCode && (
+              <div style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                background: 'rgba(255, 255, 255, 0.1)',
+                border: '1px solid rgba(255, 255, 255, 0.25)',
+                padding: '0.4rem 0.75rem',
+                borderRadius: '8px',
+                fontSize: '0.85rem',
+              }}>
+                <span style={{ color: '#d1fae5', fontSize: '0.78rem' }}>Attendance PIN:</span>
+                <code style={{ fontWeight: 800, color: '#fef08a', fontSize: '0.95rem' }}>{session.attendanceCode}</code>
+                <button
+                  type="button"
+                  onClick={handleCopyAttendanceCode}
+                  style={{
+                    background: copiedCode ? '#059669' : '#ffffff',
+                    color: copiedCode ? '#ffffff' : '#0f172a',
+                    border: 'none',
+                    borderRadius: '5px',
+                    padding: '0.25rem 0.55rem',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {copiedCode ? '✓ Copied' : 'Copy'}
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleCopyMeetingLink}
+              style={{
+                background: copiedLink ? '#059669' : 'rgba(255,255,255,0.15)',
+                color: '#ffffff',
+                border: '1px solid rgba(255,255,255,0.3)',
+                borderRadius: '8px',
+                padding: '0.5rem 0.85rem',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {copiedLink ? '✓ Link Copied' : '🔗 Copy Join Link'}
+            </button>
+
+            {!isCompleted && (
+              <button
+                type="button"
+                onClick={handleStartMeeting}
+                disabled={isStartingLive}
+                style={{
+                  background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '0.55rem 1.15rem',
+                  fontSize: '0.85rem',
+                  fontWeight: 800,
+                  cursor: isStartingLive ? 'not-allowed' : 'pointer',
+                  boxShadow: '0 2px 8px rgba(239, 68, 68, 0.4)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                }}
+              >
+                {isStartingLive ? '🚀 Pinging Attendees...' : '🎙️ Start Meeting as Host'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       {/* Top Breadcrumb & Status Topbar */}
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
         <div>
