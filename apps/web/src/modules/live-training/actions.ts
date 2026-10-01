@@ -241,41 +241,54 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
       take: 200, // safe batch
     })
 
-    for (const activeUser of activeUsers) {
-      // In-app notification
-      await createNotification({
-        userId: activeUser.id,
-        title: 'New Live Training Scheduled',
-        body: `${title} has been scheduled for ${startsAt.toLocaleString('en-GB')}. Join via your training dashboard.`,
-        href: classroomHref,
-        tone: 'INFO',
-        metadata: {
-          type: 'live_training_scheduled',
-          courseId,
-          sessionId: session.id,
-          joinUrl,
-        },
-        idempotencyKey: `live_session_public_${session.id}_${activeUser.id}`,
-      })
+    const formattedStartsAt = startsAt && !isNaN(startsAt.getTime()) ? startsAt.toLocaleString('en-GB') : 'Upcoming'
 
-      // Email announcement
-      const emailHtml = publicSessionScheduledAnnouncementTemplate({
-        userName: activeUser.name,
-        sessionTitle: title,
-        courseTitle: course?.title || 'QMS Training',
-        startsAt,
-        timezone,
-        classroomUrl: `${appUrl}${classroomHref}`,
-        trainerName: organizerName,
-      })
+    // Process in batches of 20 to prevent serverless function timeouts
+    const BATCH_SIZE = 20
+    for (let i = 0; i < activeUsers.length; i += BATCH_SIZE) {
+      const chunk = activeUsers.slice(i, i + BATCH_SIZE)
+      await Promise.all(
+        chunk.map(async (activeUser) => {
+          try {
+            // In-app notification
+            await createNotification({
+              userId: activeUser.id,
+              title: 'New Live Training Scheduled',
+              body: `${title} has been scheduled for ${formattedStartsAt}. Join via your training dashboard.`,
+              href: classroomHref,
+              tone: 'INFO',
+              metadata: {
+                type: 'live_training_scheduled',
+                courseId,
+                sessionId: session.id,
+                joinUrl,
+              },
+              idempotencyKey: `live_session_public_${session.id}_${activeUser.id}`,
+            })
 
-      await queueEmailNotification({
-        recipientEmail: activeUser.email,
-        subject: `Live QMS Training Announcement: ${title}`,
-        body: emailHtml,
-        userId: activeUser.id,
-        metadata: { type: 'public_live_training_scheduled', sessionId: session.id },
-      })
+            // Email announcement
+            const emailHtml = publicSessionScheduledAnnouncementTemplate({
+              userName: activeUser.name,
+              sessionTitle: title,
+              courseTitle: course?.title || 'QMS Training',
+              startsAt,
+              timezone,
+              classroomUrl: `${appUrl}${classroomHref}`,
+              trainerName: organizerName,
+            })
+
+            await queueEmailNotification({
+              recipientEmail: activeUser.email,
+              subject: `Live QMS Training Announcement: ${title}`,
+              body: emailHtml,
+              userId: activeUser.id,
+              metadata: { type: 'public_live_training_scheduled', sessionId: session.id },
+            })
+          } catch (err) {
+            console.error(`[createTrainingSessionAction] Failed notifying user ${activeUser.id}:`, err)
+          }
+        })
+      )
     }
   }
 

@@ -22,14 +22,25 @@ import type {
   SessionAccessRequest,
 } from './types'
 
-function mapSession(s: PrismaTrainingSession): TrainingSession {
+function safeIsoDate(val: any, fallback = new Date().toISOString()): string {
+  if (!val) return fallback
+  try {
+    const d = new Date(val)
+    if (!isNaN(d.getTime())) return d.toISOString()
+  } catch {
+    // fallback
+  }
+  return fallback
+}
+
+function mapSession(s: any): TrainingSession {
   return {
     id: s.id,
     courseId: s.courseId,
-    title: s.title,
+    title: s.title || 'Live Training Session',
     summary: s.summary || null,
-    startsAt: s.startsAt ? s.startsAt.toISOString() : new Date().toISOString(),
-    endsAt: s.endsAt ? s.endsAt.toISOString() : null,
+    startsAt: safeIsoDate(s.startsAt),
+    endsAt: s.endsAt ? safeIsoDate(s.endsAt) : null,
     timezone: s.timezone || 'Africa/Lagos',
     organizerName: s.trainerName || null,
     teamsJoinUrl: s.teamsJoinUrl || null,
@@ -37,15 +48,15 @@ function mapSession(s: PrismaTrainingSession): TrainingSession {
     joinUrl: s.joinUrl || s.teamsJoinUrl || null,
     liveStreamUrl: s.liveStreamUrl || null,
     attendanceCode: s.attendanceCode || null,
-    status: s.status as TrainingSessionStatus,
-    visibility: s.visibility,
+    status: (s.status as TrainingSessionStatus) || 'SCHEDULED',
+    visibility: s.visibility || 'PUBLIC',
     inviteCode: s.inviteCode || null,
     maxParticipants: s.maxParticipants ?? null,
     recordingUrl: s.recordingUrl || null,
     recordingEmbedUrl: s.recordingEmbedUrl || null,
-    createdById: s.createdById,
-    createdAt: s.createdAt ? s.createdAt.toISOString() : new Date().toISOString(),
-    updatedAt: s.updatedAt ? s.updatedAt.toISOString() : new Date().toISOString(),
+    createdById: s.createdById || '',
+    createdAt: safeIsoDate(s.createdAt),
+    updatedAt: safeIsoDate(s.updatedAt),
   }
 }
 
@@ -115,11 +126,17 @@ function mapInvitation(i: PrismaTrainingSessionInvitation): TrainingSessionInvit
 }
 
 export async function getTrainingSessionsForCourse(courseId: string): Promise<TrainingSession[]> {
-  const sessions = await prisma.trainingSession.findMany({
-    where: { courseId },
-    orderBy: { startsAt: 'asc' },
-  })
-  return sessions.map(mapSession)
+  if (!courseId) return []
+  try {
+    const sessions = await prisma.trainingSession.findMany({
+      where: { courseId },
+      orderBy: { startsAt: 'asc' },
+    })
+    return sessions.map(mapSession)
+  } catch (err) {
+    console.error('[getTrainingSessionsForCourse] Error:', err)
+    return []
+  }
 }
 
 export async function getTrainingSessionById(sessionId: string): Promise<TrainingSession | null> {

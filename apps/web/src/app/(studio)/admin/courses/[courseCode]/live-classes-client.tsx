@@ -642,8 +642,13 @@ export function LiveClassesClient({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {sessions.map((session) => {
               const startDate = new Date(session.startsAt)
-              const dateStr = startDate.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
-              const timeStr = startDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+              const isValidDate = !isNaN(startDate.getTime())
+              const dateStr = isValidDate
+                ? startDate.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+                : 'Date TBA'
+              const timeStr = isValidDate
+                ? startDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+                : ''
               const isPrivate = session.visibility === 'PRIVATE'
               const isCompleted = session.status === 'COMPLETED'
 

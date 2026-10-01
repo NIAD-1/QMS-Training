@@ -1,5 +1,13 @@
+import crypto from 'crypto'
 import { prisma } from '@/lib/prisma'
 import type { InAppNotification, NotificationTone } from './types'
+
+function toDeterministicUuid(str: string): string {
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  if (uuidRegex.test(str)) return str
+  const hash = crypto.createHash('md5').update(str).digest('hex')
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`
+}
 
 type CreateNotificationInput = {
   userId: string
@@ -34,26 +42,40 @@ export async function createNotification({
   metadata = null,
   idempotencyKey,
 }: CreateNotificationInput) {
-  if (idempotencyKey) {
-    const existing = await prisma.notification.findUnique({
-      where: { id: idempotencyKey },
-    })
-    if (existing) return existing.id
+  const targetId = idempotencyKey ? toDeterministicUuid(idempotencyKey) : undefined
+
+  if (targetId) {
+    try {
+      const existing = await prisma.notification.findUnique({
+        where: { id: targetId },
+      })
+      if (existing) return existing.id
+    } catch {
+      // Continue to create
+    }
   }
 
-  const created = await prisma.notification.create({
-    data: {
-      ...(idempotencyKey ? { id: idempotencyKey } : {}),
-      userId,
-      title,
-      body,
-      href,
-      tone,
-      metadata: metadata ? (metadata as any) : undefined,
-    },
-  })
-
-  return created.id
+  try {
+    const created = await prisma.notification.create({
+      data: {
+        ...(targetId ? { id: targetId } : {}),
+        userId,
+        title,
+        body,
+        href,
+        tone,
+        metadata: metadata ? (metadata as any) : undefined,
+      },
+    })
+    return created.id
+  } catch (err: any) {
+    // If unique constraint violation on id, return existing id
+    if (err?.code === 'P2002' && targetId) {
+      return targetId
+    }
+    console.error('[createNotification] Error:', err)
+    return null
+  }
 }
 
 export async function getNotificationsForUser(userId: string, limit = 20): Promise<InAppNotification[]> {

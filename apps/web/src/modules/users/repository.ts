@@ -36,11 +36,16 @@ export async function getUserByEmail(email: string): Promise<PortalUser | null> 
 }
 
 export async function getAllUsers(): Promise<PortalUser[]> {
-  const users = await prisma.user.findMany({
-    orderBy: { name: 'asc' },
-  })
+  try {
+    const users = await prisma.user.findMany({
+      orderBy: { name: 'asc' },
+    })
 
-  return users.map(mapUser)
+    return users.map(mapUser)
+  } catch (err) {
+    console.error('[getAllUsers] Error:', err)
+    return []
+  }
 }
 
 export async function getUsersByDepartment(department: string): Promise<PortalUser[]> {

@@ -200,9 +200,12 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
           formData.append('initialLessonTitle', 'Classroom Orientation & Joining Guide')
           formData.append('initialLessonType', 'READING')
           formData.append('initialDurationMinutes', '60')
+          const formattedDate = liveStartsAt && !isNaN(new Date(liveStartsAt).getTime())
+            ? new Date(liveStartsAt).toLocaleString('en-GB')
+            : 'Scheduled Date TBA'
           formData.append(
             'initialLessonBody',
-            `<p>Welcome to <strong>${title}</strong>. This course includes a live interactive masterclass scheduled for <strong>${new Date(liveStartsAt).toLocaleString('en-GB')}</strong>.</p><p>You can enter the virtual classroom with camera and microphone by clicking the <strong>Live Training</strong> tab on your dashboard or directly via your email invitation.</p>`
+            `<p>Welcome to <strong>${title}</strong>. This course includes a live interactive masterclass scheduled for <strong>${formattedDate}</strong>.</p><p>You can enter the virtual classroom with camera and microphone by clicking the <strong>Live Training</strong> tab on your dashboard or directly via your email invitation.</p>`
           )
 
           // Live session configuration

@@ -37,13 +37,15 @@ export default async function AdminCourseStudioPage({ params }: Props) {
   const { courseCode } = await params
   const user = await requireRole(['ADMIN', 'SUPERVISOR'])
 
-  const [course, allUsers] = await Promise.all([
-    getCourseByCode(courseCode),
-    getAllUsers(),
-  ])
+  const decodedCode = decodeURIComponent(courseCode || '')
+  let course = await getCourseByCode(decodedCode)
+  if (!course && decodedCode !== courseCode) {
+    course = await getCourseByCode(courseCode)
+  }
   if (!course) notFound()
 
-  const [assignedLearners, modules, assessments, liveSessions, accessRequests] = await Promise.all([
+  const [allUsers, assignedLearners, modules, assessments, liveSessions, accessRequests] = await Promise.all([
+    getAllUsers(),
     getAssignedUsersForCourse(course.id),
     getModulesForCourse(course.id),
     getAssessmentsForCourse(course.id),
