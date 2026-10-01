@@ -8,6 +8,7 @@ import {
   attachSessionRecordingAction,
   approveSessionAccessAction,
   rejectSessionAccessAction,
+  startLiveSessionAndNotifyAction,
 } from '@/modules/live-training/actions'
 
 type StaffMember = {
@@ -44,6 +45,8 @@ export function LiveClassesClient({
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [isPending, startTransition] = useTransition()
 
+  const [startingSessionId, setStartingSessionId] = useState<string | null>(null)
+
   function handleApprove(requestId: string, traineeName: string) {
     setStatusMessage(null)
     startTransition(async () => {
@@ -66,6 +69,28 @@ export function LiveClassesClient({
         setStatusMessage({ type: 'success', text: 'Request declined.' })
       } else {
         setStatusMessage({ type: 'error', text: res.message || 'Failed to decline request.' })
+      }
+    })
+  }
+
+  function handleStartMeeting(sessionId: string) {
+    setStatusMessage(null)
+    setStartingSessionId(sessionId)
+    startTransition(async () => {
+      try {
+        const res = await startLiveSessionAndNotifyAction(sessionId)
+        if (res.success) {
+          setStatusMessage({ type: 'success', text: res.message || 'Meeting started! Participants pinged.' })
+          if (res.classroomUrl) {
+            window.open(res.classroomUrl, '_blank')
+          }
+        } else {
+          setStatusMessage({ type: 'error', text: res.message || 'Failed to start meeting.' })
+        }
+      } catch (err: any) {
+        setStatusMessage({ type: 'error', text: err?.message || 'Error starting meeting.' })
+      } finally {
+        setStartingSessionId(null)
       }
     })
   }
@@ -662,7 +687,30 @@ export function LiveClassesClient({
                       </span>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      {!isCompleted && canEdit && (
+                        <button
+                          type="button"
+                          disabled={isPending && startingSessionId === session.id}
+                          onClick={() => handleStartMeeting(session.id)}
+                          style={{
+                            fontSize: '0.8rem',
+                            fontWeight: 800,
+                            color: '#ffffff',
+                            backgroundColor: '#dc2626',
+                            padding: '0.35rem 0.85rem',
+                            borderRadius: '6px',
+                            border: 'none',
+                            cursor: isPending && startingSessionId === session.id ? 'not-allowed' : 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.35rem',
+                            boxShadow: '0 2px 6px rgba(220,38,38,0.25)',
+                          }}
+                        >
+                          {startingSessionId === session.id ? '🚀 Starting & Pinging...' : '🚀 Start Meeting & Ping Trainees'}
+                        </button>
+                      )}
                       <Link
                         href={`/dashboard/live/${session.id}`}
                         target="_blank"

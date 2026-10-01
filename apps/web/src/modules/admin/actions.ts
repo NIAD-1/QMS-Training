@@ -14,6 +14,7 @@ import { createNotification } from '@/modules/notifications/repository'
 import { validateInput, CreateCourseSchema } from '@/lib/validators'
 import { logAuditAction as logAuditEvent } from '@/modules/audit/actions'
 import { autoIssueCertificate } from '@/modules/learning/actions'
+import { createTrainingSessionAction } from '@/modules/live-training/actions'
 
 async function requireCourseEditPermission(courseId: string, userId: string, role: string) {
   if (role === 'ADMIN') return
@@ -132,17 +133,65 @@ export async function createCourseAction(formData: FormData) {
       }
     }
 
+    // If this course is created as a Live Interactive Course, schedule the linked virtual training session
+    const courseFormat = formData.get('courseFormat') as string
+    const liveStartsAt = (formData.get('liveStartsAt') as string)?.trim()
+    if (courseFormat === 'LIVE' && liveStartsAt) {
+      try {
+        const liveFormData = new FormData()
+        liveFormData.append(
+          'title',
+          (formData.get('liveTitle') as string)?.trim() || `${course.title} - Live Masterclass`
+        )
+        liveFormData.append(
+          'summary',
+          (formData.get('liveSummary') as string)?.trim() || `Live interactive session for ${course.code}: ${course.title}`
+        )
+        liveFormData.append('startsAt', liveStartsAt)
+        const liveEndsAt = (formData.get('liveEndsAt') as string)?.trim()
+        if (liveEndsAt) liveFormData.append('endsAt', liveEndsAt)
+        liveFormData.append('timezone', (formData.get('liveTimezone') as string)?.trim() || 'Africa/Lagos')
+        const liveOrganizerName = (formData.get('liveOrganizerName') as string)?.trim()
+        if (liveOrganizerName) liveFormData.append('organizerName', liveOrganizerName)
+
+        const liveDeliveryMode = (formData.get('liveDeliveryMode') as string)?.trim() || 'WEBRTC'
+        if (liveDeliveryMode === 'TEAMS') {
+          const teamsUrl = (formData.get('liveTeamsJoinUrl') as string)?.trim()
+          if (teamsUrl) liveFormData.append('teamsJoinUrl', teamsUrl)
+        } else if (liveDeliveryMode === 'STREAM') {
+          const streamUrl = (formData.get('liveStreamUrl') as string)?.trim()
+          if (streamUrl) liveFormData.append('liveStreamUrl', streamUrl)
+        }
+
+        const visibility = (formData.get('visibility') as string)?.trim() || 'PUBLIC'
+        liveFormData.append('visibility', visibility)
+
+        const attendanceCode = (formData.get('liveAttendanceCode') as string)?.trim()
+        if (attendanceCode) liveFormData.append('attendanceCode', attendanceCode)
+
+        const invitedUserIds = (formData.get('liveInvitedUserIds') as string)?.trim()
+        if (invitedUserIds) liveFormData.append('invitedUserIds', invitedUserIds)
+
+        const manualInviteEmails = (formData.get('liveManualInviteEmails') as string)?.trim()
+        if (manualInviteEmails) liveFormData.append('manualInviteEmails', manualInviteEmails)
+
+        await createTrainingSessionAction(course.id, liveFormData)
+      } catch (liveErr) {
+        console.error('[createCourseAction] Live session creation warning:', liveErr)
+      }
+    }
 
     await logAuditEvent({
       action: 'COURSE_CREATED',
       entityType: 'COURSE',
       entityId: course.id,
       actorUserId: user.id,
-      metadata: { code: input.code, title: input.title },
+      metadata: { code: input.code, title: input.title, courseFormat: courseFormat || 'STANDARD' },
     })
 
     revalidatePath('/admin/courses')
     revalidatePath('/courses')
+    revalidatePath('/dashboard/live')
     return { success: true, redirectUrl: `/admin/courses/${encodeURIComponent(input.code)}` }
   } catch (error: any) {
     console.error('[createCourseAction] Error:', error)

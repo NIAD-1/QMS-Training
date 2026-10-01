@@ -3,7 +3,11 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import type { ScheduledSessionWithAccess } from '@/modules/live-training/types'
-import { requestSessionAccessAction, unlockPrivateSessionAction } from '@/modules/live-training/actions'
+import {
+  requestSessionAccessAction,
+  unlockPrivateSessionAction,
+  startLiveSessionAndNotifyAction,
+} from '@/modules/live-training/actions'
 
 type Props = {
   session: ScheduledSessionWithAccess
@@ -16,6 +20,29 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
   const [showCodeInput, setShowCodeInput] = useState(false)
   const [actionMessage, setActionMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [isPending, startTransition] = useTransition()
+  const [isStarting, setIsStarting] = useState(false)
+
+  function handleStartMeeting() {
+    setActionMessage(null)
+    setIsStarting(true)
+    startTransition(async () => {
+      try {
+        const res = await startLiveSessionAndNotifyAction(session.id)
+        if (res.success) {
+          setActionMessage({ type: 'success', text: `🚀 ${res.message}` })
+          if (res.classroomUrl) {
+            window.open(res.classroomUrl, '_blank')
+          }
+        } else {
+          setActionMessage({ type: 'error', text: res.message || 'Failed to start meeting.' })
+        }
+      } catch (err: any) {
+        setActionMessage({ type: 'error', text: err?.message || 'Error starting meeting.' })
+      } finally {
+        setIsStarting(false)
+      }
+    })
+  }
 
   const startDate = new Date(session.startsAt)
   const dateStr = startDate.toLocaleDateString('en-GB', {
@@ -353,23 +380,49 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
           </div>
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
-            <Link
-              href={`/dashboard/live/${session.id}`}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.6rem',
-                padding: '0.85rem 1.6rem',
-                borderRadius: '8px',
-                backgroundColor: '#0f5132',
-                color: '#ffffff',
-                fontWeight: 800,
-                fontSize: '0.95rem',
-                textDecoration: 'none',
-              }}
-            >
-              🟢 Enter Live Classroom
-            </Link>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <Link
+                href={`/dashboard/live/${session.id}`}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.6rem',
+                  padding: '0.85rem 1.6rem',
+                  borderRadius: '8px',
+                  backgroundColor: '#0f5132',
+                  color: '#ffffff',
+                  fontWeight: 800,
+                  fontSize: '0.95rem',
+                  textDecoration: 'none',
+                }}
+              >
+                🟢 Enter Live Classroom
+              </Link>
+
+              {isAdminOrSupervisor && (
+                <button
+                  type="button"
+                  disabled={isPending || isStarting}
+                  onClick={handleStartMeeting}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    padding: '0.85rem 1.4rem',
+                    borderRadius: '8px',
+                    backgroundColor: '#dc2626',
+                    color: '#ffffff',
+                    fontWeight: 800,
+                    fontSize: '0.9rem',
+                    border: 'none',
+                    cursor: isPending || isStarting ? 'not-allowed' : 'pointer',
+                    boxShadow: '0 2px 8px rgba(220,38,38,0.25)',
+                  }}
+                >
+                  {isStarting ? '🚀 Starting & Pinging...' : '🚀 Start Meeting & Ping Trainees'}
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>

@@ -15,6 +15,9 @@ import { getUserPasswordCredential } from '@/modules/auth/password'
 import {
   existingUserPrivateTrainingInviteTemplate,
   newLearnerPrivateTrainingInviteTemplate,
+  sessionStartedLiveInviteTemplate,
+  publicSessionStartedBroadcastTemplate,
+  publicSessionScheduledAnnouncementTemplate,
 } from '@/lib/email-templates'
 
 function parseDateTime(value: FormDataEntryValue | null) {
@@ -231,32 +234,48 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
       })
     }
   } else {
-    // ── PUBLIC SESSION: NOTIFY ALL USERS ENROLLED IN THE COURSE ───────────────
-    const assignments = await prisma.courseAssignment.findMany({
-      where: {
-        courseId,
-        status: { in: ['ASSIGNED', 'IN_PROGRESS', 'COMPLETED'] },
-      },
-      select: { userId: true },
+    // ── PUBLIC SESSION: NOTIFY ACTIVE OFFICERS VIA EMAIL & IN-APP ───────────
+    const activeUsers = await prisma.user.findMany({
+      where: { status: 'ACTIVE' },
+      select: { id: true, email: true, name: true },
+      take: 200, // safe batch
     })
 
-    for (const assignment of assignments) {
-      if (assignment.userId) {
-        await createNotification({
-          userId: assignment.userId,
-          title: 'Live training scheduled',
-          body: `${title} has been scheduled for ${startsAt.toLocaleString('en-GB')}. Join the virtual classroom on your dashboard.`,
-          href: classroomHref,
-          tone: 'INFO',
-          metadata: {
-            type: 'live_training_scheduled',
-            courseId,
-            sessionId: session.id,
-            joinUrl,
-          },
-          idempotencyKey: `live_session_${session.id}_${assignment.userId}`,
-        })
-      }
+    for (const activeUser of activeUsers) {
+      // In-app notification
+      await createNotification({
+        userId: activeUser.id,
+        title: 'New Live Training Scheduled',
+        body: `${title} has been scheduled for ${startsAt.toLocaleString('en-GB')}. Join via your training dashboard.`,
+        href: classroomHref,
+        tone: 'INFO',
+        metadata: {
+          type: 'live_training_scheduled',
+          courseId,
+          sessionId: session.id,
+          joinUrl,
+        },
+        idempotencyKey: `live_session_public_${session.id}_${activeUser.id}`,
+      })
+
+      // Email announcement
+      const emailHtml = publicSessionScheduledAnnouncementTemplate({
+        userName: activeUser.name,
+        sessionTitle: title,
+        courseTitle: course?.title || 'QMS Training',
+        startsAt,
+        timezone,
+        classroomUrl: `${appUrl}${classroomHref}`,
+        trainerName: organizerName,
+      })
+
+      await queueEmailNotification({
+        recipientEmail: activeUser.email,
+        subject: `Live QMS Training Announcement: ${title}`,
+        body: emailHtml,
+        userId: activeUser.id,
+        metadata: { type: 'public_live_training_scheduled', sessionId: session.id },
+      })
     }
   }
 
@@ -736,3 +755,134 @@ export async function rejectSessionAccessAction(registrationId: string) {
 
   return { success: true, message: 'Request declined.' }
 }
+
+export async function startLiveSessionAndNotifyAction(sessionId: string) {
+  const user = await requireRole(['ADMIN', 'SUPERVISOR'])
+
+  const session = await prisma.trainingSession.findUnique({
+    where: { id: sessionId },
+    include: {
+      course: { select: { id: true, code: true, title: true } },
+      invitations: {
+        include: { user: { select: { id: true, email: true, name: true } } },
+      },
+      registrations: {
+        where: { status: { in: ['REGISTERED', 'APPROVED'] } },
+        include: { user: { select: { id: true, email: true, name: true } } },
+      },
+    },
+  })
+
+  if (!session) {
+    return { success: false, message: 'Live session not found.' }
+  }
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'
+  const classroomHref = `/dashboard/live/${session.id}`
+  const classroomUrl = `${appUrl}${classroomHref}`
+  const trainerName = session.trainerName || user.name || 'QMS Lead Trainer'
+
+  let notifiedCount = 0
+
+  if (session.visibility === 'PRIVATE') {
+    // ── PRIVATE SESSION: PING ALL INVITED & REGISTERED PARTICIPANTS ──
+    const targetUsersMap = new Map<string, { id: string; email: string; name: string }>()
+
+    for (const inv of session.invitations) {
+      if (inv.user) {
+        targetUsersMap.set(inv.user.id, inv.user)
+      }
+    }
+    for (const reg of session.registrations) {
+      if (reg.user) {
+        targetUsersMap.set(reg.user.id, reg.user)
+      }
+    }
+
+    for (const targetUser of targetUsersMap.values()) {
+      // Send urgent email ping
+      const emailHtml = sessionStartedLiveInviteTemplate({
+        userName: targetUser.name,
+        sessionTitle: session.title,
+        courseTitle: session.course?.title || 'QMS Training',
+        classroomUrl,
+        trainerName,
+      })
+
+      await queueEmailNotification({
+        recipientEmail: targetUser.email,
+        subject: `🔴 LIVE NOW: ${session.title} Has Started!`,
+        body: emailHtml,
+        userId: targetUser.id,
+        metadata: { type: 'live_meeting_started_private', sessionId: session.id },
+      })
+
+      // In-app alert
+      await createNotification({
+        userId: targetUser.id,
+        title: '🔴 LIVE NOW in Session',
+        body: `The meeting for "${session.title}" has started. Click here to enter now.`,
+        href: classroomHref,
+        tone: 'WARNING',
+        metadata: { type: 'live_session_started', sessionId: session.id },
+        idempotencyKey: `meeting_started_${session.id}_${targetUser.id}`,
+      })
+
+      notifiedCount++
+    }
+  } else {
+    // ── PUBLIC SESSION: BROADCAST TO ALL ACTIVE LEARNERS & STAFF ──
+    const activeUsers = await prisma.user.findMany({
+      where: { status: 'ACTIVE' },
+      select: { id: true, email: true, name: true },
+      take: 300,
+    })
+
+    for (const activeUser of activeUsers) {
+      const emailHtml = publicSessionStartedBroadcastTemplate({
+        userName: activeUser.name,
+        sessionTitle: session.title,
+        courseTitle: session.course?.title || 'QMS Training',
+        classroomUrl,
+        trainerName,
+      })
+
+      await queueEmailNotification({
+        recipientEmail: activeUser.email,
+        subject: `🔴 LIVE NOW: ${session.title} is in Session!`,
+        body: emailHtml,
+        userId: activeUser.id,
+        metadata: { type: 'live_meeting_started_public', sessionId: session.id },
+      })
+
+      await createNotification({
+        userId: activeUser.id,
+        title: '🔴 LIVE Masterclass in Progress',
+        body: `"${session.title}" is live right now! Click here to join the classroom.`,
+        href: classroomHref,
+        tone: 'INFO',
+        metadata: { type: 'public_live_session_started', sessionId: session.id },
+        idempotencyKey: `meeting_started_pub_${session.id}_${activeUser.id}`,
+      })
+
+      notifiedCount++
+    }
+  }
+
+  revalidatePath('/dashboard/live')
+  revalidatePath(`/dashboard/live/${session.id}`)
+  if (session.course?.code) {
+    revalidatePath(`/admin/courses/${session.course.code}`)
+  }
+
+  return {
+    success: true,
+    classroomUrl: classroomHref,
+    jitsiUrl: session.joinUrl || session.teamsJoinUrl,
+    notifiedCount,
+    message: session.visibility === 'PRIVATE'
+      ? `Meeting started! Dispatched live alerts to ${notifiedCount} invited attendees.`
+      : `Public meeting started! Broadcast notifications dispatched to all ${notifiedCount} officers.`,
+  }
+}
+

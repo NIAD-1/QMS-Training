@@ -22,7 +22,18 @@ const FILE_TYPE_LABELS: Record<string, string> = {
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'Word'
 }
 
-export function CreateCourseFormClient() {
+type StaffMember = {
+  id: string
+  name: string
+  email: string
+  department?: string | null
+}
+
+type Props = {
+  allStaff?: StaffMember[]
+}
+
+export function CreateCourseFormClient({ allStaff = [] }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
@@ -32,7 +43,21 @@ export function CreateCourseFormClient() {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [objectivesText, setObjectivesText] = useState('')
+  const [courseFormat, setCourseFormat] = useState<'STANDARD' | 'LIVE'>('STANDARD')
   const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC')
+  
+  // Live course scheduling states (when courseFormat === 'LIVE')
+  const [liveOrganizerName, setLiveOrganizerName] = useState('')
+  const [liveStartsAt, setLiveStartsAt] = useState('')
+  const [liveEndsAt, setLiveEndsAt] = useState('')
+  const [liveDeliveryMode, setLiveDeliveryMode] = useState<'WEBRTC' | 'TEAMS' | 'STREAM'>('WEBRTC')
+  const [liveTeamsJoinUrl, setLiveTeamsJoinUrl] = useState('')
+  const [liveStreamUrl, setLiveStreamUrl] = useState('')
+  const [liveAttendanceCode, setLiveAttendanceCode] = useState('')
+  const [selectedStaffIds, setSelectedStaffIds] = useState<string[]>([])
+  const [liveManualEmails, setLiveManualEmails] = useState('')
+  const [staffSearchQuery, setStaffSearchQuery] = useState('')
+
   const [moduleTitles, setModuleTitles] = useState<string[]>([
     'Module 1: Course Introduction & Overview',
     'Module 2: Core Protocols & SOP Guidelines'
@@ -54,6 +79,30 @@ export function CreateCourseFormClient() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
   const [parsedSections, setParsedSections] = useState<any[] | null>(null)
+
+  const filteredStaff = allStaff.filter((s) => {
+    const q = staffSearchQuery.toLowerCase()
+    return (
+      s.name.toLowerCase().includes(q) ||
+      s.email.toLowerCase().includes(q) ||
+      (s.department && s.department.toLowerCase().includes(q))
+    )
+  })
+
+  const handleToggleStaff = (staffId: string) => {
+    setSelectedStaffIds((prev) =>
+      prev.includes(staffId) ? prev.filter((id) => id !== staffId) : [...prev, staffId]
+    )
+  }
+
+  const handleSelectAllFilteredStaff = () => {
+    const ids = filteredStaff.map((s) => s.id)
+    setSelectedStaffIds((prev) => Array.from(new Set([...prev, ...ids])))
+  }
+
+  const handleDeselectAllStaff = () => {
+    setSelectedStaffIds([])
+  }
 
   const handleVideoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -114,6 +163,21 @@ export function CreateCourseFormClient() {
       return
     }
 
+    if (courseFormat === 'LIVE') {
+      if (!liveStartsAt) {
+        alert('Please select a Start Date & Time for this Live Interactive Course.')
+        return
+      }
+      if (liveDeliveryMode === 'TEAMS' && !liveTeamsJoinUrl.trim()) {
+        alert('Please provide the Microsoft Teams meeting URL.')
+        return
+      }
+      if (liveDeliveryMode === 'STREAM' && !liveStreamUrl.trim()) {
+        alert('Please provide the Live Stream broadcast URL.')
+        return
+      }
+    }
+
     startTransition(async () => {
       try {
         const formData = new FormData()
@@ -123,6 +187,7 @@ export function CreateCourseFormClient() {
         formData.append('description', description)
         formData.append('objectives', objectivesText)
         formData.append('visibility', visibility)
+        formData.append('courseFormat', courseFormat)
         
         moduleTitles.forEach((mTitle, idx) => {
           formData.append(`moduleTitle_${idx}`, mTitle)
@@ -141,6 +206,25 @@ export function CreateCourseFormClient() {
           formData.append('initialStreamEmbedUrl', initialStreamEmbedUrl)
         } else if (initialLessonType === 'DOCUMENT') {
           formData.append('initialResourceUrl', initialStreamEmbedUrl)
+        }
+
+        // Live interactive course parameters
+        if (courseFormat === 'LIVE') {
+          formData.append('liveTitle', `${title} - Live Masterclass`)
+          formData.append('liveSummary', description.slice(0, 300))
+          formData.append('liveOrganizerName', liveOrganizerName.trim())
+          formData.append('liveStartsAt', liveStartsAt)
+          if (liveEndsAt) formData.append('liveEndsAt', liveEndsAt)
+          formData.append('liveTimezone', 'Africa/Lagos')
+          formData.append('liveDeliveryMode', liveDeliveryMode)
+          if (liveDeliveryMode === 'TEAMS') {
+            formData.append('liveTeamsJoinUrl', liveTeamsJoinUrl.trim())
+          } else if (liveDeliveryMode === 'STREAM') {
+            formData.append('liveStreamUrl', liveStreamUrl.trim())
+          }
+          if (liveAttendanceCode.trim()) formData.append('liveAttendanceCode', liveAttendanceCode.trim().toUpperCase())
+          if (selectedStaffIds.length > 0) formData.append('liveInvitedUserIds', selectedStaffIds.join(','))
+          if (liveManualEmails.trim()) formData.append('liveManualInviteEmails', liveManualEmails.trim())
         }
 
         const res = await createCourseAction(formData)
@@ -333,6 +417,90 @@ export function CreateCourseFormClient() {
           </p>
         </div>
 
+        {/* Course Delivery Format */}
+        <div style={{ marginTop: '1.5rem', marginBottom: '1.5rem' }}>
+          <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.5rem' }}>
+            Course Delivery Format *
+          </label>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.85rem' }}>
+            <div
+              onClick={() => setCourseFormat('STANDARD')}
+              style={{
+                padding: '1rem 1.25rem',
+                borderRadius: '10px',
+                border: `2px solid ${courseFormat === 'STANDARD' ? '#0f5132' : '#cbd5e1'}`,
+                backgroundColor: courseFormat === 'STANDARD' ? '#f0fdf4' : '#ffffff',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '0.75rem',
+                boxShadow: courseFormat === 'STANDARD' ? '0 4px 12px rgba(15,81,50,0.08)' : 'none',
+                transition: 'all 0.2s ease',
+              }}
+            >
+              <input
+                type="radio"
+                name="courseFormatRadio"
+                value="STANDARD"
+                checked={courseFormat === 'STANDARD'}
+                onChange={() => setCourseFormat('STANDARD')}
+                style={{ marginTop: '3px' }}
+              />
+              <div>
+                <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0f5132' }}>
+                  📚 Standard Course (Self-Paced)
+                </div>
+                <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.2rem', lineHeight: 1.4 }}>
+                  Modules, readings, video lessons, slide decks, and in-training diagnostic quizzes.
+                </div>
+              </div>
+            </div>
+
+            <div
+              onClick={() => {
+                setCourseFormat('LIVE')
+                if (!initialLessonTitle || initialLessonTitle === 'Introduction & Learning Objectives') {
+                  setInitialLessonTitle('Live Masterclass Overview & Study Guide')
+                }
+              }}
+              style={{
+                padding: '1rem 1.25rem',
+                borderRadius: '10px',
+                border: `2px solid ${courseFormat === 'LIVE' ? '#0f5132' : '#cbd5e1'}`,
+                backgroundColor: courseFormat === 'LIVE' ? '#f0fdf4' : '#ffffff',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '0.75rem',
+                boxShadow: courseFormat === 'LIVE' ? '0 4px 12px rgba(15,81,50,0.08)' : 'none',
+                transition: 'all 0.2s ease',
+              }}
+            >
+              <input
+                type="radio"
+                name="courseFormatRadio"
+                value="LIVE"
+                checked={courseFormat === 'LIVE'}
+                onChange={() => {
+                  setCourseFormat('LIVE')
+                  if (!initialLessonTitle || initialLessonTitle === 'Introduction & Learning Objectives') {
+                    setInitialLessonTitle('Live Masterclass Overview & Study Guide')
+                  }
+                }}
+                style={{ marginTop: '3px' }}
+              />
+              <div>
+                <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0f5132' }}>
+                  🎙️ Live Interactive Course (Virtual Masterclass)
+                </div>
+                <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.2rem', lineHeight: 1.4 }}>
+                  Real-time virtual classroom, in-browser WebRTC, live Q&amp;A, and automated attendance logging.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Course Visibility */}
         <div style={{ marginTop: '1.25rem' }}>
           <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#0f172a', marginBottom: '0.5rem' }}>
@@ -358,7 +526,9 @@ export function CreateCourseFormClient() {
               />
               <div>
                 <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#065f46' }}>🌐 Public Course</div>
-                <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Open to all enrolled &amp; self-enrolling officers</div>
+                <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                  {courseFormat === 'LIVE' ? 'Open to all staff — live notification sent to all officers' : 'Open to all enrolled & self-enrolling officers'}
+                </div>
               </div>
             </label>
             <label style={{
@@ -380,11 +550,284 @@ export function CreateCourseFormClient() {
               />
               <div>
                 <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#991b1b' }}>🔒 Private Course</div>
-                <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Restricted to assigned staff and invited trainees</div>
+                <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                  {courseFormat === 'LIVE' ? 'Restricted to invited participants with personal passcodes' : 'Restricted to assigned staff and invited trainees'}
+                </div>
               </div>
             </label>
           </div>
         </div>
+
+        {/* ── LIVE COURSE SCHEDULING PANEL (Shown when courseFormat === 'LIVE') ── */}
+        {courseFormat === 'LIVE' && (
+          <div style={{
+            marginTop: '1.75rem',
+            padding: '1.5rem',
+            backgroundColor: '#f8fafc',
+            border: '2px solid #0f5132',
+            borderRadius: '12px',
+            boxShadow: '0 4px 16px rgba(15,81,50,0.06)',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem' }}>
+              <span style={{ fontSize: '1.4rem' }}>🎙️</span>
+              <div>
+                <h4 style={{ margin: 0, fontSize: '1.05rem', color: '#0f172a', fontWeight: 800 }}>
+                  Live Session Schedule &amp; Virtual Classroom Setup
+                </h4>
+                <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.8rem', color: '#64748b' }}>
+                  Configure the live interactive meeting room for trainees of this course.
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
+              <div className="premium-input-wrap">
+                <label htmlFor="live-start">Start Date &amp; Time *</label>
+                <input
+                  id="live-start"
+                  type="datetime-local"
+                  required
+                  value={liveStartsAt}
+                  onChange={(e) => setLiveStartsAt(e.target.value)}
+                  style={{ fontWeight: 600 }}
+                />
+              </div>
+
+              <div className="premium-input-wrap">
+                <label htmlFor="live-end">End Date &amp; Time (Optional)</label>
+                <input
+                  id="live-end"
+                  type="datetime-local"
+                  value={liveEndsAt}
+                  onChange={(e) => setLiveEndsAt(e.target.value)}
+                />
+              </div>
+
+              <div className="premium-input-wrap">
+                <label htmlFor="live-trainer">Lead Trainer / Host Name</label>
+                <input
+                  id="live-trainer"
+                  placeholder="e.g. Dr. A. Adebayo (Director QMS)"
+                  value={liveOrganizerName}
+                  onChange={(e) => setLiveOrganizerName(e.target.value)}
+                />
+              </div>
+
+              <div className="premium-input-wrap">
+                <label htmlFor="live-code">Attendance Verification Code (Optional)</label>
+                <input
+                  id="live-code"
+                  placeholder="Auto-generated if left blank"
+                  value={liveAttendanceCode}
+                  onChange={(e) => setLiveAttendanceCode(e.target.value.toUpperCase())}
+                  style={{ textTransform: 'uppercase' }}
+                />
+              </div>
+            </div>
+
+            {/* Delivery Platform */}
+            <div style={{ marginBottom: '1.25rem' }}>
+              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.5rem' }}>
+                Delivery Platform
+              </label>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
+                <label style={{
+                  padding: '0.75rem 1rem',
+                  borderRadius: '8px',
+                  border: `1.5px solid ${liveDeliveryMode === 'WEBRTC' ? '#0f5132' : '#cbd5e1'}`,
+                  backgroundColor: liveDeliveryMode === 'WEBRTC' ? '#f0fdf4' : '#ffffff',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  color: liveDeliveryMode === 'WEBRTC' ? '#0f5132' : '#334155',
+                }}>
+                  <input
+                    type="radio"
+                    name="deliveryModeRadio"
+                    value="WEBRTC"
+                    checked={liveDeliveryMode === 'WEBRTC'}
+                    onChange={() => setLiveDeliveryMode('WEBRTC')}
+                  />
+                  <span>🚀 In-Browser WebRTC (Recommended)</span>
+                </label>
+
+                <label style={{
+                  padding: '0.75rem 1rem',
+                  borderRadius: '8px',
+                  border: `1.5px solid ${liveDeliveryMode === 'TEAMS' ? '#0f5132' : '#cbd5e1'}`,
+                  backgroundColor: liveDeliveryMode === 'TEAMS' ? '#f0fdf4' : '#ffffff',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  color: liveDeliveryMode === 'TEAMS' ? '#0f5132' : '#334155',
+                }}>
+                  <input
+                    type="radio"
+                    name="deliveryModeRadio"
+                    value="TEAMS"
+                    checked={liveDeliveryMode === 'TEAMS'}
+                    onChange={() => setLiveDeliveryMode('TEAMS')}
+                  />
+                  <span>💼 Microsoft Teams</span>
+                </label>
+
+                <label style={{
+                  padding: '0.75rem 1rem',
+                  borderRadius: '8px',
+                  border: `1.5px solid ${liveDeliveryMode === 'STREAM' ? '#0f5132' : '#cbd5e1'}`,
+                  backgroundColor: liveDeliveryMode === 'STREAM' ? '#f0fdf4' : '#ffffff',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  color: liveDeliveryMode === 'STREAM' ? '#0f5132' : '#334155',
+                }}>
+                  <input
+                    type="radio"
+                    name="deliveryModeRadio"
+                    value="STREAM"
+                    checked={liveDeliveryMode === 'STREAM'}
+                    onChange={() => setLiveDeliveryMode('STREAM')}
+                  />
+                  <span>📺 Live Stream Broadcast</span>
+                </label>
+              </div>
+
+              {liveDeliveryMode === 'WEBRTC' && (
+                <div style={{ marginTop: '0.75rem', padding: '0.65rem 0.85rem', background: '#ecfdf5', borderRadius: '6px', border: '1px solid #a7f3d0', fontSize: '0.8rem', color: '#065f46' }}>
+                  ✓ A secure dedicated virtual classroom room will be auto-generated. Trainees join with 1 click directly in browser with camera &amp; microphone.
+                </div>
+              )}
+
+              {liveDeliveryMode === 'TEAMS' && (
+                <div className="premium-input-wrap" style={{ marginTop: '0.75rem' }}>
+                  <label htmlFor="teams-url">Microsoft Teams Meeting URL *</label>
+                  <input
+                    id="teams-url"
+                    placeholder="https://teams.microsoft.com/l/meetup-join/..."
+                    value={liveTeamsJoinUrl}
+                    onChange={(e) => setLiveTeamsJoinUrl(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {liveDeliveryMode === 'STREAM' && (
+                <div className="premium-input-wrap" style={{ marginTop: '0.75rem' }}>
+                  <label htmlFor="stream-url">Live Stream URL (YouTube / Vimeo / Stream) *</label>
+                  <input
+                    id="stream-url"
+                    placeholder="https://www.youtube.com/watch?v=... or embed URL"
+                    value={liveStreamUrl}
+                    onChange={(e) => setLiveStreamUrl(e.target.value)}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Private Course Invitee Selection */}
+            {visibility === 'PRIVATE' && (
+              <div style={{ marginTop: '1.25rem', paddingTop: '1.25rem', borderTop: '1px solid #e2e8f0' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                  <label style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+                    Select Trainees from Staff Directory ({selectedStaffIds.length} Selected)
+                  </label>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button
+                      type="button"
+                      onClick={handleSelectAllFilteredStaff}
+                      style={{ fontSize: '0.75rem', background: 'none', border: 'none', color: '#0f5132', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline' }}
+                    >
+                      Select All Filtered
+                    </button>
+                    <span style={{ color: '#cbd5e1' }}>|</span>
+                    <button
+                      type="button"
+                      onClick={handleDeselectAllStaff}
+                      style={{ fontSize: '0.75rem', background: 'none', border: 'none', color: '#dc2626', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline' }}
+                    >
+                      Clear Selection
+                    </button>
+                  </div>
+                </div>
+
+                <input
+                  type="text"
+                  placeholder="🔍 Search staff by name, email, or department..."
+                  value={staffSearchQuery}
+                  onChange={(e) => setStaffSearchQuery(e.target.value)}
+                  style={{ width: '100%', padding: '0.6rem 0.85rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem', marginBottom: '0.75rem' }}
+                />
+
+                <div style={{ maxHeight: '180px', overflowY: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px', backgroundColor: '#ffffff', padding: '0.5rem' }}>
+                  {filteredStaff.length === 0 ? (
+                    <div style={{ padding: '1rem', textAlign: 'center', color: '#64748b', fontSize: '0.85rem' }}>
+                      No staff members match &quot;{staffSearchQuery}&quot;
+                    </div>
+                  ) : (
+                    filteredStaff.map((staff) => {
+                      const isSelected = selectedStaffIds.includes(staff.id)
+                      return (
+                        <div
+                          key={staff.id}
+                          onClick={() => handleToggleStaff(staff.id)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.6rem',
+                            padding: '0.45rem 0.6rem',
+                            borderRadius: '6px',
+                            backgroundColor: isSelected ? '#f0fdf4' : 'transparent',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => {}}
+                            style={{ cursor: 'pointer' }}
+                          />
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#0f172a' }}>
+                              {staff.name}
+                            </div>
+                            <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                              {staff.email} {staff.department && `• ${staff.department}`}
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })
+                  )}
+                </div>
+
+                {/* Manual Email Invites */}
+                <div className="premium-input-wrap" style={{ marginTop: '1rem' }}>
+                  <label htmlFor="manual-emails">
+                    Invite Unregistered / External Attendees via Email
+                  </label>
+                  <textarea
+                    id="manual-emails"
+                    rows={2}
+                    placeholder="officer1@nafdac.gov.ng, officer2@nafdac.gov.ng..."
+                    value={liveManualEmails}
+                    onChange={(e) => setLiveManualEmails(e.target.value)}
+                  />
+                  <small style={{ color: '#64748b', fontSize: '0.72rem' }}>
+                    Separate multiple emails with commas. Unregistered staff will receive an onboarding invite email with a single-click registration link.
+                  </small>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Step 2: Course Structure & Modules */}
@@ -733,7 +1176,7 @@ export function CreateCourseFormClient() {
               marginRight: '0.5rem'
             }} aria-hidden="true" />
           )}
-          {isUploading ? 'Uploading Presentation...' : isParsing ? 'Processing File...' : isPending ? 'Creating Course...' : '✨ Create Course Draft'}
+          {isUploading ? 'Uploading Presentation...' : isParsing ? 'Processing File...' : isPending ? (courseFormat === 'LIVE' ? 'Creating Course & Scheduling Live Session...' : 'Creating Course...') : (courseFormat === 'LIVE' ? '✨ Create & Schedule Live Course' : '✨ Create Course Draft')}
         </button>
       </div>
     </form>

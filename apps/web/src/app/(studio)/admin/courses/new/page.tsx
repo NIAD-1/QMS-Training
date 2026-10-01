@@ -1,9 +1,11 @@
 import { requireRole } from '@/modules/auth/authorization'
+import { getAllUsers } from '@/modules/users/repository'
 import Link from 'next/link'
 import { CreateCourseFormClient } from './create-course-form-client'
 
 export default async function CreateCoursePage() {
   await requireRole(['ADMIN', 'SUPERVISOR'])
+  const allUsers = await getAllUsers()
 
   return (
     <div className="premium-studio-layout" style={{ backgroundColor: '#f8fafc' }}>
@@ -28,10 +30,10 @@ export default async function CreateCoursePage() {
           <div className="premium-editor-section">
             <div className="section-header-block">
               <h2>Course Initialization</h2>
-              <p>Set up the base details and first lesson for your new course. You can schedule live sessions later from Course Studio.</p>
+              <p>Create a standard self-paced course or schedule a live interactive course with virtual meeting rooms.</p>
             </div>
             
-            <CreateCourseFormClient />
+            <CreateCourseFormClient allStaff={allUsers} />
           </div>
         </main>
       </div>

@@ -531,3 +531,134 @@ export function newLearnerPrivateTrainingInviteTemplate({
   return getBaseTemplate(`Welcome & Private Training Invitation: ${sessionTitle}`, content, { text: 'Activate Account & Join Session 🚀', url: loginUrl })
 }
 
+export function sessionStartedLiveInviteTemplate({
+  userName,
+  sessionTitle,
+  courseTitle,
+  classroomUrl,
+  trainerName,
+}: {
+  userName: string
+  sessionTitle: string
+  courseTitle: string
+  classroomUrl: string
+  trainerName?: string | null
+}) {
+  const content = `
+    <div style="background-color: #fef2f2; border: 2px solid #ef4444; border-radius: 8px; padding: 16px; margin-bottom: 20px; text-align: center;">
+      <span style="display: inline-block; background-color: #dc2626; color: #ffffff; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;">
+        🔴 Live Now In Session
+      </span>
+      <h2 style="margin: 0; color: #991b1b; font-size: 20px; font-weight: 800;">
+        The Instructor Has Started the Meeting
+      </h2>
+      <p style="margin: 6px 0 0 0; color: #7f1d1d; font-size: 13px;">
+        Your private training session is live right now. Click below to enter immediately.
+      </p>
+    </div>
+
+    <p>Dear <strong>${userName}</strong>,</p>
+    <p>The interactive virtual classroom for <strong>${sessionTitle}</strong> (Course: <em>${courseTitle}</em>) has just been started by the instructor <strong>${trainerName || 'QMS Lead Officer'}</strong>.</p>
+    
+    <div style="background-color: #f8fafc; border-left: 4px solid #dc2626; padding: 16px; margin: 20px 0; border-radius: 0 6px 6px 0;">
+      <h3 style="margin: 0; color: #0f172a; font-size: 16px;">🎙️ ${sessionTitle}</h3>
+      <p style="margin: 6px 0 0 0; color: #475569; font-size: 13px;">
+        Classroom technology: <strong>In-Browser WebRTC</strong> (No app downloads required).
+      </p>
+    </div>
+
+    <p style="font-size: 14px; color: #334155; line-height: 1.6;">
+      Please click the button below to connect your camera/microphone and join the live discussion.
+    </p>
+
+    <p style="font-size: 13px; color: #64748b; line-height: 1.5; margin: 24px 0 0 0;">
+      Directorate of Quality Management Systems (QMS)<br/>
+      <strong>National Agency for Food and Drug Administration and Control (NAFDAC)</strong>
+    </p>
+  `
+  return getBaseTemplate(`🔴 LIVE NOW: ${sessionTitle} Has Started!`, content, { text: 'Join Live Classroom Now 🚀', url: classroomUrl })
+}
+
+export function publicSessionStartedBroadcastTemplate({
+  userName,
+  sessionTitle,
+  courseTitle,
+  classroomUrl,
+  trainerName,
+}: {
+  userName: string
+  sessionTitle: string
+  courseTitle: string
+  classroomUrl: string
+  trainerName?: string | null
+}) {
+  const content = `
+    <div style="background-color: #ecfdf5; border: 2px solid ${NAFDAC_GREEN}; border-radius: 8px; padding: 16px; margin-bottom: 20px; text-align: center;">
+      <span style="display: inline-block; background-color: #059669; color: #ffffff; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;">
+        🔴 Public Masterclass Live Now
+      </span>
+      <h2 style="margin: 0; color: #065f46; font-size: 20px; font-weight: 800;">
+        Live Training Session in Progress
+      </h2>
+      <p style="margin: 6px 0 0 0; color: #047857; font-size: 13px;">
+        All NAFDAC officers and staff are welcome to participate.
+      </p>
+    </div>
+
+    <p>Dear <strong>${userName}</strong>,</p>
+    <p>A live public training session has just started on the NAFDAC QMS Training Portal:</p>
+    
+    <div style="background-color: #f0fdf4; border-left: 4px solid ${NAFDAC_GREEN}; padding: 16px; margin: 20px 0; border-radius: 0 6px 6px 0;">
+      <h3 style="margin: 0; color: #065f46; font-size: 17px;">🎙️ ${sessionTitle}</h3>
+      <p style="margin: 6px 0 0 0; color: #475569; font-size: 13px;">
+        Course: <strong>${courseTitle}</strong> | Facilitator: <strong>${trainerName || 'QMS Lead Officer'}</strong>
+      </p>
+    </div>
+
+    <p style="font-size: 14px; color: #334155; line-height: 1.6;">
+      This session is open to everyone. Click the button below to join the virtual room, participate in real-time Q&amp;A, and log your attendance.
+    </p>
+
+    <p style="font-size: 13px; color: #64748b; line-height: 1.5; margin: 24px 0 0 0;">
+      Directorate of Quality Management Systems (QMS)<br/>
+      <strong>National Agency for Food and Drug Administration and Control (NAFDAC)</strong>
+    </p>
+  `
+  return getBaseTemplate(`🔴 LIVE NOW: ${sessionTitle} is in Session!`, content, { text: 'Join Live Masterclass 🚀', url: classroomUrl })
+}
+
+export function publicSessionScheduledAnnouncementTemplate({
+  userName,
+  sessionTitle,
+  courseTitle,
+  startsAt,
+  timezone,
+  classroomUrl,
+  trainerName,
+}: {
+  userName: string
+  sessionTitle: string
+  courseTitle: string
+  startsAt: Date
+  timezone: string
+  classroomUrl: string
+  trainerName?: string | null
+}) {
+  const content = `
+    <h2 style="color: ${NAFDAC_BLUE}; margin-top: 0; font-size: 20px;">New Live Training Scheduled</h2>
+    <p>Dear <strong>${userName}</strong>,</p>
+    <p>A new live public training course has been scheduled on the NAFDAC QMS Academy:</p>
+    <div style="background-color: #f0fdf4; border-left: 4px solid ${NAFDAC_GREEN}; padding: 16px; margin: 20px 0; border-radius: 0 6px 6px 0;">
+      <h3 style="margin: 0; color: #065f46; font-size: 18px;">🎙️ ${sessionTitle}</h3>
+      <p style="margin: 6px 0 0 0; color: #475569; font-size: 14px;">Course: <strong>${courseTitle}</strong></p>
+      <p style="margin: 4px 0 0 0; color: #0f172a; font-weight: 700; font-size: 14px;">
+        📅 ${startsAt.toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (${timezone})
+      </p>
+      ${trainerName ? `<p style="margin: 4px 0 0 0; color: #64748b; font-size: 13px;">Lead Trainer: <strong>${trainerName}</strong></p>` : ''}
+    </div>
+    <p>This is a public session open to all officers. You can view session details and prepare in advance via the training portal.</p>
+  `
+  return getBaseTemplate(`Scheduled: ${sessionTitle}`, content, { text: 'View Live Session Details', url: classroomUrl })
+}
+
+
