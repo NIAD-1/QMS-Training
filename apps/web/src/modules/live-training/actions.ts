@@ -11,6 +11,11 @@ import { createNotification } from '@/modules/notifications/repository'
 import { getTrainingSessionById, verifySessionAccess } from './repository'
 import type { TrainingSessionStatus } from './types'
 import type { CourseVisibility } from '@/modules/courses/types'
+import { getUserPasswordCredential } from '@/modules/auth/password'
+import {
+  existingUserPrivateTrainingInviteTemplate,
+  newLearnerPrivateTrainingInviteTemplate,
+} from '@/lib/email-templates'
 
 function parseDateTime(value: FormDataEntryValue | null) {
   const raw = typeof value === 'string' ? value.trim() : ''
@@ -58,6 +63,7 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
   const maxParticipantsRaw = (formData.get('maxParticipants') as string)?.trim()
   const maxParticipants = maxParticipantsRaw ? Number.parseInt(maxParticipantsRaw, 10) : null
   const invitedUserIdsRaw = (formData.get('invitedUserIds') as string)?.trim() || ''
+  const manualInviteEmailsRaw = (formData.get('manualInviteEmails') as string)?.trim() || ''
 
   if (!title || !startsAt) {
     return
@@ -91,62 +97,138 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
 
   const course = await getCourseById(courseId)
   const classroomHref = `/dashboard/live/${session.id}`
-
-  // Parse invited user IDs if private
-  const invitedUserIds = invitedUserIdsRaw
-    .split(',')
-    .map((id) => id.trim())
-    .filter(Boolean)
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'
 
   if (visibility === 'PRIVATE') {
-    // ── PRIVATE SESSION: ONLY NOTIFY & INVITE SPECIFIED USERS ──────────────────
+    // ── PRIVATE SESSION: DIFFERENTIATED INVITES FOR ACTIVE VS FIRST-TIME USERS ─
+    const usersToInvite: { id: string; email: string; name: string }[] = []
+
+    // 1. Process selected staff from directory
+    const invitedUserIds = invitedUserIdsRaw
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean)
+
     if (invitedUserIds.length > 0) {
-      const invitedUsers = await prisma.user.findMany({
+      const selectedUsers = await prisma.user.findMany({
         where: { id: { in: invitedUserIds } },
         select: { id: true, email: true, name: true },
       })
+      usersToInvite.push(...selectedUsers)
+    }
 
-      for (const invitedUser of invitedUsers) {
-        // Create invitation record
-        await prisma.trainingSessionInvitation.upsert({
-          where: { sessionId_userId: { sessionId: session.id, userId: invitedUser.id } },
-          create: {
-            sessionId: session.id,
-            userId: invitedUser.id,
-            email: invitedUser.email,
-            inviteCode,
-            status: 'INVITED',
-          },
-          update: {
-            inviteCode,
-          },
+    // 2. Process manual email addresses (for new staff / staff yet to log in)
+    if (manualInviteEmailsRaw) {
+      const manualEmails = manualInviteEmailsRaw
+        .split(/[\n,;]+/)
+        .map((e) => e.trim().toLowerCase())
+        .filter((e) => e.includes('@'))
+
+      for (const email of manualEmails) {
+        if (usersToInvite.some((u) => u.email.toLowerCase() === email)) continue
+
+        let userRecord = await prisma.user.findUnique({
+          where: { email },
+          select: { id: true, email: true, name: true },
         })
 
-        // Queue targeted invitation email with private invite code
+        if (!userRecord) {
+          const emailParts = email.split('@')[0]
+          const displayName = emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())
+          userRecord = await prisma.user.create({
+            data: {
+              email,
+              name: displayName,
+              role: 'LEARNER',
+              status: 'ACTIVE',
+            },
+            select: { id: true, email: true, name: true },
+          })
+        }
+
+        usersToInvite.push(userRecord)
+      }
+    }
+
+    // 3. Dispatch targeted invites based on whether user has logged in / has credentials
+    for (const invitedUser of usersToInvite) {
+      // Upsert invitation record
+      await prisma.trainingSessionInvitation.upsert({
+        where: { sessionId_userId: { sessionId: session.id, userId: invitedUser.id } },
+        create: {
+          sessionId: session.id,
+          userId: invitedUser.id,
+          email: invitedUser.email,
+          inviteCode,
+          status: 'INVITED',
+        },
+        update: {
+          inviteCode,
+        },
+      })
+
+      // Check whether this user has a saved password credential
+      const credential = await getUserPasswordCredential(invitedUser.email)
+      const hasLoggedInBefore = Boolean(credential)
+
+      if (hasLoggedInBefore) {
+        // ── EMAIL TYPE A: FOR ACTIVE / CURRENT USERS ──
+        const emailHtml = existingUserPrivateTrainingInviteTemplate({
+          userName: invitedUser.name,
+          sessionTitle: title,
+          courseTitle: course?.title || 'QMS Training',
+          startsAt,
+          timezone,
+          inviteCode,
+          classroomUrl: `${appUrl}${classroomHref}`,
+          trainerName: organizerName,
+        })
+
         await queueEmailNotification({
           recipientEmail: invitedUser.email,
           subject: `Private Training Invitation: ${title}`,
-          body: `Hello ${invitedUser.name},\n\nYou have been privately invited to attend a specialized QMS training session:\n\nTitle: ${title}\nCourse: ${course?.title || 'QMS Training'}\nDate & Time: ${startsAt.toLocaleString('en-GB')} (${timezone})\n\n🔑 YOUR PRIVATE INVITE CODE: ${inviteCode}\n\nPlease use your private invite code to access the live session, sign your attendance, and unlock the private recording.\n\nClassroom Link: ${process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'}${classroomHref}`,
+          body: emailHtml,
           userId: invitedUser.id,
-          metadata: { type: 'private_training_invitation', sessionId: session.id, inviteCode },
+          metadata: { type: 'private_training_invitation_active', sessionId: session.id, inviteCode },
+        })
+      } else {
+        // ── EMAIL TYPE B: FOR PEOPLE YET TO LOG IN / FIRST-TIME ONBOARDING ──
+        const emailHtml = newLearnerPrivateTrainingInviteTemplate({
+          userName: invitedUser.name,
+          userEmail: invitedUser.email,
+          sessionTitle: title,
+          courseTitle: course?.title || 'QMS Training',
+          startsAt,
+          timezone,
+          inviteCode,
+          loginUrl: `${appUrl}/login?email=${encodeURIComponent(invitedUser.email)}`,
+          trainerName: organizerName,
         })
 
-        // Create targeted in-app notification
-        await createNotification({
+        await queueEmailNotification({
+          recipientEmail: invitedUser.email,
+          subject: `Welcome & Private Training Invitation: ${title}`,
+          body: emailHtml,
           userId: invitedUser.id,
-          title: 'Private Training Invitation',
-          body: `You were privately invited to "${title}". Your access code is ${inviteCode}.`,
-          href: classroomHref,
-          tone: 'INFO',
-          metadata: {
-            type: 'private_training_invitation',
-            courseId,
-            sessionId: session.id,
-            inviteCode,
-          },
-          idempotencyKey: `private_session_${session.id}_${invitedUser.id}`,
+          metadata: { type: 'private_training_invitation_onboarding', sessionId: session.id, inviteCode },
         })
       }
+
+      // In-app notification
+      await createNotification({
+        userId: invitedUser.id,
+        title: 'Private Training Invitation',
+        body: `You were privately invited to "${title}". Your access code is ${inviteCode}.`,
+        href: classroomHref,
+        tone: 'INFO',
+        metadata: {
+          type: 'private_training_invitation',
+          courseId,
+          sessionId: session.id,
+          inviteCode,
+        },
+        idempotencyKey: `private_session_${session.id}_${invitedUser.id}`,
+      })
     }
   } else {
     // ── PUBLIC SESSION: NOTIFY ALL USERS ENROLLED IN THE COURSE ───────────────

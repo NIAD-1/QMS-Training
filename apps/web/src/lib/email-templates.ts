@@ -352,3 +352,182 @@ export function passwordResetMagicLinkTemplate(userName: string, magicLinkUrl: s
   return getBaseTemplate('Action Required: Reset & Register Your New Password', content, { text: 'Log In & Register New Password', url: magicLinkUrl })
 }
 
+export function existingUserPrivateTrainingInviteTemplate({
+  userName,
+  sessionTitle,
+  courseTitle,
+  startsAt,
+  timezone = 'WAT',
+  inviteCode,
+  classroomUrl,
+  trainerName,
+}: {
+  userName: string
+  sessionTitle: string
+  courseTitle: string
+  startsAt: Date
+  timezone?: string
+  inviteCode: string
+  classroomUrl: string
+  trainerName?: string | null
+}) {
+  const dateStr = startsAt.toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+  const timeStr = startsAt.toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+
+  const content = `
+    <div style="text-align: center; margin-bottom: 20px;">
+      <span style="background-color: #fef2f2; color: #991b1b; display: inline-block; padding: 6px 16px; border-radius: 20px; font-weight: 800; font-size: 13px; border: 1px solid #fecaca; letter-spacing: 0.05em; text-transform: uppercase;">
+        🔒 Private Training Invitation
+      </span>
+    </div>
+
+    <p style="font-size: 16px; margin: 0 0 16px 0;">Dear <strong>${userName}</strong>,</p>
+
+    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 20px 0; color: #334155;">
+      You have been privately selected and invited by the Quality Management System Directorate to attend an exclusive interactive live training session:
+    </p>
+
+    <div style="background-color: #f8fafc; border-left: 5px solid ${NAFDAC_BLUE}; padding: 18px 20px; margin: 20px 0; border-radius: 0 8px 8px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+      <p style="margin: 0 0 4px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: #64748b;">${courseTitle}</p>
+      <h3 style="margin: 0; color: #0f172a; font-size: 18px; line-height: 1.4;">${sessionTitle}</h3>
+      <p style="margin: 8px 0 0 0; color: #475569; font-size: 14px;">
+        📅 <strong>${dateStr} at ${timeStr} (${timezone})</strong>
+      </p>
+      ${trainerName ? `<p style="margin: 4px 0 0 0; color: #64748b; font-size: 13px;">Lead Trainer: <strong>${trainerName}</strong></p>` : ''}
+    </div>
+
+    <div style="background-color: #eff6ff; border: 2px dashed #93c5fd; padding: 18px; border-radius: 8px; margin: 24px 0; text-align: center;">
+      <p style="margin: 0 0 6px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: #1e40af;">Your Private Session Passcode</p>
+      <div style="font-family: monospace; font-size: 24px; font-weight: 800; color: #1e3a8a; letter-spacing: 0.12em; background: #ffffff; display: inline-block; padding: 8px 22px; border-radius: 6px; border: 1px solid #bfdbfe; margin-bottom: 8px;">
+        ${inviteCode}
+      </div>
+      <p style="margin: 0; font-size: 13px; color: #1e40af;">Your account is already pre-approved. Use this passcode if prompted in the classroom.</p>
+    </div>
+
+    <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 16px; margin: 20px 0;">
+      <p style="margin: 0 0 6px 0; font-weight: 700; color: #166534; font-size: 14px;">🎙️ Browser-Based Virtual Classroom:</p>
+      <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">
+        This session takes place directly inside your web browser with zero software downloads required. Simply log in with your official NAFDAC credentials and click below to enter.
+      </p>
+    </div>
+
+    <p style="font-size: 13px; color: #64748b; line-height: 1.5; margin: 24px 0 0 0;">
+      Kind regards,<br/>
+      <strong>NAFDAC Quality Management System Directorate</strong>
+    </p>
+  `
+  return getBaseTemplate(`Private Live Training Invitation: ${sessionTitle}`, content, { text: 'Log In & Enter Virtual Classroom ↗', url: classroomUrl })
+}
+
+export function newLearnerPrivateTrainingInviteTemplate({
+  userName,
+  userEmail,
+  sessionTitle,
+  courseTitle,
+  startsAt,
+  timezone = 'WAT',
+  inviteCode,
+  loginUrl,
+  trainerName,
+}: {
+  userName: string
+  userEmail: string
+  sessionTitle: string
+  courseTitle: string
+  startsAt: Date
+  timezone?: string
+  inviteCode: string
+  loginUrl: string
+  trainerName?: string | null
+}) {
+  const dateStr = startsAt.toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+  const timeStr = startsAt.toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+
+  const content = `
+    <div style="text-align: center; margin-bottom: 20px;">
+      <span style="background-color: #ecfdf5; color: #065f46; display: inline-block; padding: 6px 16px; border-radius: 20px; font-weight: 800; font-size: 13px; border: 1px solid #a7f3d0; letter-spacing: 0.05em; text-transform: uppercase;">
+        🌟 Official Invitation &amp; Account Activation
+      </span>
+    </div>
+
+    <p style="font-size: 16px; margin: 0 0 16px 0;">Dear <strong>${userName}</strong>,</p>
+
+    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 20px 0; color: #334155;">
+      You have been officially invited to attend a specialized, private live training session on the <strong>NAFDAC QMS Academy Portal</strong>:
+    </p>
+
+    <div style="background-color: #f8fafc; border-left: 5px solid ${NAFDAC_GOLD}; padding: 18px 20px; margin: 20px 0; border-radius: 0 8px 8px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+      <p style="margin: 0 0 4px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: #64748b;">${courseTitle}</p>
+      <h3 style="margin: 0; color: #0f172a; font-size: 18px; line-height: 1.4;">${sessionTitle}</h3>
+      <p style="margin: 8px 0 0 0; color: #475569; font-size: 14px;">
+        📅 <strong>${dateStr} at ${timeStr} (${timezone})</strong>
+      </p>
+      ${trainerName ? `<p style="margin: 4px 0 0 0; color: #64748b; font-size: 13px;">Lead Trainer: <strong>${trainerName}</strong></p>` : ''}
+    </div>
+
+    <div style="background-color: #fef2f2; border: 2px dashed #fca5a5; padding: 18px; border-radius: 8px; margin: 24px 0; text-align: center;">
+      <p style="margin: 0 0 6px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: #991b1b;">Your Private Session Passcode</p>
+      <div style="font-family: monospace; font-size: 24px; font-weight: 800; color: #991b1b; letter-spacing: 0.12em; background: #ffffff; display: inline-block; padding: 8px 22px; border-radius: 6px; border: 1px solid #fecaca; margin-bottom: 8px;">
+        ${inviteCode}
+      </div>
+      <p style="margin: 0; font-size: 13px; color: #b91c1c;">Keep this passcode safe. You will enter it to unlock the private classroom.</p>
+    </div>
+
+    <div style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 20px; margin: 24px 0;">
+      <h4 style="margin: 0 0 14px 0; color: ${NAFDAC_BLUE}; font-size: 15px; border-bottom: 1.5px solid #dbeafe; padding-bottom: 8px;">
+        🚀 First-Time Login &amp; Activation Steps
+      </h4>
+      
+      <div style="margin-bottom: 14px;">
+        <p style="margin: 0 0 4px 0; font-weight: 700; color: #1e3a8a; font-size: 14px;">
+          Step 1: Set Up Your Account Password
+        </p>
+        <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">
+          Click the green button below: <strong>&quot;Activate Account &amp; Join Session&quot;</strong>.
+          <br/>Enter your official email <code>${userEmail}</code>, verify via magic link or set your personal password.
+        </p>
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <p style="margin: 0 0 4px 0; font-weight: 700; color: #1e3a8a; font-size: 14px;">
+          Step 2: Enter the Live Classroom
+        </p>
+        <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">
+          Once logged in, go to the <strong>Live Training</strong> tab on your dashboard and enter with your passcode <code>${inviteCode}</code>.
+        </p>
+      </div>
+
+      <div>
+        <p style="margin: 0 0 4px 0; font-weight: 700; color: #1e3a8a; font-size: 14px;">
+          Step 3: WebRTC In-Browser Technology
+        </p>
+        <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">
+          No app installations required. Works immediately on Google Chrome, Microsoft Edge, Safari, or Firefox.
+        </p>
+      </div>
+    </div>
+
+    <p style="font-size: 13px; color: #64748b; line-height: 1.5; margin: 24px 0 0 0;">
+      Kind regards,<br/>
+      <strong>NAFDAC Quality Management System Directorate</strong>
+    </p>
+  `
+  return getBaseTemplate(`Welcome & Private Training Invitation: ${sessionTitle}`, content, { text: 'Activate Account & Join Session 🚀', url: loginUrl })
+}
+

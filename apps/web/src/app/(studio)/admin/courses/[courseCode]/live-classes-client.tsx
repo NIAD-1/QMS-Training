@@ -464,21 +464,40 @@ export function LiveClassesClient({
             </div>
 
             {/* Targeted Staff Invites for Private Sessions */}
-            {selectedVisibility === 'PRIVATE' && allStaff.length > 0 && (
-              <div style={{ gridColumn: '1 / -1', background: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
-                  Pre-approve Targeted Staff (Optional)
-                </label>
-                <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '0 0 0.5rem 0' }}>
-                  Select staff members who will receive instant approval and notification:
-                </p>
-                <div style={{ maxHeight: '130px', overflowY: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '0.5rem', background: '#fff', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '0.35rem' }}>
-                  {allStaff.map((staff) => (
-                    <label key={staff.id} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', color: '#334155', cursor: 'pointer' }}>
-                      <input type="checkbox" name="invitedUserIds" value={staff.id} />
-                      <span>{staff.name} {staff.department ? `(${staff.department})` : ''}</span>
+            {selectedVisibility === 'PRIVATE' && (
+              <div style={{ gridColumn: '1 / -1', background: '#f8fafc', padding: '1.25rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                {allStaff.length > 0 && (
+                  <>
+                    <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
+                      Pre-approve Targeted Staff from Roster
                     </label>
-                  ))}
+                    <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '0 0 0.5rem 0' }}>
+                      Select staff members who will receive private invitations:
+                    </p>
+                    <div style={{ maxHeight: '130px', overflowY: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '0.5rem', background: '#fff', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '0.35rem' }}>
+                      {allStaff.map((staff) => (
+                        <label key={staff.id} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', color: '#334155', cursor: 'pointer' }}>
+                          <input type="checkbox" name="invitedUserIds" value={staff.id} />
+                          <span>{staff.name} {staff.department ? `(${staff.department})` : ''}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                <div style={{ marginTop: allStaff.length > 0 ? '1rem' : '0', paddingTop: allStaff.length > 0 ? '0.85rem' : '0', borderTop: allStaff.length > 0 ? '1px solid #e2e8f0' : 'none' }}>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.25rem' }}>
+                    Invite Staff by Email Address (Including People Yet to Log In)
+                  </label>
+                  <textarea
+                    name="manualInviteEmails"
+                    rows={2}
+                    placeholder="Enter email addresses separated by commas or newlines, e.g.:&#10;new.officer@nafdac.gov.ng, inspector.bello@nafdac.gov.ng"
+                    style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
+                  />
+                  <div style={{ marginTop: '0.35rem', padding: '0.5rem 0.75rem', backgroundColor: '#eff6ff', borderRadius: '6px', border: '1px solid #bfdbfe', fontSize: '0.78rem', color: '#1e40af', lineHeight: 1.4 }}>
+                    ✉️ <strong>Automated Dual-Template Dispatch:</strong> Active officers receive a direct session invite pass with classroom link. Staff who have <em>not logged in yet</em> automatically receive an onboarding email with step-by-step account activation and their private passcode.
+                  </div>
                 </div>
               </div>
             )}
