@@ -202,8 +202,13 @@ export async function createCourseAction(formData: FormData) {
   }
 }
 
-export async function updateCourseAction(courseId: string, formData: FormData) {
+export async function updateCourseAction(courseIdOrFormData: string | FormData, maybeFormData?: FormData) {
   const user = await requireRole(['ADMIN', 'SUPERVISOR'])
+
+  const formData = courseIdOrFormData instanceof FormData ? courseIdOrFormData : maybeFormData!
+  const courseId = typeof courseIdOrFormData === 'string' ? courseIdOrFormData : (formData.get('courseId') as string)?.trim()
+
+  if (!courseId) return
 
   const title = (formData.get('title') as string)?.trim()
   const description = (formData.get('description') as string)?.trim()
@@ -537,11 +542,16 @@ export async function createAssessmentAction(courseId: string, moduleId: string,
 
 // ── Course Settings Actions ──────────────────────────────────
 
-export async function updateCourseSettingsAction(courseId: string, formData: FormData) {
+export async function updateCourseSettingsAction(courseIdOrFormData: string | FormData, maybeFormData?: FormData) {
   const user = await requireRole(['ADMIN', 'SUPERVISOR'])
+
+  const formData = courseIdOrFormData instanceof FormData ? courseIdOrFormData : maybeFormData!
+  const courseId = typeof courseIdOrFormData === 'string' ? courseIdOrFormData : (formData.get('courseId') as string)?.trim()
+
+  if (!courseId) return
   await requireCourseEditPermission(courseId, user.id, user.role)
 
-  const isMandatory = formData.get('isMandatory') === 'on'
+  const isMandatory = formData.get('isMandatory') === 'on' || formData.get('isMandatory') === 'true'
   const visibility = (formData.get('visibility') as string) === 'PUBLIC' ? 'PUBLIC' : 'PRIVATE'
   const defaultDeadlineDays = parseInt(formData.get('defaultDeadlineDays') as string) || null
   const certificateExpiryDays = parseInt(formData.get('certificateExpiryDays') as string) || null
@@ -796,6 +806,184 @@ export async function bulkAssignCoursesAction(formData: FormData) {
 
   revalidatePath('/admin/courses')
   revalidatePath('/dashboard')
+}
+
+export async function intelligentAssignCourseAction(formData: FormData): Promise<{ success: boolean; count?: number; message?: string; error?: string }> {
+  try {
+    const adminUser = await requireRole(['ADMIN', 'SUPERVISOR'])
+
+    const courseId = (formData.get('courseId') as string)?.trim()
+    if (!courseId) return { success: false, error: 'Course ID is required.' }
+
+    const mode = ((formData.get('mode') as string)?.trim() || 'INDIVIDUAL').toUpperCase()
+    const mandatory = formData.get('mandatory') === 'true' || formData.get('mandatory') === 'on'
+    const dueInDaysStr = (formData.get('dueInDays') as string)?.trim()
+    const dueInDays = dueInDaysStr ? parseInt(dueInDaysStr, 10) : 30
+    const dueAt = dueInDays > 0 ? new Date(Date.now() + dueInDays * 24 * 60 * 60 * 1000) : null
+
+    const course = await getCourseById(courseId)
+    if (!course) return { success: false, error: 'Course not found.' }
+
+    let targetUsers: { id: string; name: string; email: string; department?: string | null }[] = []
+
+    if (mode === 'INDIVIDUAL') {
+      const rawUserIds = (formData.get('userIds') as string)?.trim() || ''
+      const userIds = rawUserIds.split(',').map((id) => id.trim()).filter(Boolean)
+      if (userIds.length === 0) {
+        return { success: false, error: 'Please select at least one officer to assign.' }
+      }
+      targetUsers = await prisma.user.findMany({
+        where: { id: { in: userIds } },
+        select: { id: true, name: true, email: true, department: true },
+      })
+    } else if (mode === 'GROUP') {
+      const rawDepts = (formData.get('departments') as string)?.trim() || ''
+      const departments = rawDepts.split(',').map((d) => d.trim()).filter(Boolean)
+      if (departments.length === 0) {
+        return { success: false, error: 'Please select at least one department.' }
+      }
+
+      if (departments.includes('ALL')) {
+        targetUsers = await prisma.user.findMany({
+          where: { status: 'ACTIVE' },
+          select: { id: true, name: true, email: true, department: true },
+        })
+      } else {
+        targetUsers = await prisma.user.findMany({
+          where: {
+            status: 'ACTIVE',
+            department: { in: departments },
+          },
+          select: { id: true, name: true, email: true, department: true },
+        })
+      }
+    } else if (mode === 'EMAILS') {
+      const rawEmails = (formData.get('emails') as string)?.trim() || ''
+      const emails = rawEmails
+        .split(/[,\n]/)
+        .map((e) => e.trim().toLowerCase())
+        .filter((e) => e && e.includes('@'))
+
+      if (emails.length === 0) {
+        return { success: false, error: 'Please enter valid officer email addresses.' }
+      }
+
+      for (const email of emails) {
+        let u = await prisma.user.findUnique({
+          where: { email },
+          select: { id: true, name: true, email: true, department: true },
+        })
+        if (!u) {
+          const fallbackName = email.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())
+          u = await prisma.user.create({
+            data: {
+              email,
+              name: fallbackName,
+              role: 'LEARNER',
+              department: 'General',
+              status: 'ACTIVE',
+            },
+            select: { id: true, name: true, email: true, department: true },
+          })
+        }
+        targetUsers.push(u)
+      }
+    }
+
+    if (targetUsers.length === 0) {
+      return { success: false, error: 'No matching active officers found for this assignment selection.' }
+    }
+
+    // Deduplicate targetUsers
+    const uniqueUsers = Array.from(new Map(targetUsers.map((u) => [u.id, u])).values())
+
+    const BATCH_SIZE = 25
+    let assignedCount = 0
+    for (let i = 0; i < uniqueUsers.length; i += BATCH_SIZE) {
+      const chunk = uniqueUsers.slice(i, i + BATCH_SIZE)
+      await Promise.all(
+        chunk.map(async (u) => {
+          try {
+            const assignment = await prisma.courseAssignment.upsert({
+              where: {
+                courseId_userId: { courseId, userId: u.id },
+              },
+              create: {
+                courseId,
+                userId: u.id,
+                assignedById: adminUser.id,
+                mandatory,
+                dueAt,
+                status: 'ASSIGNED',
+              },
+              update: {
+                mandatory,
+                dueAt,
+                assignedById: adminUser.id,
+              },
+            })
+
+            if (u.email) {
+              const emailBody = courseAssignmentTemplate(
+                u.name,
+                course.title,
+                `${process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'}/courses/${course.code}`,
+              )
+              await queueEmailNotification({
+                recipientEmail: u.email,
+                subject: `Training Assignment: ${course.title}`,
+                body: emailBody,
+                userId: u.id,
+                metadata: { courseId, assignmentId: assignment.id },
+              }).catch(() => {})
+            }
+
+            await createNotification({
+              userId: u.id,
+              title: 'New Training Assigned',
+              body: `You have been assigned ${course.title}. ${mandatory ? '(Mandatory)' : ''}`,
+              href: `/courses/${course.code}`,
+              tone: mandatory ? 'WARNING' : 'INFO',
+              metadata: { courseId, assignmentId: assignment.id },
+            }).catch(() => {})
+
+            assignedCount++
+          } catch (err) {
+            console.error(`[intelligentAssignCourseAction] Failed for user ${u.id}:`, err)
+          }
+        })
+      )
+    }
+
+    await logAuditEvent({
+      action: 'COURSE_ASSIGNED',
+      entityType: 'COURSE',
+      entityId: courseId,
+      actorUserId: adminUser.id,
+      metadata: {
+        courseId,
+        courseCode: course.code,
+        mode,
+        assignedCount,
+        mandatory,
+        dueInDays,
+      },
+    })
+
+    revalidatePath('/admin/courses')
+    revalidatePath(`/admin/courses/${encodeURIComponent(course.code)}`)
+    revalidatePath('/dashboard')
+    revalidatePath('/courses')
+
+    return {
+      success: true,
+      count: assignedCount,
+      message: `Assigned ${assignedCount} officer(s) to ${course.code}. Notifications dispatched!`,
+    }
+  } catch (err: any) {
+    console.error('[intelligentAssignCourseAction] Error:', err)
+    return { success: false, error: err?.message || 'Failed to complete assignment.' }
+  }
 }
 
 export async function kickLearnerFromCourseAction(courseId: string, userId: string) {

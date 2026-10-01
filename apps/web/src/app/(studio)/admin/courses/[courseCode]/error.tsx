@@ -57,18 +57,26 @@ export default function AdminCourseStudioError({
           Your course data was saved in the database. An unexpected state occurred while rendering this course studio view. You can reload the studio or navigate to the Course Catalogue.
         </p>
 
-        {error?.digest && (
+        {(error?.message || error?.digest) && (
           <div style={{
-            fontSize: '0.75rem',
+            fontSize: '0.78rem',
             color: '#64748b',
             background: '#f1f5f9',
-            padding: '0.4rem 0.75rem',
+            padding: '0.6rem 0.85rem',
             borderRadius: '6px',
             marginBottom: '1.5rem',
             fontFamily: 'monospace',
-            wordBreak: 'break-all'
+            wordBreak: 'break-all',
+            textAlign: 'left',
           }}>
-            Digest: {error.digest}
+            {error?.message && !error.message.includes('Server Components render') && (
+              <div style={{ color: '#b91c1c', marginBottom: '0.35rem', fontWeight: 600 }}>
+                Error: {error.message}
+              </div>
+            )}
+            {error?.digest && (
+              <div>Diagnostic Digest: {error.digest}</div>
+            )}
           </div>
         )}
 
