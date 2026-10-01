@@ -99,3 +99,31 @@ export type TrainingSessionDetail = TrainingSession & {
   courseCode: string
   hasAccess: boolean
 }
+
+export type SessionAccessRequest = {
+  id: string
+  sessionId: string
+  courseId: string
+  userId: string
+  status: string
+  registeredAt: string
+  user: {
+    id: string
+    name: string
+    email: string
+    department: string | null
+  }
+  session?: {
+    id: string
+    title: string
+    startsAt: string
+  }
+}
+
+export type ScheduledSessionWithAccess = TrainingSession & {
+  courseTitle: string
+  courseCode: string
+  hasAccess: boolean
+  isRegistered: boolean
+  requestStatus: 'NONE' | 'REQUESTED' | 'REGISTERED' | 'ATTENDED' | 'REJECTED'
+}

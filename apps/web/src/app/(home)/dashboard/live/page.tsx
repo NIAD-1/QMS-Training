@@ -1,15 +1,16 @@
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/modules/auth/authorization'
-import { getAllTrainingSessions, getTrainingSessionsForUser } from '@/modules/live-training/repository'
+import { getAllScheduledTrainingSessionsWithAccess } from '@/modules/live-training/repository'
 import { getAllCourses } from '@/modules/courses/repository'
 import { createTrainingSessionAction } from '@/modules/live-training/actions'
+import { ScheduledLiveCard } from '@/components/scheduled-live-card'
 
 export default async function LiveTrainingPage() {
   const user = await requireUser()
   const isAdminOrSupervisor = user.role === 'ADMIN' || user.role === 'SUPERVISOR'
   const [sessions, courses, allStaff] = await Promise.all([
-    isAdminOrSupervisor ? getAllTrainingSessions() : getTrainingSessionsForUser(user.id),
+    getAllScheduledTrainingSessionsWithAccess(user.id),
     isAdminOrSupervisor ? getAllCourses() : Promise.resolve([]),
     isAdminOrSupervisor
       ? prisma.user.findMany({
@@ -57,6 +58,40 @@ export default async function LiveTrainingPage() {
         </div>
       </header>
 
+      {/* Admin Quick Jump to Course Studio */}
+      {isAdminOrSupervisor && (
+        <section style={{ backgroundColor: '#f0fdf4', borderRadius: '12px', border: '1.5px solid #bbf7d0', padding: '1.25rem 1.5rem', marginBottom: '2.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <span style={{ fontSize: '1.5rem' }}>⚙️</span>
+            <div>
+              <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: '#065f46' }}>
+                Course Studio Live Class Integration Active
+              </h4>
+              <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.82rem', color: '#047857' }}>
+                You can schedule and manage live classes directly inside the Course Studio for each individual course.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/admin/courses"
+            style={{
+              backgroundColor: '#0f5132',
+              color: '#ffffff',
+              fontWeight: 700,
+              fontSize: '0.85rem',
+              padding: '0.55rem 1.1rem',
+              borderRadius: '6px',
+              textDecoration: 'none',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+            }}
+          >
+            Manage Courses in Studio ↗
+          </Link>
+        </section>
+      )}
+
       {/* Upcoming Sessions List */}
       <section style={{ marginBottom: '3rem' }}>
         <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -84,123 +119,19 @@ export default async function LiveTrainingPage() {
             </p>
             {isAdminOrSupervisor && (
               <p style={{ margin: '0.5rem 0 0', fontSize: '0.88rem', color: '#0f5132', fontWeight: 700 }}>
-                👇 As an Administrator, you can schedule and publish a new session below.
+                👇 As an Administrator, you can schedule and publish a new session below or inside Course Studio.
               </p>
             )}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {upcomingSessions.map((session) => {
-              const startDate = new Date(session.startsAt)
-              const dateStr = startDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-              const timeStr = startDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-              const isPrivate = session.visibility === 'PRIVATE'
-
-              return (
-                <article
-                  key={session.id}
-                  style={{
-                    backgroundColor: '#ffffff',
-                    borderRadius: '14px',
-                    border: '1px solid #e2e8f0',
-                    boxShadow: '0 4px 15px rgba(0,0,0,0.04)',
-                    padding: '1.75rem',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '1rem',
-                    position: 'relative',
-                    overflow: 'hidden',
-                  }}
-                >
-                  {/* Left accent bar */}
-                  <div style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: '6px', backgroundColor: isPrivate ? '#dc2626' : '#0f5132' }} />
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                      <span style={{ backgroundColor: '#0f5132', color: '#ffffff', fontSize: '0.75rem', fontWeight: 800, padding: '0.25rem 0.65rem', borderRadius: '6px', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                        ● Virtual Classroom
-                      </span>
-                      <span style={{ backgroundColor: '#f1f5f9', color: '#334155', fontSize: '0.75rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px' }}>
-                        {session.courseCode || 'QMS'}
-                      </span>
-                      {isPrivate && (
-                        <span style={{ backgroundColor: '#fef2f2', color: '#991b1b', fontSize: '0.75rem', fontWeight: 800, padding: '0.25rem 0.65rem', borderRadius: '6px' }}>
-                          🔒 Private Session
-                        </span>
-                      )}
-                      <span style={{ backgroundColor: '#ecfdf5', color: '#065f46', fontSize: '0.75rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px' }}>
-                        Scheduled
-                      </span>
-                    </div>
-
-                    <div style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 600 }}>
-                      WAT (West Africa Time)
-                    </div>
-                  </div>
-
-                  <div>
-                    <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.4rem', lineHeight: 1.3 }}>
-                      {session.title}
-                    </h3>
-                    {session.summary && (
-                      <p style={{ color: '#475569', fontSize: '0.92rem', margin: 0, lineHeight: 1.6 }}>
-                        {session.summary}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Metadata Grid */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem', padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '10px', border: '1px solid #edf2f7' }}>
-                    <div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Date &amp; Time</div>
-                      <div style={{ fontSize: '0.9rem', color: '#0f172a', fontWeight: 700 }}>{dateStr} at {timeStr}</div>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Trainer / Lead</div>
-                      <div style={{ fontSize: '0.9rem', color: '#0f172a', fontWeight: 700 }}>{session.organizerName || 'QMS Lead Trainer'}</div>
-                    </div>
-                    {session.maxParticipants && (
-                      <div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Participant Capacity</div>
-                        <div style={{ fontSize: '0.9rem', color: '#0f172a', fontWeight: 700 }}>Limit: {session.maxParticipants} seats</div>
-                      </div>
-                    )}
-                    {isAdminOrSupervisor && session.inviteCode && (
-                      <div>
-                        <div style={{ fontSize: '0.75rem', color: '#b91c1c', fontWeight: 700 }}>Admin Invite Code</div>
-                        <div style={{ fontSize: '0.9rem', color: '#991b1b', fontWeight: 800, fontFamily: 'monospace' }}>{session.inviteCode}</div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Action CTA */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', paddingTop: '0.5rem' }}>
-                    <Link
-                      href={`/dashboard/live/${session.id}`}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.6rem',
-                        padding: '0.85rem 1.6rem',
-                        borderRadius: '8px',
-                        backgroundColor: '#0f5132',
-                        color: '#ffffff',
-                        fontWeight: 800,
-                        fontSize: '0.95rem',
-                        textDecoration: 'none',
-                        boxShadow: '0 4px 12px rgba(15, 81, 50, 0.25)',
-                      }}
-                    >
-                      🟢 Enter Live Classroom
-                    </Link>
-
-                    <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
-                      Opens interactive video, live Q&amp;A chat, and attendance verification
-                    </span>
-                  </div>
-                </article>
-              )
-            })}
+            {upcomingSessions.map((session) => (
+              <ScheduledLiveCard
+                key={session.id}
+                session={session}
+                isAdminOrSupervisor={isAdminOrSupervisor}
+              />
+            ))}
           </div>
         )}
       </section>

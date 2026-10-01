@@ -13,6 +13,8 @@ import { CurriculumSidebarClient } from './curriculum-sidebar-client'
 import { CurriculumOverviewClient } from './curriculum-overview-client'
 import { AssignedLearnersClient } from './assigned-learners-client'
 import { CourseAdminActions } from '../course-admin-actions'
+import { getTrainingSessionsForCourse, getSessionAccessRequestsForCourse } from '@/modules/live-training/repository'
+import { LiveClassesClient } from './live-classes-client'
 
 type Props = {
   params: Promise<{ courseCode: string }>
@@ -35,17 +37,22 @@ export default async function AdminCourseStudioPage({ params }: Props) {
   const { courseCode } = await params
   const user = await requireRole(['ADMIN', 'SUPERVISOR'])
 
-  const [course] = await Promise.all([
+  const [course, allUsers] = await Promise.all([
     getCourseByCode(courseCode),
+    getAllUsers(),
   ])
-  const allUsers = await getAllUsers()
   if (!course) notFound()
 
-  const assignedLearners = await getAssignedUsersForCourse(course.id)
+  const [assignedLearners, modules, assessments, liveSessions, accessRequests] = await Promise.all([
+    getAssignedUsersForCourse(course.id),
+    getModulesForCourse(course.id),
+    getAssessmentsForCourse(course.id),
+    getTrainingSessionsForCourse(course.id),
+    getSessionAccessRequestsForCourse(course.id),
+  ])
 
   const canEdit = user.role === 'ADMIN' || course.createdById === user.id
 
-  const modules = await getModulesForCourse(course.id)
   const modulesWithLessons = await Promise.all(
     modules.map(async (mod) => {
       const lessons = await getLessonsForModule(mod.id)
@@ -54,7 +61,6 @@ export default async function AdminCourseStudioPage({ params }: Props) {
   )
 
   // Fetch assessments for pre/post-test display
-  const assessments = await getAssessmentsForCourse(course.id)
   const preTest = assessments.find(a => a.stage === 'PRE_TEST')
   const postTest = assessments.find(a => a.stage === 'POST_TEST')
 
@@ -450,6 +456,17 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                 />
               </div>
             </div>
+
+            {/* ── Live Classes & Webinars ── */}
+            <LiveClassesClient
+              courseId={course.id}
+              courseCode={course.code}
+              courseTitle={course.title}
+              canEdit={canEdit}
+              sessions={liveSessions}
+              accessRequests={accessRequests}
+              allStaff={allUsers}
+            />
 
             {/* ── Curriculum Structure & Content Inspector ── */}
             <CurriculumOverviewClient

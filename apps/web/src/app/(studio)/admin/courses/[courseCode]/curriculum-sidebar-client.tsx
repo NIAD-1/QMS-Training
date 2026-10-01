@@ -185,6 +185,32 @@ export function CurriculumSidebarClient({ courseId, modules, canEdit = true }: P
             </button>
           )}
         </div>
+        <div style={{ marginTop: '0.6rem' }}>
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById('live-classes-section')
+              if (el) el.scrollIntoView({ behavior: 'smooth' })
+            }}
+            style={{
+              width: '100%',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.35rem',
+              backgroundColor: '#ecfdf5',
+              color: '#065f46',
+              border: '1px solid #a7f3d0',
+              padding: '0.35rem 0.6rem',
+              borderRadius: '6px',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            🎙️ Live Classes &amp; Webinars
+          </button>
+        </div>
       </div>
 
       {/* Scrollable Module List */}

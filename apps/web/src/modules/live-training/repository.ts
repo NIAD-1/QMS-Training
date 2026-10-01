@@ -18,6 +18,8 @@ import type {
   TrainingSessionInvitation,
   TrainingSessionView,
   TrainingSessionStatus,
+  ScheduledSessionWithAccess,
+  SessionAccessRequest,
 } from './types'
 
 function mapSession(s: PrismaTrainingSession): TrainingSession {
@@ -322,7 +324,7 @@ export async function verifySessionAccess(
     }
 
     // If private, check if user is invited or registered
-    if (session.invitations.length > 0 || session.registrations.length > 0) {
+    if (session.invitations.length > 0 || session.registrations.some((r) => r.status === 'REGISTERED' || r.status === 'ATTENDED')) {
       return { hasAccess: true }
     }
 
@@ -330,6 +332,119 @@ export async function verifySessionAccess(
   } catch (err) {
     console.error('verifySessionAccess error:', err)
     return { hasAccess: false, reason: 'Verification error' }
+  }
+}
+
+export async function getAllScheduledTrainingSessionsWithAccess(userId: string): Promise<ScheduledSessionWithAccess[]> {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    })
+    const isPrivileged = user?.role === 'ADMIN' || user?.role === 'SUPERVISOR'
+
+    const sessions = await prisma.trainingSession.findMany({
+      where: {
+        course: { status: 'PUBLISHED' },
+      },
+      orderBy: { startsAt: 'asc' },
+      include: {
+        course: {
+          select: {
+            title: true,
+            code: true,
+            visibility: true,
+            assignments: { where: { userId } },
+          },
+        },
+        invitations: { where: { userId } },
+        registrations: { where: { userId } },
+      },
+    })
+
+    return sessions.map((s) => {
+      const isPublic = s.visibility === 'PUBLIC'
+      const isCourseAccessible = s.course.visibility === 'PUBLIC' || s.course.assignments.length > 0
+      const hasInvitation = s.invitations.length > 0 && s.invitations[0].status !== 'CANCELLED'
+      const userReg = s.registrations[0]
+      const hasApprovedReg = userReg && (userReg.status === 'REGISTERED' || userReg.status === 'ATTENDED')
+      
+      const hasAccess = isPrivileged || (isPublic && isCourseAccessible) || hasInvitation || Boolean(hasApprovedReg)
+      
+      let requestStatus: ScheduledSessionWithAccess['requestStatus'] = 'NONE'
+      if (userReg) {
+        if (userReg.status === 'REQUESTED') requestStatus = 'REQUESTED'
+        else if (userReg.status === 'REGISTERED') requestStatus = 'REGISTERED'
+        else if (userReg.status === 'ATTENDED') requestStatus = 'ATTENDED'
+        else if (userReg.status === 'REJECTED') requestStatus = 'REJECTED'
+      }
+
+      return {
+        ...mapSession(s),
+        courseTitle: s.course.title,
+        courseCode: s.course.code,
+        hasAccess,
+        isRegistered: Boolean(hasApprovedReg),
+        requestStatus,
+      }
+    })
+  } catch (err) {
+    console.error('getAllScheduledTrainingSessionsWithAccess error:', err)
+    return []
+  }
+}
+
+export async function getSessionAccessRequestsForCourse(courseId: string): Promise<SessionAccessRequest[]> {
+  try {
+    const requests = await prisma.trainingRegistration.findMany({
+      where: {
+        courseId,
+        status: 'REQUESTED',
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            department: true,
+          },
+        },
+        session: {
+          select: {
+            id: true,
+            title: true,
+            startsAt: true,
+          },
+        },
+      },
+      orderBy: { registeredAt: 'desc' },
+    })
+
+    return requests.map((r) => ({
+      id: r.id,
+      sessionId: r.sessionId,
+      courseId: r.courseId,
+      userId: r.userId,
+      status: r.status,
+      registeredAt: r.registeredAt.toISOString(),
+      user: {
+        id: r.user.id,
+        name: r.user.name,
+        email: r.user.email,
+        department: r.user.department,
+      },
+      session: r.session
+        ? {
+            id: r.session.id,
+            title: r.session.title,
+            startsAt: r.session.startsAt.toISOString(),
+          }
+        : undefined,
+    }))
+  } catch (err) {
+    console.error('getSessionAccessRequestsForCourse error:', err)
+    return []
   }
 }
 

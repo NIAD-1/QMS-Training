@@ -503,3 +503,154 @@ export async function unlockPrivateSessionAction(sessionId: string, formData: Fo
 
   return { success: true, message: 'Private session unlocked successfully.' }
 }
+
+export async function requestSessionAccessAction(sessionId: string) {
+  const user = await requireUser()
+  const session = await prisma.trainingSession.findUnique({
+    where: { id: sessionId },
+    include: { course: { select: { id: true, code: true, title: true, createdById: true } } },
+  })
+
+  if (!session) {
+    return { success: false, message: 'Session not found.' }
+  }
+
+  await prisma.trainingRegistration.upsert({
+    where: {
+      sessionId_userId: { sessionId, userId: user.id },
+    },
+    create: {
+      sessionId,
+      courseId: session.courseId,
+      userId: user.id,
+      status: 'REQUESTED',
+    },
+    update: {
+      status: 'REQUESTED',
+    },
+  })
+
+  const recipientId = session.createdById || session.course?.createdById
+  if (recipientId && recipientId !== user.id) {
+    await createNotification({
+      userId: recipientId,
+      title: 'Session Access Request',
+      body: `${user.name} (${user.department || user.email}) has requested access to "${session.title}".`,
+      href: `/admin/courses/${session.course.code}`,
+      tone: 'INFO',
+      metadata: {
+        type: 'live_access_request',
+        sessionId: session.id,
+        courseId: session.courseId,
+        userId: user.id,
+      },
+      idempotencyKey: `access_req_${session.id}_${user.id}_${Date.now()}`,
+    })
+  }
+
+  revalidatePath('/dashboard/live')
+  revalidatePath(`/dashboard/live/${sessionId}`)
+  if (session.course?.code) {
+    revalidatePath(`/admin/courses/${session.course.code}`)
+  }
+
+  return { success: true, message: 'Access request submitted to course coordinator. You will be notified once approved.' }
+}
+
+export async function approveSessionAccessAction(registrationId: string) {
+  const reviewer = await requireRole(['ADMIN', 'SUPERVISOR'])
+
+  const registration = await prisma.trainingRegistration.findUnique({
+    where: { id: registrationId },
+    include: {
+      session: { select: { id: true, title: true, inviteCode: true, courseId: true, course: { select: { code: true } } } },
+      user: { select: { id: true, name: true, email: true } },
+    },
+  })
+
+  if (!registration || !registration.session) {
+    return { success: false, message: 'Registration request not found.' }
+  }
+
+  await prisma.trainingRegistration.update({
+    where: { id: registrationId },
+    data: { status: 'REGISTERED' },
+  })
+
+  const inviteCode = registration.session.inviteCode || generateInviteCode('NAF-PRIV')
+  await prisma.trainingSessionInvitation.upsert({
+    where: {
+      sessionId_userId: {
+        sessionId: registration.session.id,
+        userId: registration.user.id,
+      },
+    },
+    create: {
+      sessionId: registration.session.id,
+      userId: registration.user.id,
+      email: registration.user.email,
+      inviteCode,
+      status: 'INVITED',
+    },
+    update: {
+      status: 'INVITED',
+      inviteCode,
+    },
+  })
+
+  await createNotification({
+    userId: registration.user.id,
+    title: 'Access Request Approved 🎉',
+    body: `Your access request for "${registration.session.title}" was approved! You can now join the live classroom.`,
+    href: `/dashboard/live/${registration.session.id}`,
+    tone: 'SUCCESS',
+    metadata: {
+      type: 'live_access_approved',
+      sessionId: registration.session.id,
+      approvedBy: reviewer.id,
+    },
+  })
+
+  await queueEmailNotification({
+    recipientEmail: registration.user.email,
+    subject: `Live Session Access Approved: ${registration.session.title}`,
+    body: `Hello ${registration.user.name},\n\nYour request to join the live session "${registration.session.title}" has been approved.\n\nYou can now enter the live classroom:\n${process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'}/dashboard/live/${registration.session.id}`,
+    userId: registration.user.id,
+    metadata: { type: 'live_access_approved', sessionId: registration.session.id },
+  })
+
+  revalidatePath('/dashboard/live')
+  revalidatePath(`/dashboard/live/${registration.session.id}`)
+  if (registration.session.course?.code) {
+    revalidatePath(`/admin/courses/${registration.session.course.code}`)
+  }
+
+  return { success: true, message: `Access approved for ${registration.user.name}.` }
+}
+
+export async function rejectSessionAccessAction(registrationId: string) {
+  await requireRole(['ADMIN', 'SUPERVISOR'])
+
+  const registration = await prisma.trainingRegistration.findUnique({
+    where: { id: registrationId },
+    include: {
+      session: { select: { course: { select: { code: true } } } },
+    },
+  })
+
+  if (!registration) {
+    return { success: false, message: 'Registration request not found.' }
+  }
+
+  await prisma.trainingRegistration.update({
+    where: { id: registrationId },
+    data: { status: 'REJECTED' },
+  })
+
+  revalidatePath('/dashboard/live')
+  if (registration.session?.course?.code) {
+    revalidatePath(`/admin/courses/${registration.session.course.code}`)
+  }
+
+  return { success: true, message: 'Request declined.' }
+}
