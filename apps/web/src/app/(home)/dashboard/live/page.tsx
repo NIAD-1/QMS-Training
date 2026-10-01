@@ -1,26 +1,12 @@
 import Link from 'next/link'
-import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/modules/auth/authorization'
 import { getAllScheduledTrainingSessionsWithAccess } from '@/modules/live-training/repository'
-import { getAllCourses } from '@/modules/courses/repository'
-import { createTrainingSessionAction } from '@/modules/live-training/actions'
 import { ScheduledLiveCard } from '@/components/scheduled-live-card'
 
 export default async function LiveTrainingPage() {
   const user = await requireUser()
   const isAdminOrSupervisor = user.role === 'ADMIN' || user.role === 'SUPERVISOR'
-  const [sessions, courses, allStaff] = await Promise.all([
-    getAllScheduledTrainingSessionsWithAccess(user.id),
-    isAdminOrSupervisor ? getAllCourses() : Promise.resolve([]),
-    isAdminOrSupervisor
-      ? prisma.user.findMany({
-          where: { status: 'ACTIVE' },
-          select: { id: true, name: true, email: true, department: true },
-          orderBy: { name: 'asc' },
-          take: 50,
-        })
-      : Promise.resolve([]),
-  ])
+  const sessions = await getAllScheduledTrainingSessionsWithAccess(user.id)
 
   const upcomingSessions = sessions.filter((s) => s.status === 'SCHEDULED')
   const pastSessions = sessions.filter((s) => s.status === 'COMPLETED')
@@ -119,7 +105,7 @@ export default async function LiveTrainingPage() {
             </p>
             {isAdminOrSupervisor && (
               <p style={{ margin: '0.5rem 0 0', fontSize: '0.88rem', color: '#0f5132', fontWeight: 700 }}>
-                👇 As an Administrator, you can schedule and publish a new session below or inside Course Studio.
+                💡 As an Administrator, you can schedule and manage live classes directly inside Course Studio.
               </p>
             )}
           </div>
@@ -135,206 +121,6 @@ export default async function LiveTrainingPage() {
           </div>
         )}
       </section>
-
-      {/* Admin / Supervisor Section: Schedule New Session */}
-      {isAdminOrSupervisor && (
-        <section style={{ backgroundColor: '#ffffff', borderRadius: '14px', border: '1px solid #cbd5e1', padding: '2rem', marginBottom: '3rem', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
-          <div style={{ marginBottom: '1.25rem' }}>
-            <span style={{ backgroundColor: '#f1f5f9', color: '#0f5132', fontSize: '0.75rem', fontWeight: 800, padding: '0.2rem 0.5rem', borderRadius: '4px' }}>
-              ADMINISTRATOR &amp; SUPERVISOR TOOL
-            </span>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', margin: '0.4rem 0 0.2rem' }}>
-              📅 Schedule Virtual Classroom Session
-            </h3>
-            <p style={{ color: '#64748b', fontSize: '0.88rem', margin: 0 }}>
-              Create an interactive live training session. Supports instant Jitsi Meet rooms, live stream broadcasting, and targeted private invitations.
-            </p>
-          </div>
-
-          <form
-            action={async (formData: FormData) => {
-              'use server'
-              const courseId = (formData.get('courseId') as string) || courses[0]?.id
-              if (courseId) {
-                await createTrainingSessionAction(courseId, formData)
-              }
-            }}
-            style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}
-          >
-            <div style={{ gridColumn: '1 / -1' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
-                Session Title *
-              </label>
-              <input
-                name="title"
-                required
-                placeholder="e.g. Interactive Workshop: RAC SOP Compliance Review"
-                style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
-                Associated Course *
-              </label>
-              <select
-                name="courseId"
-                style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem', backgroundColor: '#fff' }}
-              >
-                {courses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code} — {c.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
-                Session Visibility *
-              </label>
-              <select
-                name="visibility"
-                defaultValue="PUBLIC"
-                style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem', backgroundColor: '#fff', fontWeight: 600 }}
-              >
-                <option value="PUBLIC">🌐 Public — All Enrolled Course Staff</option>
-                <option value="PRIVATE">🔒 Private — Invite-Only with Secret Passcode</option>
-              </select>
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
-                Trainer / Organizer Name
-              </label>
-              <input
-                name="organizerName"
-                placeholder="e.g. Dr. A. O. Bello (QMS Lead)"
-                style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
-                Date &amp; Start Time *
-              </label>
-              <input
-                name="startsAt"
-                type="datetime-local"
-                required
-                style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
-                End Time (optional)
-              </label>
-              <input
-                name="endsAt"
-                type="datetime-local"
-                style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
-                Participant Seat Limit (optional)
-              </label>
-              <input
-                name="maxParticipants"
-                type="number"
-                min="1"
-                placeholder="e.g. 50 or 100 (Leave blank for unlimited)"
-                style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }}
-              />
-            </div>
-
-            <div style={{ gridColumn: '1 / -1' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
-                Classroom Video URL (Optional)
-              </label>
-              <input
-                name="joinUrl"
-                type="url"
-                placeholder="Leave blank to automatically generate a secure Jitsi Meet room (meet.jit.si)"
-                style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }}
-              />
-              <span style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.2rem', display: 'block' }}>
-                💡 If left blank, a free encrypted room on <code>meet.jit.si</code> will be created automatically.
-              </span>
-            </div>
-
-            <div style={{ gridColumn: '1 / -1' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
-                Live Stream Broadcast URL (Optional - For 300+ Viewers)
-              </label>
-              <input
-                name="liveStreamUrl"
-                type="url"
-                placeholder="e.g. https://www.youtube.com/watch?v=... or Vimeo live stream URL"
-                style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }}
-              />
-              <span style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.2rem', display: 'block' }}>
-                💡 For massive nationwide broadcasts (300+ people), paste an unlisted YouTube or Vimeo live stream to guarantee zero lag.
-              </span>
-            </div>
-
-            {/* Targeted User Invitee Selector for Private Sessions */}
-            {allStaff.length > 0 && (
-              <div style={{ gridColumn: '1 / -1', background: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
-                  Targeted Staff Invitees (For Private Sessions)
-                </label>
-                <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '0 0 0.5rem 0' }}>
-                  Select staff members who should receive private invite codes and targeted email notifications:
-                </p>
-                <div style={{ maxHeight: '140px', overflowY: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '0.5rem', background: '#fff', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '0.35rem' }}>
-                  {allStaff.map((staff) => (
-                    <label key={staff.id} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem', color: '#334155', cursor: 'pointer' }}>
-                      <input type="checkbox" name="invitedUserIds" value={staff.id} />
-                      <span>{staff.name} {staff.department ? `(${staff.department})` : ''}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div style={{ gridColumn: '1 / -1' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
-                Summary / Objectives
-              </label>
-              <textarea
-                name="summary"
-                rows={3}
-                placeholder="Brief summary of session objectives and preparation..."
-                style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }}
-              />
-            </div>
-
-            <div style={{ gridColumn: '1 / -1', marginTop: '0.5rem' }}>
-              <button
-                type="submit"
-                style={{
-                  padding: '0.85rem 1.75rem',
-                  borderRadius: '8px',
-                  backgroundColor: '#0f5132',
-                  color: '#ffffff',
-                  fontWeight: 800,
-                  fontSize: '0.95rem',
-                  border: 'none',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                }}
-              >
-                Schedule &amp; Publish Classroom Session
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
 
       {/* Past Sessions Archive */}
       {pastSessions.length > 0 && (

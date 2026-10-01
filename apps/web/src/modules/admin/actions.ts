@@ -169,6 +169,9 @@ export async function createCourseAction(formData: FormData) {
         const attendanceCode = (formData.get('liveAttendanceCode') as string)?.trim()
         if (attendanceCode) liveFormData.append('attendanceCode', attendanceCode)
 
+        const maxParticipants = (formData.get('liveMaxParticipants') as string)?.trim()
+        if (maxParticipants) liveFormData.append('maxParticipants', maxParticipants)
+
         const invitedUserIds = (formData.get('liveInvitedUserIds') as string)?.trim()
         if (invitedUserIds) liveFormData.append('invitedUserIds', invitedUserIds)
 

@@ -37,16 +37,18 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
-  // Form states
+  // First & Primary Decision: Course Format
+  const [courseFormat, setCourseFormat] = useState<'STANDARD' | 'LIVE'>('STANDARD')
+
+  // Shared Course Form states
   const [code, setCode] = useState('')
   const [category, setCategory] = useState('Quality Management')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [objectivesText, setObjectivesText] = useState('')
-  const [courseFormat, setCourseFormat] = useState<'STANDARD' | 'LIVE'>('STANDARD')
   const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC')
-  
-  // Live course scheduling states (when courseFormat === 'LIVE')
+
+  // Live Course Specific States
   const [liveOrganizerName, setLiveOrganizerName] = useState('')
   const [liveStartsAt, setLiveStartsAt] = useState('')
   const [liveEndsAt, setLiveEndsAt] = useState('')
@@ -54,10 +56,12 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
   const [liveTeamsJoinUrl, setLiveTeamsJoinUrl] = useState('')
   const [liveStreamUrl, setLiveStreamUrl] = useState('')
   const [liveAttendanceCode, setLiveAttendanceCode] = useState('')
+  const [liveMaxParticipants, setLiveMaxParticipants] = useState('')
   const [selectedStaffIds, setSelectedStaffIds] = useState<string[]>([])
   const [liveManualEmails, setLiveManualEmails] = useState('')
   const [staffSearchQuery, setStaffSearchQuery] = useState('')
 
+  // Standard Course Specific States
   const [moduleTitles, setModuleTitles] = useState<string[]>([
     'Module 1: Course Introduction & Overview',
     'Module 2: Core Protocols & SOP Guidelines'
@@ -80,6 +84,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
   const [parsedSections, setParsedSections] = useState<any[] | null>(null)
 
+  // Staff Search & Selection Filter for Private Live Sessions
   const filteredStaff = allStaff.filter((s) => {
     const q = staffSearchQuery.toLowerCase()
     return (
@@ -159,7 +164,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!code.trim() || !title.trim() || !description.trim()) {
-      alert('Please fill out all required course fields.')
+      alert('Please fill out all required course fields (Course Code, Title, and Description).')
       return
     }
 
@@ -181,35 +186,26 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
     startTransition(async () => {
       try {
         const formData = new FormData()
-        formData.append('code', code)
-        formData.append('category', category)
-        formData.append('title', title)
-        formData.append('description', description)
-        formData.append('objectives', objectivesText)
+        formData.append('code', code.trim().toUpperCase())
+        formData.append('category', category.trim())
+        formData.append('title', title.trim())
+        formData.append('description', description.trim())
+        formData.append('objectives', objectivesText.trim())
         formData.append('visibility', visibility)
         formData.append('courseFormat', courseFormat)
-        
-        moduleTitles.forEach((mTitle, idx) => {
-          formData.append(`moduleTitle_${idx}`, mTitle)
-        })
 
-        formData.append('initialLessonTitle', initialLessonTitle)
-        formData.append('initialLessonType', initialLessonType)
-        formData.append('initialDurationMinutes', initialDurationMinutes)
-
-        if (initialLessonType === 'READING') {
-          formData.append('initialLessonBody', initialLessonBody)
-        } else if (initialLessonType === 'SLIDE_DECK') {
-          formData.append('initialSlideDeckUrl', initialStreamEmbedUrl)
-          formData.append('initialLessonBody', initialLessonBody)
-        } else if (initialLessonType === 'VIDEO') {
-          formData.append('initialStreamEmbedUrl', initialStreamEmbedUrl)
-        } else if (initialLessonType === 'DOCUMENT') {
-          formData.append('initialResourceUrl', initialStreamEmbedUrl)
-        }
-
-        // Live interactive course parameters
         if (courseFormat === 'LIVE') {
+          // Pre-seed default curriculum structure for live courses so they are fully valid
+          formData.append('moduleTitle_0', 'Module 1: Live Interactive Workshop & Materials')
+          formData.append('initialLessonTitle', 'Classroom Orientation & Joining Guide')
+          formData.append('initialLessonType', 'READING')
+          formData.append('initialDurationMinutes', '60')
+          formData.append(
+            'initialLessonBody',
+            `<p>Welcome to <strong>${title}</strong>. This course includes a live interactive masterclass scheduled for <strong>${new Date(liveStartsAt).toLocaleString('en-GB')}</strong>.</p><p>You can enter the virtual classroom with camera and microphone by clicking the <strong>Live Training</strong> tab on your dashboard or directly via your email invitation.</p>`
+          )
+
+          // Live session configuration
           formData.append('liveTitle', `${title} - Live Masterclass`)
           formData.append('liveSummary', description.slice(0, 300))
           formData.append('liveOrganizerName', liveOrganizerName.trim())
@@ -223,8 +219,29 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
             formData.append('liveStreamUrl', liveStreamUrl.trim())
           }
           if (liveAttendanceCode.trim()) formData.append('liveAttendanceCode', liveAttendanceCode.trim().toUpperCase())
+          if (liveMaxParticipants.trim()) formData.append('liveMaxParticipants', liveMaxParticipants.trim())
           if (selectedStaffIds.length > 0) formData.append('liveInvitedUserIds', selectedStaffIds.join(','))
           if (liveManualEmails.trim()) formData.append('liveManualInviteEmails', liveManualEmails.trim())
+        } else {
+          // Standard course: custom module structure
+          moduleTitles.forEach((mTitle, idx) => {
+            formData.append(`moduleTitle_${idx}`, mTitle)
+          })
+
+          formData.append('initialLessonTitle', initialLessonTitle)
+          formData.append('initialLessonType', initialLessonType)
+          formData.append('initialDurationMinutes', initialDurationMinutes)
+
+          if (initialLessonType === 'READING') {
+            formData.append('initialLessonBody', initialLessonBody)
+          } else if (initialLessonType === 'SLIDE_DECK') {
+            formData.append('initialSlideDeckUrl', initialStreamEmbedUrl)
+            formData.append('initialLessonBody', initialLessonBody)
+          } else if (initialLessonType === 'VIDEO') {
+            formData.append('initialStreamEmbedUrl', initialStreamEmbedUrl)
+          } else if (initialLessonType === 'DOCUMENT') {
+            formData.append('initialResourceUrl', initialStreamEmbedUrl)
+          }
         }
 
         const res = await createCourseAction(formData)
@@ -298,305 +315,280 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
         </div>
       )}
 
-      {/* Step 1: Course Identity */}
-      <div style={{ marginBottom: '2rem', paddingBottom: '2rem', borderBottom: '1px solid #eaeaea' }}>
-        <h3 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: '#0f172a', fontWeight: 600 }}>
-          Step 1: Course Identity
-        </h3>
-        <div className="form-grid-2">
-          <div className="premium-input-wrap">
-            <label htmlFor="course-code">Course Code *</label>
-            <input 
-              id="course-code"
-              name="code" 
-              required 
-              aria-required="true"
-              aria-invalid={!!formErrors.code}
-              aria-describedby={formErrors.code ? 'code-error' : undefined}
-              placeholder="e.g. QMS-101" 
-              value={code} 
-              onChange={e => setCode(e.target.value.toUpperCase())}
-              style={{ 
-                textTransform: 'uppercase',
-                borderColor: formErrors.code ? '#ef4444' : undefined,
-                backgroundColor: formErrors.code ? '#fef2f2' : undefined
-              }} 
-            />
-            {formErrors.code && (
-              <span id="code-error" role="alert" style={{
-                fontSize: '0.75rem',
-                color: '#ef4444',
-                marginTop: '0.25rem',
-                display: 'block'
-              }}>
-                {formErrors.code}
-              </span>
-            )}
-          </div>
-          <div className="premium-input-wrap">
-            <label htmlFor="course-category">Category</label>
-            <input 
-              id="course-category"
-              name="category" 
-              placeholder="Quality Management" 
-              value={category}
-              onChange={e => setCategory(e.target.value)}
-            />
-          </div>
-        </div>
-        <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-          <label htmlFor="course-title">Course Title *</label>
-          <input 
-            id="course-title"
-            name="title" 
-            required 
-            aria-required="true"
-            aria-invalid={!!formErrors.title}
-            aria-describedby={formErrors.title ? 'title-error' : undefined}
-            placeholder="Regulatory Affairs SOP Training" 
-            value={title}
-            onChange={e => setTitle(e.target.value)}
-            style={{
-              borderColor: formErrors.title ? '#ef4444' : undefined,
-              backgroundColor: formErrors.title ? '#fef2f2' : undefined
-            }}
-          />
-          {formErrors.title && (
-            <span id="title-error" role="alert" style={{
-              fontSize: '0.75rem',
-              color: '#ef4444',
-              marginTop: '0.25rem',
-              display: 'block'
-            }}>
-              {formErrors.title}
-            </span>
-          )}
-        </div>
-        <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-          <label htmlFor="course-description">Description *</label>
-          <textarea 
-            id="course-description"
-            name="description" 
-            required 
-            aria-required="true"
-            aria-invalid={!!formErrors.description}
-            aria-describedby={formErrors.description ? 'description-error' : undefined}
-            rows={3} 
-            placeholder="Explain the course objective and learning outcomes..."
-            value={description}
-            onChange={e => setDescription(e.target.value)}
-            style={{
-              borderColor: formErrors.description ? '#ef4444' : undefined,
-              backgroundColor: formErrors.description ? '#fef2f2' : undefined
-            }}
-          />
-          {formErrors.description && (
-            <span id="description-error" role="alert" style={{
-              fontSize: '0.75rem',
-              color: '#ef4444',
-              marginTop: '0.25rem',
-              display: 'block'
-            }}>
-              {formErrors.description}
-            </span>
-          )}
-        </div>
-
-        <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-          <label htmlFor="course-objectives">Learning Objectives (One per line)</label>
-          <textarea 
-            id="course-objectives"
-            name="objectives" 
-            rows={3} 
-            placeholder="e.g. Understand NAFDAC QMS compliance protocols&#10;Master SOP guidelines for regulatory affairs&#10;Pass in-training phase gates and post-test assessment"
-            value={objectivesText}
-            onChange={e => setObjectivesText(e.target.value)}
-          />
-          <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
-            Enter key learning outcomes (one per line). These will be highlighted on the Course Landing & Preview Page.
+      {/* ── PRIMARY FIRST DECISION: COURSE DELIVERY TYPE ── */}
+      <div style={{
+        marginBottom: '2.5rem',
+        padding: '1.75rem',
+        backgroundColor: '#ffffff',
+        borderRadius: '14px',
+        border: '1.5px solid #cbd5e1',
+        boxShadow: '0 4px 14px rgba(0,0,0,0.04)',
+      }}>
+        <div style={{ marginBottom: '1.25rem' }}>
+          <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#0f5132', backgroundColor: '#ecfdf5', padding: '0.25rem 0.65rem', borderRadius: '4px' }}>
+            Primary Course Format
+          </span>
+          <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a', margin: '0.45rem 0 0.25rem', letterSpacing: '-0.01em' }}>
+            What type of course would you like to create?
+          </h2>
+          <p style={{ fontSize: '0.88rem', color: '#64748b', margin: 0, lineHeight: 1.5 }}>
+            Selecting your course format will configure the tailored setup form below.
           </p>
         </div>
 
-        {/* Course Delivery Format */}
-        <div style={{ marginTop: '1.5rem', marginBottom: '1.5rem' }}>
-          <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.5rem' }}>
-            Course Delivery Format *
-          </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.85rem' }}>
-            <div
-              onClick={() => setCourseFormat('STANDARD')}
-              style={{
-                padding: '1rem 1.25rem',
-                borderRadius: '10px',
-                border: `2px solid ${courseFormat === 'STANDARD' ? '#0f5132' : '#cbd5e1'}`,
-                backgroundColor: courseFormat === 'STANDARD' ? '#f0fdf4' : '#ffffff',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '0.75rem',
-                boxShadow: courseFormat === 'STANDARD' ? '0 4px 12px rgba(15,81,50,0.08)' : 'none',
-                transition: 'all 0.2s ease',
-              }}
-            >
-              <input
-                type="radio"
-                name="courseFormatRadio"
-                value="STANDARD"
-                checked={courseFormat === 'STANDARD'}
-                onChange={() => setCourseFormat('STANDARD')}
-                style={{ marginTop: '3px' }}
-              />
-              <div>
-                <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0f5132' }}>
-                  📚 Standard Course (Self-Paced)
-                </div>
-                <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.2rem', lineHeight: 1.4 }}>
-                  Modules, readings, video lessons, slide decks, and in-training diagnostic quizzes.
-                </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '1rem' }}>
+          {/* Standard Course Card */}
+          <div
+            onClick={() => setCourseFormat('STANDARD')}
+            style={{
+              padding: '1.35rem',
+              borderRadius: '12px',
+              border: `2px solid ${courseFormat === 'STANDARD' ? '#0f5132' : '#e2e8f0'}`,
+              backgroundColor: courseFormat === 'STANDARD' ? '#f0fdf4' : '#ffffff',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '0.9rem',
+              boxShadow: courseFormat === 'STANDARD' ? '0 6px 20px rgba(15,81,50,0.1)' : 'none',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <input
+              type="radio"
+              name="courseFormatSelector"
+              value="STANDARD"
+              checked={courseFormat === 'STANDARD'}
+              onChange={() => setCourseFormat('STANDARD')}
+              style={{ marginTop: '4px', cursor: 'pointer', width: '18px', height: '18px', accentColor: '#0f5132' }}
+            />
+            <div>
+              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0f5132', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <span>📚</span> Standard Course (Self-Paced)
               </div>
+              <p style={{ fontSize: '0.82rem', color: '#64748b', margin: '0.35rem 0 0', lineHeight: 1.45 }}>
+                Multi-module curriculum with readings, PowerPoint slide decks, pre-recorded video lectures, and in-training diagnostic quizzes.
+              </p>
             </div>
+          </div>
 
-            <div
-              onClick={() => {
+          {/* Live Interactive Course Card */}
+          <div
+            onClick={() => {
+              setCourseFormat('LIVE')
+              if (!initialLessonTitle || initialLessonTitle === 'Introduction & Learning Objectives') {
+                setInitialLessonTitle('Live Masterclass Overview & Study Guide')
+              }
+            }}
+            style={{
+              padding: '1.35rem',
+              borderRadius: '12px',
+              border: `2px solid ${courseFormat === 'LIVE' ? '#0f5132' : '#e2e8f0'}`,
+              backgroundColor: courseFormat === 'LIVE' ? '#f0fdf4' : '#ffffff',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '0.9rem',
+              boxShadow: courseFormat === 'LIVE' ? '0 6px 20px rgba(15,81,50,0.1)' : 'none',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <input
+              type="radio"
+              name="courseFormatSelector"
+              value="LIVE"
+              checked={courseFormat === 'LIVE'}
+              onChange={() => {
                 setCourseFormat('LIVE')
                 if (!initialLessonTitle || initialLessonTitle === 'Introduction & Learning Objectives') {
                   setInitialLessonTitle('Live Masterclass Overview & Study Guide')
                 }
               }}
-              style={{
-                padding: '1rem 1.25rem',
-                borderRadius: '10px',
-                border: `2px solid ${courseFormat === 'LIVE' ? '#0f5132' : '#cbd5e1'}`,
-                backgroundColor: courseFormat === 'LIVE' ? '#f0fdf4' : '#ffffff',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '0.75rem',
-                boxShadow: courseFormat === 'LIVE' ? '0 4px 12px rgba(15,81,50,0.08)' : 'none',
-                transition: 'all 0.2s ease',
-              }}
-            >
-              <input
-                type="radio"
-                name="courseFormatRadio"
-                value="LIVE"
-                checked={courseFormat === 'LIVE'}
-                onChange={() => {
-                  setCourseFormat('LIVE')
-                  if (!initialLessonTitle || initialLessonTitle === 'Introduction & Learning Objectives') {
-                    setInitialLessonTitle('Live Masterclass Overview & Study Guide')
-                  }
-                }}
-                style={{ marginTop: '3px' }}
-              />
-              <div>
-                <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0f5132' }}>
-                  🎙️ Live Interactive Course (Virtual Masterclass)
-                </div>
-                <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.2rem', lineHeight: 1.4 }}>
-                  Real-time virtual classroom, in-browser WebRTC, live Q&amp;A, and automated attendance logging.
-                </div>
+              style={{ marginTop: '4px', cursor: 'pointer', width: '18px', height: '18px', accentColor: '#0f5132' }}
+            />
+            <div>
+              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0f5132', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <span>🎙️</span> Live Interactive Course (Virtual Masterclass)
               </div>
+              <p style={{ fontSize: '0.82rem', color: '#64748b', margin: '0.35rem 0 0', lineHeight: 1.45 }}>
+                Scheduled live webinar with in-browser WebRTC rooms, live attendance verification, targeted invitations, and instant start controls.
+              </p>
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Course Visibility */}
-        <div style={{ marginTop: '1.25rem' }}>
-          <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#0f172a', marginBottom: '0.5rem' }}>
-            Course Visibility &amp; Trainee Access
-          </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem' }}>
-            <label style={{
-              padding: '0.85rem 1rem',
-              borderRadius: '8px',
-              border: `1.5px solid ${visibility === 'PUBLIC' ? '#059669' : '#cbd5e1'}`,
-              backgroundColor: visibility === 'PUBLIC' ? '#f0fdf4' : '#ffffff',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.6rem'
-            }}>
-              <input
-                type="radio"
-                name="courseVisibilityRadio"
-                value="PUBLIC"
-                checked={visibility === 'PUBLIC'}
-                onChange={() => setVisibility('PUBLIC')}
-              />
+      {/* ════════════════════════════════════════════════════════════════════════════ */}
+      {/* ── BRANCH A: DEDICATED LIVE INTERACTIVE COURSE FORM ──────────────────────── */}
+      {/* ════════════════════════════════════════════════════════════════════════════ */}
+      {courseFormat === 'LIVE' ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+          {/* Section 1: Course & Session Identity */}
+          <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.75rem', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #f1f5f9' }}>
+              <span style={{ fontSize: '1.4rem' }}>📝</span>
               <div>
-                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#065f46' }}>🌐 Public Course</div>
-                <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                  {courseFormat === 'LIVE' ? 'Open to all staff — live notification sent to all officers' : 'Open to all enrolled & self-enrolling officers'}
-                </div>
-              </div>
-            </label>
-            <label style={{
-              padding: '0.85rem 1rem',
-              borderRadius: '8px',
-              border: `1.5px solid ${visibility === 'PRIVATE' ? '#dc2626' : '#cbd5e1'}`,
-              backgroundColor: visibility === 'PRIVATE' ? '#fef2f2' : '#ffffff',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.6rem'
-            }}>
-              <input
-                type="radio"
-                name="courseVisibilityRadio"
-                value="PRIVATE"
-                checked={visibility === 'PRIVATE'}
-                onChange={() => setVisibility('PRIVATE')}
-              />
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#991b1b' }}>🔒 Private Course</div>
-                <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                  {courseFormat === 'LIVE' ? 'Restricted to invited participants with personal passcodes' : 'Restricted to assigned staff and invited trainees'}
-                </div>
-              </div>
-            </label>
-          </div>
-        </div>
-
-        {/* ── LIVE COURSE SCHEDULING PANEL (Shown when courseFormat === 'LIVE') ── */}
-        {courseFormat === 'LIVE' && (
-          <div style={{
-            marginTop: '1.75rem',
-            padding: '1.5rem',
-            backgroundColor: '#f8fafc',
-            border: '2px solid #0f5132',
-            borderRadius: '12px',
-            boxShadow: '0 4px 16px rgba(15,81,50,0.06)',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem' }}>
-              <span style={{ fontSize: '1.4rem' }}>🎙️</span>
-              <div>
-                <h4 style={{ margin: 0, fontSize: '1.05rem', color: '#0f172a', fontWeight: 800 }}>
-                  Live Session Schedule &amp; Virtual Classroom Setup
-                </h4>
-                <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.8rem', color: '#64748b' }}>
-                  Configure the live interactive meeting room for trainees of this course.
+                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
+                  Live Course Identity
+                </h3>
+                <p style={{ margin: '0.15rem 0 0', fontSize: '0.82rem', color: '#64748b' }}>
+                  Basic course identification details for the QMS Academy directory.
                 </p>
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
+            <div className="form-grid-2">
               <div className="premium-input-wrap">
-                <label htmlFor="live-start">Start Date &amp; Time *</label>
+                <label htmlFor="live-course-code">Course Code *</label>
                 <input
-                  id="live-start"
-                  type="datetime-local"
+                  id="live-course-code"
+                  name="code"
                   required
-                  value={liveStartsAt}
-                  onChange={(e) => setLiveStartsAt(e.target.value)}
-                  style={{ fontWeight: 600 }}
+                  placeholder="e.g. QMS-AWT-026-00"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                  style={{ textTransform: 'uppercase', fontWeight: 700 }}
                 />
               </div>
 
               <div className="premium-input-wrap">
-                <label htmlFor="live-end">End Date &amp; Time (Optional)</label>
+                <label htmlFor="live-category">Category</label>
                 <input
-                  id="live-end"
+                  id="live-category"
+                  name="category"
+                  placeholder="Quality Management"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
+              <label htmlFor="live-title">Course &amp; Session Title *</label>
+              <input
+                id="live-title"
+                name="title"
+                required
+                placeholder="e.g. Interactive Workshop: RAC SOP Compliance Review"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                style={{ fontWeight: 600 }}
+              />
+            </div>
+
+            <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
+              <label htmlFor="live-description">Course Summary &amp; Objectives *</label>
+              <textarea
+                id="live-description"
+                name="description"
+                required
+                rows={3}
+                placeholder="Brief summary of session objectives, topics to be covered, and preparation required..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+
+            <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
+              <label htmlFor="live-objectives">Key Learning Outcomes (Optional - One per line)</label>
+              <textarea
+                id="live-objectives"
+                name="objectives"
+                rows={2}
+                placeholder="e.g. Master RAC SOP compliance workflows&#10;Interactive live review of audit findings&#10;Real-time Q&A with Lead Inspectors"
+                value={objectivesText}
+                onChange={(e) => setObjectivesText(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* Section 2: Virtual Classroom & Scheduling Setup */}
+          <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '2px solid #0f5132', padding: '1.75rem', boxShadow: '0 4px 16px rgba(15,81,50,0.06)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #f1f5f9' }}>
+              <span style={{ fontSize: '1.4rem' }}>🎙️</span>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
+                  Virtual Classroom &amp; Live Scheduling
+                </h3>
+                <p style={{ margin: '0.15rem 0 0', fontSize: '0.82rem', color: '#64748b' }}>
+                  Configure meeting timings, video platform, visibility permissions, and invitees.
+                </p>
+              </div>
+            </div>
+
+            {/* Visibility Selector */}
+            <div style={{ marginBottom: '1.5rem' }}>
+              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.5rem' }}>
+                Session Visibility *
+              </label>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.75rem' }}>
+                <label style={{
+                  padding: '0.9rem 1.1rem',
+                  borderRadius: '8px',
+                  border: `1.5px solid ${visibility === 'PUBLIC' ? '#0f5132' : '#cbd5e1'}`,
+                  backgroundColor: visibility === 'PUBLIC' ? '#f0fdf4' : '#ffffff',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.6rem',
+                }}>
+                  <input
+                    type="radio"
+                    name="liveVisibilityRadio"
+                    value="PUBLIC"
+                    checked={visibility === 'PUBLIC'}
+                    onChange={() => setVisibility('PUBLIC')}
+                    style={{ accentColor: '#0f5132' }}
+                  />
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#065f46' }}>🌐 Public — All Staff &amp; Learners</div>
+                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Open to everyone. Announcement emails sent to all officers.</div>
+                  </div>
+                </label>
+
+                <label style={{
+                  padding: '0.9rem 1.1rem',
+                  borderRadius: '8px',
+                  border: `1.5px solid ${visibility === 'PRIVATE' ? '#dc2626' : '#cbd5e1'}`,
+                  backgroundColor: visibility === 'PRIVATE' ? '#fef2f2' : '#ffffff',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.6rem',
+                }}>
+                  <input
+                    type="radio"
+                    name="liveVisibilityRadio"
+                    value="PRIVATE"
+                    checked={visibility === 'PRIVATE'}
+                    onChange={() => setVisibility('PRIVATE')}
+                    style={{ accentColor: '#dc2626' }}
+                  />
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#991b1b' }}>🔒 Private — Invite-Only with Passcode</div>
+                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Restricted to selected staff with personal invitation passcodes.</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            {/* Timings & Facilitator */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
+              <div className="premium-input-wrap">
+                <label htmlFor="live-starts">Date &amp; Start Time *</label>
+                <input
+                  id="live-starts"
+                  type="datetime-local"
+                  required
+                  value={liveStartsAt}
+                  onChange={(e) => setLiveStartsAt(e.target.value)}
+                  style={{ fontWeight: 700 }}
+                />
+              </div>
+
+              <div className="premium-input-wrap">
+                <label htmlFor="live-ends">End Time (optional)</label>
+                <input
+                  id="live-ends"
                   type="datetime-local"
                   value={liveEndsAt}
                   onChange={(e) => setLiveEndsAt(e.target.value)}
@@ -604,23 +596,24 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
               </div>
 
               <div className="premium-input-wrap">
-                <label htmlFor="live-trainer">Lead Trainer / Host Name</label>
+                <label htmlFor="live-trainer-name">Trainer / Organizer Name</label>
                 <input
-                  id="live-trainer"
-                  placeholder="e.g. Dr. A. Adebayo (Director QMS)"
+                  id="live-trainer-name"
+                  placeholder="e.g. Dr. A. O. Bello (QMS Lead)"
                   value={liveOrganizerName}
                   onChange={(e) => setLiveOrganizerName(e.target.value)}
                 />
               </div>
 
               <div className="premium-input-wrap">
-                <label htmlFor="live-code">Attendance Verification Code (Optional)</label>
+                <label htmlFor="live-seat-limit">Participant Seat Limit (optional)</label>
                 <input
-                  id="live-code"
-                  placeholder="Auto-generated if left blank"
-                  value={liveAttendanceCode}
-                  onChange={(e) => setLiveAttendanceCode(e.target.value.toUpperCase())}
-                  style={{ textTransform: 'uppercase' }}
+                  id="live-seat-limit"
+                  type="number"
+                  min="1"
+                  placeholder="e.g. 50 or 100 (Leave blank for unlimited)"
+                  value={liveMaxParticipants}
+                  onChange={(e) => setLiveMaxParticipants(e.target.value)}
                 />
               </div>
             </div>
@@ -630,7 +623,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
               <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.5rem' }}>
                 Delivery Platform
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
                 <label style={{
                   padding: '0.75rem 1rem',
                   borderRadius: '8px',
@@ -646,10 +639,11 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                 }}>
                   <input
                     type="radio"
-                    name="deliveryModeRadio"
+                    name="deliveryModeSelector"
                     value="WEBRTC"
                     checked={liveDeliveryMode === 'WEBRTC'}
                     onChange={() => setLiveDeliveryMode('WEBRTC')}
+                    style={{ accentColor: '#0f5132' }}
                   />
                   <span>🚀 In-Browser WebRTC (Recommended)</span>
                 </label>
@@ -669,10 +663,11 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                 }}>
                   <input
                     type="radio"
-                    name="deliveryModeRadio"
+                    name="deliveryModeSelector"
                     value="TEAMS"
                     checked={liveDeliveryMode === 'TEAMS'}
                     onChange={() => setLiveDeliveryMode('TEAMS')}
+                    style={{ accentColor: '#0f5132' }}
                   />
                   <span>💼 Microsoft Teams</span>
                 </label>
@@ -692,18 +687,19 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                 }}>
                   <input
                     type="radio"
-                    name="deliveryModeRadio"
+                    name="deliveryModeSelector"
                     value="STREAM"
                     checked={liveDeliveryMode === 'STREAM'}
                     onChange={() => setLiveDeliveryMode('STREAM')}
+                    style={{ accentColor: '#0f5132' }}
                   />
                   <span>📺 Live Stream Broadcast</span>
                 </label>
               </div>
 
               {liveDeliveryMode === 'WEBRTC' && (
-                <div style={{ marginTop: '0.75rem', padding: '0.65rem 0.85rem', background: '#ecfdf5', borderRadius: '6px', border: '1px solid #a7f3d0', fontSize: '0.8rem', color: '#065f46' }}>
-                  ✓ A secure dedicated virtual classroom room will be auto-generated. Trainees join with 1 click directly in browser with camera &amp; microphone.
+                <div style={{ marginTop: '0.75rem', padding: '0.65rem 0.85rem', background: '#ecfdf5', borderRadius: '6px', border: '1px solid #a7f3d0', fontSize: '0.82rem', color: '#065f46' }}>
+                  ✓ A secure dedicated virtual classroom room on <code>meet.jit.si</code> will be created automatically. Works directly in browser with camera, microphone, and screen share.
                 </div>
               )}
 
@@ -724,7 +720,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                   <label htmlFor="stream-url">Live Stream URL (YouTube / Vimeo / Stream) *</label>
                   <input
                     id="stream-url"
-                    placeholder="https://www.youtube.com/watch?v=... or embed URL"
+                    placeholder="e.g. https://www.youtube.com/watch?v=... or Vimeo live stream URL"
                     value={liveStreamUrl}
                     onChange={(e) => setLiveStreamUrl(e.target.value)}
                   />
@@ -732,12 +728,27 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
               )}
             </div>
 
-            {/* Private Course Invitee Selection */}
+            {/* Attendance Code */}
+            <div className="premium-input-wrap" style={{ marginBottom: '1.25rem' }}>
+              <label htmlFor="live-attendance">Attendance Verification Code (Optional)</label>
+              <input
+                id="live-attendance"
+                placeholder="Leave blank to auto-generate (e.g. NAF-LIVE-XXXXXX)"
+                value={liveAttendanceCode}
+                onChange={(e) => setLiveAttendanceCode(e.target.value.toUpperCase())}
+                style={{ textTransform: 'uppercase', letterSpacing: '0.05em' }}
+              />
+              <span style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem', display: 'block' }}>
+                Shared verbally by the instructor during the webinar to record confirmed participant presence in ISO audit records.
+              </span>
+            </div>
+
+            {/* Private Course Invitee Directory Picker */}
             {visibility === 'PRIVATE' && (
-              <div style={{ marginTop: '1.25rem', paddingTop: '1.25rem', borderTop: '1px solid #e2e8f0' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                  <label style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
-                    Select Trainees from Staff Directory ({selectedStaffIds.length} Selected)
+              <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #e2e8f0' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <label style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
+                    Targeted Staff Invitees ({selectedStaffIds.length} Selected)
                   </label>
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
                     <button
@@ -763,7 +774,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                   placeholder="🔍 Search staff by name, email, or department..."
                   value={staffSearchQuery}
                   onChange={(e) => setStaffSearchQuery(e.target.value)}
-                  style={{ width: '100%', padding: '0.6rem 0.85rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem', marginBottom: '0.75rem' }}
+                  style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem', marginBottom: '0.75rem' }}
                 />
 
                 <div style={{ maxHeight: '180px', overflowY: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px', backgroundColor: '#ffffff', padding: '0.5rem' }}>
@@ -792,7 +803,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => {}}
-                            style={{ cursor: 'pointer' }}
+                            style={{ cursor: 'pointer', accentColor: '#0f5132' }}
                           />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#0f172a' }}>
@@ -820,366 +831,432 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                     value={liveManualEmails}
                     onChange={(e) => setLiveManualEmails(e.target.value)}
                   />
-                  <small style={{ color: '#64748b', fontSize: '0.72rem' }}>
-                    Separate multiple emails with commas. Unregistered staff will receive an onboarding invite email with a single-click registration link.
+                  <small style={{ color: '#64748b', fontSize: '0.75rem' }}>
+                    Separate multiple emails with commas. Unregistered staff will receive an onboarding invite email with a single-click registration link and invite code.
                   </small>
                 </div>
               </div>
             )}
           </div>
-        )}
-      </div>
 
-      {/* Step 2: Course Structure & Modules */}
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-          <h3 style={{ fontSize: '1.1rem', color: '#0f172a', fontWeight: 600, margin: 0 }}>
-            Step 2: Course Structure & Modules ({moduleTitles.length} Modules)
-          </h3>
-          <button 
-            type="button"
-            onClick={handleAddModule}
-            className="premium-btn-secondary"
-            style={{ fontSize: '0.85rem', padding: '0.35rem 0.85rem' }}
-          >
-            + Add Another Module
-          </button>
+          {/* Submit Action for Live Course */}
+          <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem', alignItems: 'center' }}>
+            <button
+              type="button"
+              onClick={() => window.history.back()}
+              disabled={isPending}
+              className="premium-btn-secondary"
+              style={{ padding: '0.8rem 2rem', fontSize: '1rem' }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isPending}
+              className="premium-btn-primary"
+              style={{
+                padding: '0.85rem 2.5rem',
+                fontSize: '1.05rem',
+                backgroundColor: '#0f5132',
+                color: '#ffffff',
+                fontWeight: 800,
+                borderRadius: '8px',
+                border: 'none',
+                cursor: isPending ? 'not-allowed' : 'pointer',
+                boxShadow: '0 4px 14px rgba(15,81,50,0.25)',
+              }}
+            >
+              {isPending ? 'Scheduling Live Course...' : '🚀 Create & Schedule Live Course'}
+            </button>
+          </div>
         </div>
-        <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1.25rem' }}>
-          Define the modules in this course. Each module can contain lessons, readings, and an In-Training Quiz (Phase Gate).
-        </p>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2rem' }}>
-          {moduleTitles.map((mTitle, idx) => (
-            <div key={idx} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', background: '#f8fafc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-              <div style={{ flex: 1 }} className="premium-input-wrap">
-                <label htmlFor={`mod-title-${idx}`}>Module {idx + 1} Title *</label>
+      ) : (
+        /* ════════════════════════════════════════════════════════════════════════════ */
+        /* ── BRANCH B: STANDARD MODULAR COURSE FORM ────────────────────────────────── */
+        /* ════════════════════════════════════════════════════════════════════════════ */
+        <div>
+          {/* Step 1: Course Identity */}
+          <div style={{ marginBottom: '2rem', paddingBottom: '2rem', borderBottom: '1px solid #eaeaea' }}>
+            <h3 style={{ fontSize: '1.1rem', marginBottom: '1.5rem', color: '#0f172a', fontWeight: 600 }}>
+              Step 1: Course Identity
+            </h3>
+            <div className="form-grid-2">
+              <div className="premium-input-wrap">
+                <label htmlFor="course-code">Course Code *</label>
                 <input 
-                  id={`mod-title-${idx}`}
-                  name={`moduleTitle_${idx}`} 
-                  required
-                  value={mTitle}
-                  onChange={e => handleModuleTitleChange(idx, e.target.value)}
-                  placeholder={`Module ${idx + 1}: Title`} 
+                  id="course-code"
+                  name="code" 
+                  required 
+                  aria-required="true"
+                  aria-invalid={!!formErrors.code}
+                  aria-describedby={formErrors.code ? 'code-error' : undefined}
+                  placeholder="e.g. QMS-101" 
+                  value={code} 
+                  onChange={e => setCode(e.target.value.toUpperCase())}
+                  style={{ 
+                    textTransform: 'uppercase',
+                    borderColor: formErrors.code ? '#ef4444' : undefined,
+                    backgroundColor: formErrors.code ? '#fef2f2' : undefined
+                  }} 
+                />
+                {formErrors.code && (
+                  <span id="code-error" role="alert" style={{
+                    fontSize: '0.75rem',
+                    color: '#ef4444',
+                    marginTop: '0.25rem',
+                    display: 'block'
+                  }}>
+                    {formErrors.code}
+                  </span>
+                )}
+              </div>
+              <div className="premium-input-wrap">
+                <label htmlFor="course-category">Category</label>
+                <input 
+                  id="course-category"
+                  name="category" 
+                  placeholder="Quality Management" 
+                  value={category}
+                  onChange={e => setCategory(e.target.value)}
                 />
               </div>
-              {moduleTitles.length > 1 && (
-                <button 
-                  type="button"
-                  onClick={() => handleRemoveModule(idx)}
-                  style={{ marginTop: '1.25rem', background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', borderRadius: '6px', padding: '0.6rem 0.85rem', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}
-                >
-                  Remove
-                </button>
-              )}
             </div>
-          ))}
-        </div>
-
-        <h4 style={{ fontSize: '0.95rem', color: '#0f172a', fontWeight: 600, marginBottom: '1rem', borderTop: '1px solid #e2e8f0', paddingTop: '1.5rem' }}>
-          Module 1: Initial Lesson Content
-        </h4>
-        
-        <div className="premium-input-wrap" style={{ marginBottom: '1.25rem' }}>
-          <label htmlFor="lesson-title">First Lesson Title</label>
-          <input 
-            id="lesson-title"
-            name="initialLessonTitle" 
-            placeholder="Introduction & Learning Objectives" 
-            value={initialLessonTitle}
-            onChange={e => setInitialLessonTitle(e.target.value)}
-          />
-        </div>
-
-        <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-          <label htmlFor="content-format">Content Format</label>
-          <select 
-            id="content-format"
-            name="initialLessonType" 
-            value={initialLessonType}
-            onChange={e => {
-              setInitialLessonType(e.target.value)
-              setErrorMsg(null)
-              setFormErrors(prev => ({ ...prev, streamEmbedUrl: '', resourceUrl: '' }))
-            }}
-            aria-describedby="format-help"
-          >
-            <option value="READING">📄 Reading text section</option>
-            <option value="VIDEO">🎥 Microsoft Stream video</option>
-            <option value="SLIDE_DECK">📊 PowerPoint or PDF Web Sections (Recommended)</option>
-            <option value="DOCUMENT">📎 Reference document link</option>
-          </select>
-          <p id="format-help" style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.5rem' }}>
-            Choose how you want to deliver your course content. Slide decks are automatically converted to interactive web sections.
-          </p>
-        </div>
-
-        {/* Dynamic fields based on format selection */}
-        {initialLessonType === 'READING' && (
-          <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-            <label htmlFor="reading-content">Reading Content</label>
-            <textarea 
-              id="reading-content"
-              name="initialLessonBody" 
-              rows={4} 
-              placeholder="Paste the reading content here. You can use basic HTML tags for formatting."
-              value={initialLessonBody}
-              onChange={e => setInitialLessonBody(e.target.value)}
-              aria-required="true"
-            />
-          </div>
-        )}
-
-        {initialLessonType === 'SLIDE_DECK' && (
-          <div style={{ marginTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {/* File Upload Selector */}
-            <div className="premium-input-wrap">
-              <label htmlFor="slide-deck-file" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <span>Upload Presentation File (.PPTX, .PDF, or .DOCX)</span>
-                <span style={{ fontSize: '0.75rem', color: '#0d83c2', fontWeight: 600 }}>🚀 Web-native Snap Slides</span>
-              </label>
+            <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
+              <label htmlFor="course-title">Course Title *</label>
               <input 
-                id="slide-deck-file"
-                type="file" 
-                accept=".ppt,.pptx,.pdf,.doc,.docx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                onChange={handleFileChange}
-                disabled={isPending || isUploading || isParsing}
+                id="course-title"
+                name="title" 
+                required 
                 aria-required="true"
-                aria-describedby="file-help"
+                aria-invalid={!!formErrors.title}
+                aria-describedby={formErrors.title ? 'title-error' : undefined}
+                placeholder="Regulatory Affairs SOP Training" 
+                value={title}
+                onChange={e => setTitle(e.target.value)}
                 style={{
-                  padding: '0.6rem',
-                  border: '1px dashed #cbd5e1',
-                  background: '#f8fafc',
-                  borderRadius: '8px',
-                  width: '100%',
-                  cursor: isPending || isUploading || isParsing ? 'not-allowed' : 'pointer',
-                  opacity: isPending || isUploading || isParsing ? 0.6 : 1
-                }}
+                  borderColor: formErrors.title ? '#ef4444' : undefined,
+                  backgroundColor: formErrors.title ? '#fef2f2' : undefined
+                }} 
               />
-              <p id="file-help" style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.5rem' }}>
-                Maximum file size: {MAX_FILE_SIZE_MB}MB. Your presentation will be converted into interactive web sections.
-              </p>
-              {isParsing && (
-                <div role="status" aria-live="polite" style={{ fontSize: '0.8rem', color: '#0d83c2', marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span style={{ display: 'inline-block', width: '12px', height: '12px', border: '2px solid #e2e8f0', borderTopColor: '#0d83c2', borderRadius: '50%', animation: 'spin 1s linear infinite' }} aria-hidden="true" />
-                  <span>Extracting slides & generating web sections...</span>
-                </div>
-              )}
-              {parsedSections && (
-                <div role="status" aria-live="polite" style={{ fontSize: '0.8rem', color: '#059669', fontWeight: 600, marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                  </svg>
-                  <span>Successfully parsed {parsedSections.length} sections from your presentation!</span>
-                </div>
-              )}
-            </div>
-
-            {/* Embed URL box as fallback */}
-            <div className="premium-input-wrap">
-              <label htmlFor="slide-deck-url">Or Paste Slide Deck / SharePoint URL</label>
-              <input 
-                id="slide-deck-url"
-                name="initialStreamEmbedUrl" 
-                type="text"
-                placeholder="https://sharepoint.microsoft.com/... or paste <iframe> embed code" 
-                value={initialStreamEmbedUrl}
-                onChange={e => {
-                  const val = e.target.value
-                  const iframeMatch = val.match(/src=["']([^"']+)["']/i)?.[1]
-                  setInitialStreamEmbedUrl(iframeMatch || val)
-                }}
-                aria-describedby="url-help"
-              />
-              <p id="url-help" style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.5rem' }}>
-                Use this field if you prefer to link to an existing online presentation instead of uploading.
-              </p>
-            </div>
-
-            {isUploading && (
-              <div role="status" aria-live="polite" style={{ marginTop: '0.5rem' }}>
-                <div style={{ height: '6px', background: '#e2e8f0', borderRadius: '3px', overflow: 'hidden' }} aria-hidden="true">
-                  <div style={{ height: '100%', background: '#10b981', width: `${uploadProgress}%`, transition: 'width 0.2s' }} />
-                </div>
-                <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem', margin: 0 }}>
-                  Uploading presentation: {uploadProgress}% complete
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-
-        {initialLessonType === 'VIDEO' && (
-          <div style={{ marginTop: '1.25rem' }}>
-            {/* Direct Video File Upload */}
-            <div style={{
-              background: '#f8fafc',
-              border: '1px dashed #94a3b8',
-              borderRadius: '8px',
-              padding: '0.85rem',
-              marginBottom: '0.85rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.4rem'
-            }}>
-              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <span>📁</span>
-                <span>Upload Video File (.mp4, .webm, .mov) — Plays All in One Place</span>
-              </label>
-              <p style={{ fontSize: '0.75rem', color: '#64748b', margin: 0 }}>
-                Upload your downloaded MP4 file directly so it plays inside the Academy player without SharePoint login or browser blocks.
-              </p>
-              <input
-                type="file"
-                accept="video/mp4,video/webm,video/quicktime,video/ogg"
-                onChange={handleVideoFileUpload}
-                disabled={isVideoUploading || isPending}
-                style={{ fontSize: '0.8rem', marginTop: '0.25rem' }}
-              />
-              {isVideoUploading && (
-                <div style={{ marginTop: '0.4rem' }}>
-                  <div style={{ height: '6px', background: '#e2e8f0', borderRadius: '3px', overflow: 'hidden' }}>
-                    <div style={{ height: '100%', background: '#10b981', width: `${videoUploadProgress}%`, transition: 'width 0.2s' }} />
-                  </div>
-                  <span style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 600 }}>Uploading video: {videoUploadProgress}%</span>
-                </div>
-              )}
-            </div>
-
-            <div className="premium-input-wrap">
-              <label htmlFor="resource-url">Or Video URL / Microsoft Stream Embed Link *</label>
-              <input 
-                id="resource-url"
-                name="initialStreamEmbedUrl" 
-                type="text"
-                required
-                aria-required="true"
-                aria-invalid={!!formErrors.streamEmbedUrl}
-                aria-describedby={formErrors.streamEmbedUrl ? 'url-error' : 'resource-help'}
-                placeholder="/uploads/videos/... or https://..."
-                value={initialStreamEmbedUrl}
-                onChange={e => {
-                  const val = e.target.value
-                  const iframeMatch = val.match(/src=["']([^"']+)["']/i)?.[1]
-                  setInitialStreamEmbedUrl(iframeMatch || val)
-                }}
-                style={{
-                  background: initialStreamEmbedUrl.startsWith('/uploads/') ? '#f0fdf4' : '#ffffff',
-                  borderColor: formErrors.streamEmbedUrl ? '#ef4444' : undefined,
-                }}
-              />
-              <span style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.2rem', display: 'block' }}>
-                {initialStreamEmbedUrl.startsWith('/uploads/') ? '✓ Local video file attached for in-page HTML5 playback.' : 'Paste an MP4 URL or Microsoft Stream embed link.'}
-              </span>
-              {formErrors.streamEmbedUrl && (
-                <span id="url-error" role="alert" style={{ fontSize: '0.75rem', color: '#ef4444', marginTop: '0.25rem', display: 'block' }}>
-                  {formErrors.streamEmbedUrl}
+              {formErrors.title && (
+                <span id="title-error" role="alert" style={{
+                  fontSize: '0.75rem',
+                  color: '#ef4444',
+                  marginTop: '0.25rem',
+                  display: 'block'
+                }}>
+                  {formErrors.title}
                 </span>
               )}
             </div>
-          </div>
-        )}
+            <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
+              <label htmlFor="course-description">Description *</label>
+              <textarea 
+                id="course-description"
+                name="description" 
+                required 
+                aria-required="true"
+                aria-invalid={!!formErrors.description}
+                aria-describedby={formErrors.description ? 'description-error' : undefined}
+                rows={3} 
+                placeholder="Explain the course objective and learning outcomes..."
+                value={description}
+                onChange={e => setDescription(e.target.value)}
+                style={{
+                  borderColor: formErrors.description ? '#ef4444' : undefined,
+                  backgroundColor: formErrors.description ? '#fef2f2' : undefined
+                }} 
+              />
+              {formErrors.description && (
+                <span id="description-error" role="alert" style={{
+                  fontSize: '0.75rem',
+                  color: '#ef4444',
+                  marginTop: '0.25rem',
+                  display: 'block'
+                }}>
+                  {formErrors.description}
+                </span>
+              )}
+            </div>
 
-        {initialLessonType === 'DOCUMENT' && (
-          <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-            <label htmlFor="resource-url">📎 Document Reference URL *</label>
-            <input 
-              id="resource-url"
-              name="initialStreamEmbedUrl" 
-              type="text"
-              required
-              aria-required="true"
-              aria-invalid={!!formErrors.resourceUrl}
-              aria-describedby={formErrors.resourceUrl ? 'url-error' : 'resource-help'}
-              placeholder="https://sharepoint.microsoft.com/document/..."
-              value={initialStreamEmbedUrl}
-              onChange={e => {
-                const val = e.target.value
-                const iframeMatch = val.match(/src=["']([^"']+)["']/i)?.[1]
-                setInitialStreamEmbedUrl(iframeMatch || val)
-              }}
-              style={{
-                borderColor: formErrors.resourceUrl ? '#ef4444' : undefined,
-                backgroundColor: formErrors.resourceUrl ? '#fef2f2' : undefined
-              }}
-            />
-            <p id="resource-help" style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.5rem' }}>
-              Provide a link to a reference document stored in SharePoint or OneDrive.
+            <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
+              <label htmlFor="course-objectives">Learning Objectives (One per line)</label>
+              <textarea 
+                id="course-objectives"
+                name="objectives" 
+                rows={3} 
+                placeholder="e.g. Understand NAFDAC QMS compliance protocols&#10;Master SOP guidelines for regulatory affairs&#10;Pass in-training phase gates and post-test assessment"
+                value={objectivesText}
+                onChange={e => setObjectivesText(e.target.value)}
+              />
+              <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
+                Enter key learning outcomes (one per line). These will be highlighted on the Course Landing &amp; Preview Page.
+              </p>
+            </div>
+
+            {/* Course Visibility */}
+            <div style={{ marginTop: '1.25rem' }}>
+              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#0f172a', marginBottom: '0.5rem' }}>
+                Course Visibility &amp; Trainee Access
+              </label>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem' }}>
+                <label style={{
+                  padding: '0.85rem 1rem',
+                  borderRadius: '8px',
+                  border: `1.5px solid ${visibility === 'PUBLIC' ? '#059669' : '#cbd5e1'}`,
+                  backgroundColor: visibility === 'PUBLIC' ? '#f0fdf4' : '#ffffff',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.6rem'
+                }}>
+                  <input
+                    type="radio"
+                    name="courseVisibilityRadioStandard"
+                    value="PUBLIC"
+                    checked={visibility === 'PUBLIC'}
+                    onChange={() => setVisibility('PUBLIC')}
+                  />
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#065f46' }}>🌐 Public Course</div>
+                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Open to all enrolled &amp; self-enrolling officers</div>
+                  </div>
+                </label>
+                <label style={{
+                  padding: '0.85rem 1rem',
+                  borderRadius: '8px',
+                  border: `1.5px solid ${visibility === 'PRIVATE' ? '#dc2626' : '#cbd5e1'}`,
+                  backgroundColor: visibility === 'PRIVATE' ? '#fef2f2' : '#ffffff',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.6rem'
+                }}>
+                  <input
+                    type="radio"
+                    name="courseVisibilityRadioStandard"
+                    value="PRIVATE"
+                    checked={visibility === 'PRIVATE'}
+                    onChange={() => setVisibility('PRIVATE')}
+                  />
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#991b1b' }}>🔒 Private Course</div>
+                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Restricted to assigned staff and invited trainees</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {/* Step 2: Course Structure & Modules */}
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+              <h3 style={{ fontSize: '1.1rem', color: '#0f172a', fontWeight: 600, margin: 0 }}>
+                Step 2: Course Structure &amp; Modules ({moduleTitles.length} Modules)
+              </h3>
+              <button 
+                type="button"
+                onClick={handleAddModule}
+                className="premium-btn-secondary"
+                style={{ fontSize: '0.85rem', padding: '0.35rem 0.85rem' }}
+              >
+                + Add Another Module
+              </button>
+            </div>
+            <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1.25rem' }}>
+              Define the modules in this course. Each module can contain lessons, readings, and an In-Training Quiz (Phase Gate).
             </p>
-            {formErrors.resourceUrl && (
-              <span id="url-error" role="alert" style={{
-                fontSize: '0.75rem',
-                color: '#ef4444',
-                marginTop: '0.25rem',
-                display: 'block'
-              }}>
-                {formErrors.resourceUrl}
-              </span>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2rem' }}>
+              {moduleTitles.map((mTitle, idx) => (
+                <div key={idx} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', background: '#f8fafc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                  <div style={{ flex: 1 }} className="premium-input-wrap">
+                    <label htmlFor={`mod-title-${idx}`}>Module {idx + 1} Title *</label>
+                    <input 
+                      id={`mod-title-${idx}`}
+                      name={`moduleTitle_${idx}`} 
+                      required 
+                      value={mTitle}
+                      onChange={e => handleModuleTitleChange(idx, e.target.value)}
+                    />
+                  </div>
+                  {moduleTitles.length > 1 && (
+                    <button 
+                      type="button"
+                      onClick={() => handleRemoveModule(idx)}
+                      style={{ marginTop: '1.5rem', background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.5rem' }}
+                      title="Remove Module"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* First Lesson Initialization */}
+            <h3 style={{ fontSize: '1.1rem', marginBottom: '0.5rem', color: '#0f172a', fontWeight: 600 }}>
+              First Lesson Initialization
+            </h3>
+            <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '1.25rem' }}>
+              Set up the very first lesson to kick off your course. You can add more in the Studio editor.
+            </p>
+
+            <div className="premium-input-wrap">
+              <label htmlFor="lesson-title">Lesson Title *</label>
+              <input 
+                id="lesson-title"
+                name="initialLessonTitle" 
+                required 
+                placeholder="Module 1 Overview & Objectives" 
+                value={initialLessonTitle}
+                onChange={e => setInitialLessonTitle(e.target.value)}
+              />
+            </div>
+
+            <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
+              <label htmlFor="lesson-type">Lesson Content Format</label>
+              <select 
+                id="lesson-type"
+                name="initialLessonType" 
+                value={initialLessonType} 
+                onChange={e => setInitialLessonType(e.target.value)}
+                style={{ padding: '0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', width: '100%', backgroundColor: '#fff' }}
+              >
+                <option value="READING">Reading Lesson (Markdown / Text)</option>
+                <option value="SLIDE_DECK">Presentation (PDF / Slides)</option>
+                <option value="VIDEO">Video Lecture (Upload Video)</option>
+                <option value="DOCUMENT">Document Reference (Word / OneDrive / SharePoint)</option>
+              </select>
+            </div>
+
+            {/* Video Lesson Type */}
+            {initialLessonType === 'VIDEO' && (
+              <div style={{ marginTop: '1.25rem', padding: '1.25rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+                <label style={{ display: 'block', fontWeight: 600, color: '#0f172a', marginBottom: '0.5rem', fontSize: '0.85rem' }}>
+                  🎥 Upload Lesson Video
+                </label>
+                <input 
+                  type="file" 
+                  accept="video/mp4,video/webm,video/quicktime"
+                  onChange={handleVideoFileUpload}
+                  disabled={isVideoUploading}
+                  style={{ display: 'block', width: '100%', padding: '0.5rem', border: '1px dashed #cbd5e1', borderRadius: '6px', background: '#fff' }}
+                />
+                {isVideoUploading && (
+                  <div style={{ marginTop: '0.75rem' }}>
+                    <div style={{ fontSize: '0.8rem', color: '#059669', marginBottom: '0.25rem' }}>
+                      Uploading video directly to Firebase Storage... {videoUploadProgress}%
+                    </div>
+                    <div style={{ width: '100%', height: '6px', background: '#e2e8f0', borderRadius: '3px', overflow: 'hidden' }}>
+                      <div style={{ width: `${videoUploadProgress}%`, height: '100%', background: '#059669', transition: 'width 0.3s' }} />
+                    </div>
+                  </div>
+                )}
+                {initialStreamEmbedUrl && (
+                  <div style={{ marginTop: '0.75rem', padding: '0.5rem', background: '#ecfdf5', borderRadius: '6px', border: '1px solid #a7f3d0', fontSize: '0.8rem', color: '#065f46' }}>
+                    ✓ Video Ready: <code>{initialStreamEmbedUrl}</code>
+                  </div>
+                )}
+              </div>
             )}
-          </div>
-        )}
 
-        <div className="form-grid-2" style={{ marginTop: '1.25rem' }}>
-          <div className="premium-input-wrap">
-            <label htmlFor="duration">Estimated Duration (Minutes)</label>
-            <input 
-              id="duration"
-              name="initialDurationMinutes" 
-              type="number" 
-              min="1"
-              max="480"
-              placeholder="15" 
-              value={initialDurationMinutes}
-              onChange={e => setInitialDurationMinutes(e.target.value)}
-              aria-describedby="duration-help"
-            />
-            <p id="duration-help" style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.5rem' }}>
-              Estimated time to complete this lesson. Helps learners plan their study time.
-            </p>
+            {/* Slide Deck Type */}
+            {initialLessonType === 'SLIDE_DECK' && (
+              <div style={{ marginTop: '1.25rem', padding: '1.25rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+                <label style={{ display: 'block', fontWeight: 600, color: '#0f172a', marginBottom: '0.5rem', fontSize: '0.85rem' }}>
+                  📑 Upload Presentation (PowerPoint or PDF)
+                </label>
+                <input 
+                  type="file" 
+                  accept={ALLOWED_FILE_TYPES.join(',')}
+                  onChange={handleFileChange}
+                  style={{ display: 'block', width: '100%', padding: '0.5rem', border: '1px dashed #cbd5e1', borderRadius: '6px', background: '#fff' }}
+                />
+                {presentationFile && (
+                  <div style={{ marginTop: '0.5rem', fontSize: '0.8rem', color: '#059669' }}>
+                    Selected: {presentationFile.name} ({(presentationFile.size / (1024 * 1024)).toFixed(2)} MB)
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Reading Type */}
+            {initialLessonType === 'READING' && (
+              <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
+                <label htmlFor="lesson-body">Lesson Content (Markdown Supported)</label>
+                <textarea 
+                  id="lesson-body"
+                  name="initialLessonBody" 
+                  rows={5} 
+                  placeholder="Enter lesson notes, guidelines, and reading materials..."
+                  value={initialLessonBody}
+                  onChange={e => setInitialLessonBody(e.target.value)}
+                />
+              </div>
+            )}
+
+            {/* Document Reference Type */}
+            {initialLessonType === 'DOCUMENT' && (
+              <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
+                <label htmlFor="resource-url">📎 Document Reference URL *</label>
+                <input 
+                  id="resource-url"
+                  name="initialStreamEmbedUrl" 
+                  type="text"
+                  required
+                  placeholder="https://sharepoint.microsoft.com/document/..."
+                  value={initialStreamEmbedUrl}
+                  onChange={e => setInitialStreamEmbedUrl(e.target.value)}
+                />
+              </div>
+            )}
+
+            <div className="form-grid-2" style={{ marginTop: '1.25rem' }}>
+              <div className="premium-input-wrap">
+                <label htmlFor="duration">Estimated Duration (Minutes)</label>
+                <input 
+                  id="duration"
+                  name="initialDurationMinutes" 
+                  type="number" 
+                  min="1"
+                  max="480"
+                  placeholder="15" 
+                  value={initialDurationMinutes}
+                  onChange={e => setInitialDurationMinutes(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Submit Action for Standard Course */}
+          <div style={{ marginTop: '2.5rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem', alignItems: 'center' }}>
+            <button 
+              type="button"
+              onClick={() => window.history.back()}
+              disabled={isPending || isUploading || isParsing}
+              className="premium-btn-secondary"
+              style={{ padding: '0.8rem 2rem', fontSize: '1rem' }}
+            >
+              Cancel
+            </button>
+            <button 
+              type="submit" 
+              disabled={isPending || isUploading || isParsing}
+              className="premium-btn-primary" 
+              style={{ 
+                padding: '0.8rem 2.5rem', 
+                fontSize: '1.05rem', 
+                justifyContent: 'center',
+                opacity: (isPending || isUploading || isParsing) ? 0.7 : 1,
+                cursor: (isPending || isUploading || isParsing) ? 'not-allowed' : 'pointer'
+              }}
+            >
+              {isPending ? 'Creating Course Draft...' : '✨ Create Course Draft'}
+            </button>
           </div>
         </div>
-      </div>
-
-      {/* Submit Section */}
-      <div style={{ marginTop: '2.5rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem', alignItems: 'center' }}>
-        <button 
-          type="button"
-          onClick={() => window.history.back()}
-          disabled={isPending || isUploading || isParsing}
-          className="premium-btn-secondary"
-          style={{ padding: '0.8rem 2rem', fontSize: '1rem' }}
-        >
-          Cancel
-        </button>
-        <button 
-          type="submit" 
-          disabled={isPending || isUploading || isParsing}
-          className="premium-btn-primary" 
-          aria-busy={isPending || isUploading || isParsing}
-          style={{ 
-            padding: '0.8rem 2.5rem', 
-            fontSize: '1.05rem', 
-            justifyContent: 'center',
-            opacity: (isPending || isUploading || isParsing) ? 0.7 : 1,
-            cursor: (isPending || isUploading || isParsing) ? 'not-allowed' : 'pointer'
-          }}
-        >
-          {(isUploading || isParsing) && (
-            <span style={{ 
-              display: 'inline-block', 
-              width: '16px', 
-              height: '16px', 
-              border: '2px solid rgba(255,255,255,0.3)', 
-              borderTopColor: '#fff', 
-              borderRadius: '50%', 
-              animation: 'spin 1s linear infinite',
-              marginRight: '0.5rem'
-            }} aria-hidden="true" />
-          )}
-          {isUploading ? 'Uploading Presentation...' : isParsing ? 'Processing File...' : isPending ? (courseFormat === 'LIVE' ? 'Creating Course & Scheduling Live Session...' : 'Creating Course...') : (courseFormat === 'LIVE' ? '✨ Create & Schedule Live Course' : '✨ Create Course Draft')}
-        </button>
-      </div>
+      )}
     </form>
   )
 }
-
