@@ -54,7 +54,7 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
   // Form states
   const [title, setTitle] = useState(lesson.title)
   const [durationMinutes, setDurationMinutes] = useState(lesson.durationMinutes?.toString() || '')
-  const [isRequired, setIsRequired] = useState(!!lesson.isRequired)
+  const [isRequired, setIsRequired] = useState(lesson.isRequired !== false)
   
   // Dynamic fields
   const [contentBody, setContentBody] = useState(lesson.contentBody || '')

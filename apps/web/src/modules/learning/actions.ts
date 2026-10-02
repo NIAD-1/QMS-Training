@@ -203,12 +203,12 @@ export async function submitAssessmentAction(courseId: string, assessmentId: str
       if (assessment.stage === 'POST_TEST') {
         // When Final Post-Test is passed, satisfy all course requirements and issue certificate immediately
         try {
-          const requiredLessons = await prisma.lesson.findMany({
-            where: { module: { courseId }, isRequired: true },
+          const allCourseLessons = await prisma.lesson.findMany({
+            where: { module: { courseId } },
             select: { id: true },
           })
           await Promise.all(
-            requiredLessons.map((l) =>
+            allCourseLessons.map((l) =>
               prisma.lessonProgress.upsert({
                 where: { userId_lessonId: { userId: user.id, lessonId: l.id } },
                 create: { userId: user.id, lessonId: l.id, status: 'COMPLETED', completedAt: now },
@@ -240,9 +240,12 @@ export async function submitAssessmentAction(courseId: string, assessmentId: str
       } else {
         try {
           await checkAndUpdateCourseCompletion(user.id, courseId)
-          issuedCert = await prisma.certificate.findFirst({
-            where: { userId: user.id, courseId },
-          })
+          const criteria = await verifyCourseCompletionCriteria(user.id, courseId)
+          if (criteria.isComplete) {
+            issuedCert = await prisma.certificate.findFirst({
+              where: { userId: user.id, courseId },
+            })
+          }
         } catch (err) {
           console.error('Non-critical: checkAndUpdateCourseCompletion error in submitAssessmentAction:', err)
         }
@@ -299,92 +302,216 @@ export async function submitAssessmentAction(courseId: string, assessmentId: str
   }
 }
 
-async function checkAndUpdateCourseCompletion(userId: string, courseId: string) {
-  const requiredLessons = await prisma.lesson.findMany({
-    where: {
-      module: { courseId },
-      isRequired: true,
-    },
-    select: { id: true },
-  })
+export interface CourseCompletionCheckResult {
+  isComplete: boolean
+  reason?: string
+  totalLessons: number
+  completedLessons: number
+  hasPostTest: boolean
+  postTestPassed: boolean
+  moduleQuizzesTotal: number
+  moduleQuizzesPassed: number
+}
 
-  const totalRequired = requiredLessons.length
-  let completedRequired = 0
-
-  if (totalRequired > 0) {
-    const completedProgress = await prisma.lessonProgress.count({
-      where: {
-        userId,
-        lessonId: { in: requiredLessons.map((l) => l.id) },
-        status: 'COMPLETED',
+export async function verifyCourseCompletionCriteria(
+  userId: string,
+  courseId: string
+): Promise<CourseCompletionCheckResult> {
+  const course = await prisma.course.findUnique({
+    where: { id: courseId },
+    include: {
+      modules: {
+        include: {
+          lessons: {
+            select: { id: true, isRequired: true, sortOrder: true },
+          },
+        },
       },
-    })
-    completedRequired = completedProgress
-  }
-
-  const assessments = await prisma.assessment.findMany({
-    where: { courseId },
+      assessments: {
+        select: { id: true, stage: true, moduleId: true, passScore: true },
+      },
+    },
   })
 
-  const passedAttempts = assessments.length > 0 ? await prisma.assessmentAttempt.findMany({
-    where: {
-      userId,
-      assessmentId: { in: assessments.map((a) => a.id) },
-      passed: true,
-    },
-    select: { assessmentId: true },
-  }) : []
-  const passedSet = new Set(passedAttempts.map((a) => a.assessmentId))
-
-  let postTestPassed = true
-  let moduleQuizzesPassed = true
-  let hasPostTest = false
-
-  for (const assessment of assessments) {
-    const stage = assessment.stage || 'MODULE_QUIZ'
-    const passed = passedSet.has(assessment.id)
-
-    if (stage === 'POST_TEST') {
-      hasPostTest = true
-      postTestPassed = passed
-    } else if (stage === 'MODULE_QUIZ') {
-      if (!passed) moduleQuizzesPassed = false
+  if (!course) {
+    return {
+      isComplete: false,
+      reason: 'Course not found',
+      totalLessons: 0,
+      completedLessons: 0,
+      hasPostTest: false,
+      postTestPassed: false,
+      moduleQuizzesTotal: 0,
+      moduleQuizzesPassed: 0,
     }
   }
 
-  const allLessonsCompleted = totalRequired === 0 || completedRequired >= totalRequired
-  const allAssessmentsCompleted = moduleQuizzesPassed && postTestPassed
-  const courseIsComplete = (hasPostTest && postTestPassed) || (allLessonsCompleted && allAssessmentsCompleted && (totalRequired > 0 || hasPostTest))
+  // Collect all lessons across all modules in the course
+  const allLessons = course.modules.flatMap((m) => m.lessons)
+  const totalLessons = allLessons.length
 
-  if (hasPostTest && postTestPassed && requiredLessons.length > 0) {
-    const completeDate = new Date()
-    await Promise.all(
-      requiredLessons.map((l) =>
-        prisma.lessonProgress.upsert({
-          where: { userId_lessonId: { userId, lessonId: l.id } },
-          create: { userId, lessonId: l.id, status: 'COMPLETED', completedAt: completeDate },
-          update: { status: 'COMPLETED', completedAt: completeDate },
-        }).catch(() => null)
-      )
-    )
+  if (totalLessons === 0) {
+    return {
+      isComplete: false,
+      reason: 'Course has no lessons configured',
+      totalLessons: 0,
+      completedLessons: 0,
+      hasPostTest: false,
+      postTestPassed: false,
+      moduleQuizzesTotal: 0,
+      moduleQuizzesPassed: 0,
+    }
   }
 
-  const assignment = await prisma.courseAssignment.findUnique({
+  // All lessons that must be completed:
+  // In QMS compliance academy, any lesson not explicitly marked optional (isRequired !== false) is required.
+  // If no lessons are marked isRequired !== false, all lessons are required.
+  const requiredLessons = allLessons.filter((l) => l.isRequired !== false)
+  const targetLessons = requiredLessons.length > 0 ? requiredLessons : allLessons
+
+  const completedProgress = await prisma.lessonProgress.findMany({
     where: {
-      courseId_userId: { courseId, userId },
+      userId,
+      lessonId: { in: targetLessons.map((l) => l.id) },
+      status: 'COMPLETED',
     },
+    select: { lessonId: true },
   })
 
+  const completedLessons = completedProgress.length
+  const allLessonsCompleted = completedLessons >= targetLessons.length
+
+  // Categorize assessments
+  const assessments = course.assessments || []
+  const postTestAssessment = assessments.find((a) => a.stage === 'POST_TEST')
+  const moduleQuizAssessments = assessments.filter((a) => a.stage === 'MODULE_QUIZ')
+
+  const hasPostTest = !!postTestAssessment
+  const moduleQuizzesTotal = moduleQuizAssessments.length
+
+  const passedAttempts = assessments.length > 0
+    ? await prisma.assessmentAttempt.findMany({
+        where: {
+          userId,
+          courseId,
+          assessmentId: { in: assessments.map((a) => a.id) },
+          passed: true,
+        },
+        select: { assessmentId: true },
+      })
+    : []
+
+  const passedSet = new Set(passedAttempts.map((a) => a.assessmentId))
+  const postTestPassed = hasPostTest ? passedSet.has(postTestAssessment.id) : false
+  const moduleQuizzesPassedCount = moduleQuizAssessments.filter((q) => passedSet.has(q.id)).length
+  const allModuleQuizzesPassed = moduleQuizAssessments.every((q) => passedSet.has(q.id))
+
+  // CRITICAL VALIDATION:
+  // Rule 1: If course has a POST_TEST, passing the post-test is STRICTLY MANDATORY!
+  // No certificate or completion can EVER be awarded without passing the post-test.
+  if (hasPostTest) {
+    if (!postTestPassed) {
+      return {
+        isComplete: false,
+        reason: 'Final post-test has not been passed',
+        totalLessons,
+        completedLessons,
+        hasPostTest: true,
+        postTestPassed: false,
+        moduleQuizzesTotal,
+        moduleQuizzesPassed: moduleQuizzesPassedCount,
+      }
+    }
+    if (!allLessonsCompleted) {
+      return {
+        isComplete: false,
+        reason: `Not all lessons completed (${completedLessons}/${targetLessons.length})`,
+        totalLessons,
+        completedLessons,
+        hasPostTest: true,
+        postTestPassed: true,
+        moduleQuizzesTotal,
+        moduleQuizzesPassed: moduleQuizzesPassedCount,
+      }
+    }
+    if (!allModuleQuizzesPassed) {
+      return {
+        isComplete: false,
+        reason: `Not all module quizzes passed (${moduleQuizzesPassedCount}/${moduleQuizzesTotal})`,
+        totalLessons,
+        completedLessons,
+        hasPostTest: true,
+        postTestPassed: true,
+        moduleQuizzesTotal,
+        moduleQuizzesPassed: moduleQuizzesPassedCount,
+      }
+    }
+
+    return {
+      isComplete: true,
+      totalLessons,
+      completedLessons,
+      hasPostTest: true,
+      postTestPassed: true,
+      moduleQuizzesTotal,
+      moduleQuizzesPassed: moduleQuizzesPassedCount,
+    }
+  }
+
+  // Rule 2: If course has NO post-test, ALL lessons across all modules and ALL module quizzes must be completed!
+  if (!allLessonsCompleted) {
+    return {
+      isComplete: false,
+      reason: `Not all lessons completed (${completedLessons}/${targetLessons.length})`,
+      totalLessons,
+      completedLessons,
+      hasPostTest: false,
+      postTestPassed: false,
+      moduleQuizzesTotal,
+      moduleQuizzesPassed: moduleQuizzesPassedCount,
+    }
+  }
+
+  if (!allModuleQuizzesPassed) {
+    return {
+      isComplete: false,
+      reason: `Not all module quizzes passed (${moduleQuizzesPassedCount}/${moduleQuizzesTotal})`,
+      totalLessons,
+      completedLessons,
+      hasPostTest: false,
+      postTestPassed: false,
+      moduleQuizzesTotal,
+      moduleQuizzesPassed: moduleQuizzesPassedCount,
+    }
+  }
+
+  return {
+    isComplete: true,
+    totalLessons,
+    completedLessons,
+    hasPostTest: false,
+    postTestPassed: false,
+    moduleQuizzesTotal,
+    moduleQuizzesPassed: moduleQuizzesPassedCount,
+  }
+}
+
+export async function checkAndUpdateCourseCompletion(userId: string, courseId: string) {
+  const criteria = await verifyCourseCompletionCriteria(userId, courseId)
   const now = new Date()
 
-  if (assignment) {
-    if (courseIsComplete) {
+  const assignment = await prisma.courseAssignment.findUnique({
+    where: { courseId_userId: { courseId, userId } },
+  })
+
+  if (criteria.isComplete) {
+    if (assignment) {
       if (assignment.status !== 'COMPLETED') {
         await prisma.courseAssignment.update({
           where: { id: assignment.id },
           data: {
             status: 'COMPLETED',
-            completedAt: now,
+            completedAt: assignment.completedAt || now,
           },
         })
 
@@ -395,21 +522,63 @@ async function checkAndUpdateCourseCompletion(userId: string, courseId: string) 
           actorUserId: userId,
         })
       }
-    } else if (completedRequired > 0 && assignment.status === 'ASSIGNED') {
+    } else {
+      await prisma.courseAssignment.create({
+        data: {
+          userId,
+          courseId,
+          assignedById: userId,
+          mandatory: true,
+          status: 'COMPLETED',
+          completedAt: now,
+        },
+      }).catch(() => null)
+    }
+
+    return await autoIssueCertificate(userId, courseId)
+  } else {
+    // If the learner has NOT satisfied completion criteria:
+    // 1. Correct any premature assignment completion back to IN_PROGRESS
+    if (assignment && assignment.status === 'COMPLETED') {
+      console.warn(`[checkAndUpdateCourseCompletion] Correcting premature assignment completion for user ${userId} in course ${courseId}. Reason: ${criteria.reason}`)
+      await prisma.courseAssignment.update({
+        where: { id: assignment.id },
+        data: {
+          status: criteria.completedLessons > 0 ? 'IN_PROGRESS' : 'ASSIGNED',
+          completedAt: null,
+        },
+      }).catch(() => null)
+    } else if (assignment && assignment.status === 'ASSIGNED' && criteria.completedLessons > 0) {
       await prisma.courseAssignment.update({
         where: { id: assignment.id },
         data: { status: 'IN_PROGRESS' },
-      })
+      }).catch(() => null)
     }
-  }
 
-  if (courseIsComplete) {
-    await autoIssueCertificate(userId, courseId)
+    // 2. Remove any prematurely created certificate record from DB
+    const prematureCert = await prisma.certificate.findFirst({
+      where: { userId, courseId },
+    })
+    if (prematureCert) {
+      console.warn(`[checkAndUpdateCourseCompletion] Purging premature certificate ${prematureCert.certificateNumber} for user ${userId} on course ${courseId}. Reason: ${criteria.reason}`)
+      await prisma.certificate.delete({
+        where: { id: prematureCert.id },
+      }).catch((e) => console.error('Failed to clean up premature certificate:', e))
+    }
+
+    return null
   }
 }
 
 export async function autoIssueCertificate(userId: string, courseId: string, forceResendEmail: boolean = false) {
   try {
+    // STRICT GUARD: Verify completion criteria before issuing any certificate or sending email
+    const criteria = await verifyCourseCompletionCriteria(userId, courseId)
+    if (!criteria.isComplete) {
+      console.warn(`[autoIssueCertificate] Refusing to issue certificate for user ${userId} on course ${courseId}: ${criteria.reason}`)
+      return null
+    }
+
     let cert = await prisma.certificate.findFirst({
       where: { userId, courseId },
     })

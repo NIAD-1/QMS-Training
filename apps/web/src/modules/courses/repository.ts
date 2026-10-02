@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { autoIssueCertificate } from '@/modules/learning/actions'
+import { autoIssueCertificate, verifyCourseCompletionCriteria } from '@/modules/learning/actions'
 import type {
   Course,
   CourseCatalogItem,
@@ -669,7 +669,7 @@ export async function getAttemptsForUser(userId: string, courseId: string): Prom
 export async function getCertificatesForUser(userId: string): Promise<Certificate[]> {
   if (!userId || !UUID_REGEX.test(userId)) return []
   try {
-    // Check if user has passed any POST_TEST, and ensure certificate is issued and emailed!
+    // 1. Check if user has passed any POST_TEST, and ensure certificate is issued and emailed
     const passedPostTests = await prisma.assessmentAttempt.findMany({
       where: {
         userId,
@@ -682,23 +682,29 @@ export async function getCertificatesForUser(userId: string): Promise<Certificat
       await autoIssueCertificate(userId, pt.courseId)
     }
 
-    // Also auto-issue for any course assignments already marked COMPLETED
-    const completedAssignments = await prisma.courseAssignment.findMany({
-      where: {
-        userId,
-        status: 'COMPLETED',
-      },
-      select: { courseId: true },
-    })
-    for (const ca of completedAssignments) {
-      await autoIssueCertificate(userId, ca.courseId)
-    }
-
+    // 2. Fetch existing certificates for this user
     const certs = await prisma.certificate.findMany({
       where: { userId },
       orderBy: { issuedAt: 'desc' },
     })
-    return certs.map(mapCertificate)
+
+    // 3. Verification & self-healing: purge any premature certificate issued before completion criteria was met
+    const validCerts: typeof certs = []
+    for (const cert of certs) {
+      const criteria = await verifyCourseCompletionCriteria(userId, cert.courseId)
+      if (criteria.isComplete) {
+        validCerts.push(cert)
+      } else {
+        console.warn(`[getCertificatesForUser] Removing premature certificate ${cert.certificateNumber} for user ${userId} on course ${cert.courseId}: ${criteria.reason}`)
+        await prisma.certificate.delete({ where: { id: cert.id } }).catch(() => {})
+        await prisma.courseAssignment.updateMany({
+          where: { userId, courseId: cert.courseId, status: 'COMPLETED' },
+          data: { status: 'IN_PROGRESS', completedAt: null },
+        }).catch(() => {})
+      }
+    }
+
+    return validCerts.map(mapCertificate)
   } catch {
     return []
   }
@@ -711,6 +717,15 @@ export async function getCertificateForUserCourse(userId: string, courseId: stri
       where: { userId, courseId },
     })
     if (!cert) return null
+
+    // Ensure the certificate is legitimately earned before returning
+    const criteria = await verifyCourseCompletionCriteria(userId, courseId)
+    if (!criteria.isComplete) {
+      console.warn(`[getCertificateForUserCourse] Discarding premature certificate ${cert.certificateNumber} for user ${userId} on course ${courseId}: ${criteria.reason}`)
+      await prisma.certificate.delete({ where: { id: cert.id } }).catch(() => {})
+      return null
+    }
+
     return mapCertificate(cert)
   } catch {
     return null
@@ -1034,13 +1049,37 @@ export async function getCourseDetail(courseIdOrCode: string, userId: string): P
   const preTest = buildTestView(preTestRaw)
   const postTest = buildTestView(postTestRaw)
 
-  // Guarantee certificate is issued and sent if post-test was passed
+  // Certificate verification and auto-issuance
   if (postTest && postTest.isPassed) {
     if (!certificate) {
       await autoIssueCertificate(userId, course.id)
       certificate = await getCertificateForUserCourse(userId, course.id)
     } else {
       await autoIssueCertificate(userId, course.id)
+    }
+  } else if (postTest && !postTest.isPassed) {
+    // If post-test exists and has not been passed, user MUST NOT have a certificate
+    if (certificate) {
+      console.warn(`[getCourseDetail] Purging premature certificate for user ${userId} on course ${course.id} because post-test is not passed.`)
+      await prisma.certificate.deleteMany({
+        where: { userId, courseId: course.id },
+      }).catch(() => {})
+      certificate = null
+    }
+  } else if (!postTest) {
+    // Course without post-test: certificate only valid if all lessons and module quizzes are 100% complete
+    const criteria = await verifyCourseCompletionCriteria(userId, course.id)
+    if (criteria.isComplete) {
+      if (!certificate) {
+        await autoIssueCertificate(userId, course.id)
+        certificate = await getCertificateForUserCourse(userId, course.id)
+      }
+    } else if (certificate) {
+      console.warn(`[getCourseDetail] Purging premature certificate for user ${userId} on course ${course.id} because criteria not met: ${criteria.reason}`)
+      await prisma.certificate.deleteMany({
+        where: { userId, courseId: course.id },
+      }).catch(() => {})
+      certificate = null
     }
   }
 

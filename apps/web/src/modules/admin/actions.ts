@@ -395,7 +395,7 @@ export async function createLessonAction(courseId: string, moduleId: string, for
   const streamVideoUrl = (formData.get('streamVideoUrl') as string)?.trim() || null
   const durationMinutes = parseInt(formData.get('durationMinutes') as string) || null
   const sortOrder = parseInt(formData.get('sortOrder') as string) || 0
-  const isRequired = formData.get('isRequired') === 'on'
+  const isRequired = formData.has('isRequired') ? formData.get('isRequired') === 'on' : true
 
   if (!title) return
 
@@ -441,7 +441,7 @@ export async function updateLessonAction(courseId: string, moduleId: string, les
   const streamVideoUrl = (formData.get('streamVideoUrl') as string)?.trim() || null
   const durationMinutes = parseInt(formData.get('durationMinutes') as string) || null
   const sortOrder = parseInt(formData.get('sortOrder') as string) || 0
-  const isRequired = formData.get('isRequired') === 'on'
+  const isRequired = formData.has('isRequired') ? formData.get('isRequired') === 'on' : true
 
   if (!title) return
 
@@ -1289,8 +1289,8 @@ export async function syncAndEmailAllCertificatesAction() {
     processed.add(key)
 
     try {
-      await autoIssueCertificate(item.userId, item.courseId, false)
-      count++
+      const cert = await autoIssueCertificate(item.userId, item.courseId, false)
+      if (cert) count++
     } catch (err) {
       console.error(`Failed to process certificate for ${item.userId}:`, err)
     }
