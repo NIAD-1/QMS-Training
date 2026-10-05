@@ -117,7 +117,7 @@ export function LiveClassesClient({
       <div className="section-header-block" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ fontSize: '1.4rem' }}>🎙️</span>
+            
             <h2 style={{ margin: 0 }}>Live Classes &amp; Virtual Webinars</h2>
           </div>
           <p style={{ margin: '0.35rem 0 0 0' }}>
@@ -139,7 +139,7 @@ export function LiveClassesClient({
               fontSize: '0.9rem',
             }}
           >
-            {showScheduleForm ? '✕ Close Form' : '+ Schedule Live Class'}
+            {showScheduleForm ? 'Close Form' : '+ Schedule Live Class'}
           </button>
         )}
       </div>
@@ -166,7 +166,7 @@ export function LiveClassesClient({
         <div style={{ margin: '1.5rem 0', backgroundColor: '#fffbeb', border: '1px solid #fde68a', borderRadius: '12px', padding: '1.25rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <span style={{ fontSize: '1.2rem' }}>⚠️</span>
+              
               <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#92400e' }}>
                 Pending Trainee Access Requests ({accessRequests.length})
               </h3>
@@ -197,10 +197,10 @@ export function LiveClassesClient({
               >
                 <div>
                   <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#0f172a' }}>
-                    {req.user.name} <span style={{ fontWeight: 500, color: '#64748b', fontSize: '0.82rem' }}>({req.user.email})</span>
+                    {req.user?.name || 'Officer'} <span style={{ fontWeight: 500, color: '#64748b', fontSize: '0.82rem' }}>({req.user?.email || 'N/A'})</span>
                   </div>
                   <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.15rem' }}>
-                    {req.user.department ? `Department: ${req.user.department} • ` : ''}
+                    {req.user?.department ? `Department: ${req.user.department} • ` : ''}
                     Target Session: <strong>{req.session?.title || 'Private Session'}</strong>
                   </div>
                 </div>
@@ -224,7 +224,7 @@ export function LiveClassesClient({
                       gap: '0.35rem',
                     }}
                   >
-                    ✓ Approve Access
+                    Approve Access
                   </button>
                   <button
                     type="button"
@@ -468,7 +468,7 @@ export function LiveClassesClient({
                     style={{ marginTop: '0.2rem' }}
                   />
                   <div>
-                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#065f46' }}>🌐 Public (All Course Trainees)</div>
+                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#065f46' }}>Public (All Course Trainees)</div>
                     <div style={{ fontSize: '0.78rem', color: '#047857', marginTop: '0.2rem', lineHeight: 1.4 }}>
                       Open to all officers. Appears directly on their Live schedule with immediate access.
                     </div>
@@ -496,9 +496,9 @@ export function LiveClassesClient({
                     style={{ marginTop: '0.2rem' }}
                   />
                   <div>
-                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#991b1b' }}>🔒 Private (Passcode / Request Access)</div>
+                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#991b1b' }}>Private (Passcode / Request Access)</div>
                     <div style={{ fontSize: '0.78rem', color: '#b91c1c', marginTop: '0.2rem', lineHeight: 1.4 }}>
-                      Appears in Live schedule with 🔒 badge. Trainees must enter an invite code or click &quot;Request Access&quot; to join.
+                      Appears in Live schedule with Private badge. Trainees must enter an invite code or click &quot;Request Access&quot; to join.
                     </div>
                   </div>
                 </label>
@@ -538,7 +538,7 @@ export function LiveClassesClient({
                     style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
                   />
                   <div style={{ marginTop: '0.35rem', padding: '0.5rem 0.75rem', backgroundColor: '#eff6ff', borderRadius: '6px', border: '1px solid #bfdbfe', fontSize: '0.78rem', color: '#1e40af', lineHeight: 1.4 }}>
-                    ✉️ <strong>Automated Dual-Template Dispatch:</strong> Active officers receive a direct session invite pass with classroom link. Staff who have <em>not logged in yet</em> automatically receive an onboarding email with step-by-step account activation and their private passcode.
+                    <strong>Automated Notification Dispatch:</strong> Active officers receive a direct session invite pass with classroom link. Staff who have <em>not logged in yet</em> automatically receive an onboarding email with step-by-step account activation and their private passcode.
                   </div>
                 </div>
               </div>
@@ -638,7 +638,7 @@ export function LiveClassesClient({
             textAlign: 'center',
             boxShadow: '0 4px 14px rgba(5,150,105,0.06)'
           }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '0.65rem' }}>🎙️</div>
+            
             <div style={{ fontWeight: 800, color: '#064e3b', fontSize: '1.15rem' }}>
               Live Masterclass &amp; Virtual Classroom Setup
             </div>
@@ -710,11 +710,11 @@ export function LiveClassesClient({
                       </span>
                       {isPrivate ? (
                         <span style={{ backgroundColor: '#fef2f2', color: '#991b1b', fontSize: '0.72rem', fontWeight: 800, padding: '0.2rem 0.55rem', borderRadius: '4px' }}>
-                          🔒 PRIVATE
+                          PRIVATE
                         </span>
                       ) : (
                         <span style={{ backgroundColor: '#ecfdf5', color: '#065f46', fontSize: '0.72rem', fontWeight: 800, padding: '0.2rem 0.55rem', borderRadius: '4px' }}>
-                          🌐 PUBLIC
+                          PUBLIC
                         </span>
                       )}
                       <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>
@@ -743,7 +743,7 @@ export function LiveClassesClient({
                             boxShadow: '0 2px 6px rgba(220,38,38,0.25)',
                           }}
                         >
-                          {startingSessionId === session.id ? '🚀 Starting & Pinging...' : '🚀 Start Meeting as Host'}
+                          {startingSessionId === session.id ? 'Starting Session...' : 'Start Meeting as Host'}
                         </button>
                       )}
 
@@ -764,7 +764,7 @@ export function LiveClassesClient({
                           gap: '0.35rem',
                         }}
                       >
-                        {previewSessionId === session.id ? '✕ Close In-Page Preview' : '👁️ Preview Embedded Classroom'}
+                        {previewSessionId === session.id ? 'Close In-Page Preview' : 'Preview Embedded Classroom'}
                       </button>
 
                       <Link
@@ -820,7 +820,7 @@ export function LiveClassesClient({
                             cursor: 'pointer',
                           }}
                         >
-                          {copiedCodeId === session.id ? '✓ Copied' : 'Copy'}
+                          {copiedCodeId === session.id ? 'Copied' : 'Copy'}
                         </button>
                       </div>
                     )}
@@ -846,13 +846,13 @@ export function LiveClassesClient({
                           cursor: 'pointer',
                         }}
                       >
-                        {copiedLinkId === session.id ? '✓ Trainee Link Copied' : '🔗 Copy Trainee Link'}
+                        {copiedLinkId === session.id ? 'Trainee Link Copied' : 'Copy Trainee Link'}
                       </button>
                     </div>
 
                     {session.recordingUrl && (
                       <div>
-                        Recording: <span style={{ color: '#059669', fontWeight: 700 }}>Attached ✓</span>
+                        Recording: <span style={{ color: '#059669', fontWeight: 700 }}>Attached</span>
                       </div>
                     )}
                   </div>
@@ -862,14 +862,14 @@ export function LiveClassesClient({
                     <div style={{ marginTop: '1rem', borderRadius: '12px', overflow: 'hidden', border: '2px solid #0f5132', background: '#0f172a' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#0f5132', color: '#fff', padding: '0.55rem 1rem', fontSize: '0.85rem', fontWeight: 700 }}>
                         <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          <span>🎙️</span> In-Studio Classroom Preview (Organizer View)
+                          In-Studio Classroom Preview (Organizer View)
                         </span>
                         <button
                           type="button"
                           onClick={() => setPreviewSessionId(null)}
                           style={{ background: 'none', border: 'none', color: '#fff', fontSize: '0.9rem', cursor: 'pointer', fontWeight: 700 }}
                         >
-                          ✕ Close Preview
+                          Close Preview
                         </button>
                       </div>
                       <div style={{ width: '100%', aspectRatio: '16 / 9' }}>

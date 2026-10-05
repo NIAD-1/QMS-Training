@@ -52,8 +52,7 @@ function VerifyMagicLinkContent() {
       <div style={{ marginBottom: '2rem' }}>
         {status === 'verifying' && (
           <>
-            <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🔐</div>
-            <h3 style={{ marginBottom: '0.5rem' }}>Verifying Your Identity</h3>
+            <h3 style={{ marginBottom: '0.5rem' }}>Verifying Security Token</h3>
             <p style={{ color: '#6B7280' }}>{message}</p>
             
             <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'center' }}>
@@ -62,8 +61,8 @@ function VerifyMagicLinkContent() {
                 style={{ 
                   width: '40px', 
                   height: '40px', 
-                  border: '4px solid rgba(0, 123, 255, 0.2)', 
-                  borderTopColor: '#007bff', 
+                  border: '4px solid rgba(15, 81, 50, 0.2)', 
+                  borderTopColor: '#0f5132', 
                   borderRadius: '50%', 
                   animation: 'spin 1s linear infinite' 
                 }}
@@ -74,8 +73,7 @@ function VerifyMagicLinkContent() {
 
         {status === 'success' && (
           <>
-            <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>✅</div>
-            <h3 style={{ marginBottom: '0.5rem', color: '#065F46' }}>Login Successful!</h3>
+            <h3 style={{ marginBottom: '0.5rem', color: '#065F46' }}>Authentication Confirmed</h3>
             <p style={{ color: '#6B7280' }}>{message}</p>
             
             <div style={{ marginTop: '2rem' }}>
@@ -96,8 +94,7 @@ function VerifyMagicLinkContent() {
 
         {status === 'error' && (
           <>
-            <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>⚠️</div>
-            <h3 style={{ marginBottom: '0.5rem', color: '#991B1B' }}>Verification Failed</h3>
+            <h3 style={{ marginBottom: '0.5rem', color: '#991B1B' }}>Authentication Failed</h3>
             <p style={{ color: '#6B7280', marginBottom: '1.5rem' }}>{message}</p>
             
             <button
@@ -105,15 +102,15 @@ function VerifyMagicLinkContent() {
               className="button-primary"
               style={{ padding: '0.75rem 1.5rem' }}
             >
-              ← Back to Login
+              Return to Sign In
             </button>
           </>
         )}
       </div>
 
       <div style={{ marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid #E5E7EB', fontSize: '0.85rem', color: '#6B7280' }}>
-        <p>For security reasons, login links can only be used once.</p>
-        <p>If you didn't request this link, please contact your administrator.</p>
+        <p>For security compliance, authentication links expire immediately after single use.</p>
+        <p>If you did not request this link, please notify the ICT Directorate.</p>
       </div>
     </div>
   )
@@ -129,8 +126,7 @@ export default function VerifyMagicLinkPage() {
 
       <Suspense fallback={
         <div className="login-card" style={{ maxWidth: '480px', textAlign: 'center' }}>
-          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🔐</div>
-          <h3>Verifying Link...</h3>
+          <h3>Verifying Security Token...</h3>
         </div>
       }>
         <VerifyMagicLinkContent />

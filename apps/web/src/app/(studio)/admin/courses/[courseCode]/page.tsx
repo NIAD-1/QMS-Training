@@ -12,7 +12,6 @@ import {
 import {
   updateCourseAction,
   updateCourseSettingsAction,
-  createPrePostTestAction,
 } from '@/modules/admin/actions'
 import { getAllUsers } from '@/modules/users/repository'
 import { QuizBuilderClient } from './quiz-builder-client'
@@ -116,7 +115,7 @@ export default async function AdminCourseStudioPage({ params }: Props) {
   // ── REUSABLE WORKSPACE SECTIONS ──
 
   const CourseInfoSection = (
-    <div className="premium-editor-section">
+    <div className="premium-editor-section" id="course-settings-section">
       <div className="section-header-block">
         <h2>Course Information</h2>
         <p>Update metadata, categories, and syllabus overviews shown to trainees.</p>
@@ -221,7 +220,7 @@ export default async function AdminCourseStudioPage({ params }: Props) {
           <textarea
             name="objectives"
             rows={4}
-            defaultValue={(course.objectives || []).join('\n')}
+            defaultValue={Array.isArray(course.objectives) ? course.objectives.join('\n') : ''}
             placeholder="Enter each objective on a new line, e.g.:&#10;Understand NAFDAC QMS compliance protocols&#10;Master internal audit procedures&#10;Pass the final post-test assessment to earn certification"
           />
           <small style={{ color: '#64748b', marginTop: '0.25rem', display: 'block' }}>
@@ -302,7 +301,7 @@ export default async function AdminCourseStudioPage({ params }: Props) {
           title="Click to preview official certificate template"
         >
           <div className="pipeline-step configured" style={{ cursor: 'pointer' }}>
-            <div className="pipeline-number">🎓</div>
+            <div className="pipeline-number">4</div>
             <span>Certificate ↗</span>
           </div>
         </a>
@@ -317,12 +316,11 @@ export default async function AdminCourseStudioPage({ params }: Props) {
           existingInstructions={preTest?.instructions}
           existingMaxAttempts={preTest?.maxAttempts}
           existingQuestions={preTest?.questions?.map((q) => ({
-            questionText: q.questionText,
-            options: Array.isArray(q.answerOptions) ? (q.answerOptions as string[]) : [],
-            correctAnswer: q.correctAnswer || '',
+            questionText: q?.questionText || '',
+            options: Array.isArray(q?.answerOptions) ? (q.answerOptions as string[]) : [],
+            correctAnswer: q?.correctAnswer || '',
           }))}
           existingQuestionCount={preTest?.questions?.length}
-          createAction={createPrePostTestAction}
         />
 
         {modulesWithLessons.length > 0 ? (
@@ -340,12 +338,11 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                 existingInstructions={modQuiz?.instructions}
                 existingMaxAttempts={modQuiz?.maxAttempts}
                 existingQuestions={modQuiz?.questions?.map((q) => ({
-                  questionText: q.questionText,
-                  options: Array.isArray(q.answerOptions) ? (q.answerOptions as string[]) : [],
-                  correctAnswer: q.correctAnswer || '',
+                  questionText: q?.questionText || '',
+                  options: Array.isArray(q?.answerOptions) ? (q.answerOptions as string[]) : [],
+                  correctAnswer: q?.correctAnswer || '',
                 }))}
                 existingQuestionCount={modQuiz?.questions?.length}
-                createAction={createPrePostTestAction}
               />
             )
           })
@@ -355,7 +352,6 @@ export default async function AdminCourseStudioPage({ params }: Props) {
             stage="MODULE_QUIZ"
             existingTitle={(assessments || []).find((a) => a.stage === 'MODULE_QUIZ')?.title}
             existingQuestionCount={(assessments || []).find((a) => a.stage === 'MODULE_QUIZ')?.questions?.length}
-            createAction={createPrePostTestAction}
           />
         )}
 
@@ -367,12 +363,11 @@ export default async function AdminCourseStudioPage({ params }: Props) {
           existingInstructions={postTest?.instructions}
           existingMaxAttempts={postTest?.maxAttempts}
           existingQuestions={postTest?.questions?.map((q) => ({
-            questionText: q.questionText,
-            options: Array.isArray(q.answerOptions) ? (q.answerOptions as string[]) : [],
-            correctAnswer: q.correctAnswer || '',
+            questionText: q?.questionText || '',
+            options: Array.isArray(q?.answerOptions) ? (q.answerOptions as string[]) : [],
+            correctAnswer: q?.correctAnswer || '',
           }))}
           existingQuestionCount={postTest?.questions?.length}
-          createAction={createPrePostTestAction}
         />
       </div>
     </div>
@@ -414,7 +409,7 @@ export default async function AdminCourseStudioPage({ params }: Props) {
         <div className="premium-nav-right" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <CourseAdminActions courseId={course.id} courseCode={course.code} status={course.status} />
           <Link href={`/courses/${course.code}?preview=true`} className="premium-action-btn" target="_blank">
-            👁️ Preview Player &amp; Stage
+            Preview Player &amp; Stage
           </Link>
         </div>
       </header>
@@ -458,8 +453,8 @@ export default async function AdminCourseStudioPage({ params }: Props) {
               </div>
             )}
 
-            {/* ── LIVE INTERACTIVE COURSE EXPERIENCE ── */}
-            {isLiveCourse ? (
+            {/* Live Operations Flight Deck when Live Course */}
+            {isLiveCourse && (
               <LiveCourseStudioHubClient
                 courseId={course.id}
                 courseCode={course.code}
@@ -467,74 +462,74 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                 courseCategory={course.category}
                 sessions={liveSessions || []}
                 canEdit={canEdit}
-                childrenCockpit={
-                  <>
-                    <LiveClassesClient
-                      courseId={course.id}
-                      courseCode={course.code}
-                      courseTitle={course.title}
-                      canEdit={canEdit}
-                      sessions={liveSessions || []}
-                      accessRequests={accessRequests || []}
-                      allStaff={allUsers || []}
-                    />
-
-                    <CourseAssignmentHubClient
-                      courseId={course.id}
-                      courseCode={course.code}
-                      courseTitle={course.title}
-                      allStaff={allUsers || []}
-                      defaultDeadlineDays={defaultDeadlineDays}
-                      isMandatoryInitial={isMandatory}
-                      canEdit={canEdit}
-                    />
-
-                    <AssignedLearnersClient
-                      courseId={course.id}
-                      courseCode={course.code}
-                      courseTitle={course.title}
-                      learners={assignedLearners || []}
-                      canEdit={canEdit}
-                    />
-                  </>
-                }
-                childrenSettings={
-                  <>
-                    {CourseInfoSection}
-                    {TrainingSettingsSection}
-                  </>
-                }
-                childrenMaterials={
-                  <>
-                    {AssessmentsSection}
-                    {CurriculumOverviewSection}
-                    {AddContentSection}
-                  </>
-                }
               />
+            )}
+
+            {isLiveCourse ? (
+              /* Live Course Layout: Live classes and audience roster first */
+              <>
+                <LiveClassesClient
+                  courseId={course.id}
+                  courseCode={course.code}
+                  courseTitle={course.title}
+                  canEdit={canEdit}
+                  sessions={liveSessions || []}
+                  accessRequests={accessRequests || []}
+                  allStaff={allUsers || []}
+                />
+
+                <div id="course-assignment-section">
+                  <CourseAssignmentHubClient
+                    courseId={course.id}
+                    courseCode={course.code}
+                    courseTitle={course.title}
+                    allStaff={allUsers || []}
+                    defaultDeadlineDays={defaultDeadlineDays}
+                    isMandatoryInitial={isMandatory}
+                    canEdit={canEdit}
+                  />
+
+                  <AssignedLearnersClient
+                    courseId={course.id}
+                    courseCode={course.code}
+                    courseTitle={course.title}
+                    learners={assignedLearners || []}
+                    canEdit={canEdit}
+                  />
+                </div>
+
+                {CourseInfoSection}
+                {TrainingSettingsSection}
+
+                {AssessmentsSection}
+                {CurriculumOverviewSection}
+                {AddContentSection}
+              </>
             ) : (
-              /* ── STANDARD ASYNCHRONOUS COURSE EXPERIENCE ── */
+              /* Standard Asynchronous Course Layout */
               <>
                 {CourseInfoSection}
                 {TrainingSettingsSection}
 
-                <CourseAssignmentHubClient
-                  courseId={course.id}
-                  courseCode={course.code}
-                  courseTitle={course.title}
-                  allStaff={allUsers || []}
-                  defaultDeadlineDays={defaultDeadlineDays}
-                  isMandatoryInitial={isMandatory}
-                  canEdit={canEdit}
-                />
+                <div id="course-assignment-section">
+                  <CourseAssignmentHubClient
+                    courseId={course.id}
+                    courseCode={course.code}
+                    courseTitle={course.title}
+                    allStaff={allUsers || []}
+                    defaultDeadlineDays={defaultDeadlineDays}
+                    isMandatoryInitial={isMandatory}
+                    canEdit={canEdit}
+                  />
 
-                <AssignedLearnersClient
-                  courseId={course.id}
-                  courseCode={course.code}
-                  courseTitle={course.title}
-                  learners={assignedLearners || []}
-                  canEdit={canEdit}
-                />
+                  <AssignedLearnersClient
+                    courseId={course.id}
+                    courseCode={course.code}
+                    courseTitle={course.title}
+                    learners={assignedLearners || []}
+                    canEdit={canEdit}
+                  />
+                </div>
 
                 {AssessmentsSection}
 

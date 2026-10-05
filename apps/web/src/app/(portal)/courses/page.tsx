@@ -117,7 +117,7 @@ export default async function CoursesPage() {
                       border: isCompleted ? '1px solid #86efac' : 'none'
                     }}
                   >
-                    {isCompleted ? 'Review Course 🎓' : course.progressPercent > 0 ? 'Resume Training →' : 'Start Course ▶'}
+                    {isCompleted ? 'Review Course' : course.progressPercent > 0 ? 'Resume Training' : 'Start Course'}
                   </div>
                 )
               })()}

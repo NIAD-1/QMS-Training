@@ -172,9 +172,9 @@ export function SectionEditorClient({ courseId, moduleId, lessonId, lessonTitle,
                     <option value="fade-up">⬆ Fade Up</option>
                     <option value="fade-in">◉ Fade In</option>
                     <option value="slide-left">⬅ Slide Left</option>
-                    <option value="slide-right">➡ Slide Right</option>
+                    <option value="slide-right">Slide Right</option>
                     <option value="scale-up">⬛ Scale Up</option>
-                    <option value="zoom">🔍 Zoom</option>
+                    <option value="zoom">Zoom</option>
                   </select>
                   <input
                     type="color"

@@ -48,7 +48,7 @@ export function formatM365Url(url: string | null | undefined, titleHint?: string
   const isPdf = lower.split('?')[0].endsWith('.pdf')
 
   let embedUrl: string | null = null
-  let canBeFramed = true
+  const canBeFramed = true
 
   if (isStreamVideoUrl) {
     if (lower.includes('stream.microsoft.com/embed/')) {

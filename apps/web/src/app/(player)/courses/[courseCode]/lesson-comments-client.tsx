@@ -216,10 +216,9 @@ export function LessonCommentsClient({ courseId, lessonId, lessonTitle, currentU
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: '1rem',
             }}
           >
-            💬
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           </div>
           <div>
             <h3
@@ -273,7 +272,7 @@ export function LessonCommentsClient({ courseId, lessonId, lessonTitle, currentU
           }}
           title="Refresh discussion comments"
         >
-          <span>🔄</span> {isLoading ? 'Refreshing...' : 'Refresh'}
+          {isLoading ? 'Refreshing...' : 'Refresh'}
         </button>
       </div>
 
@@ -293,12 +292,12 @@ export function LessonCommentsClient({ courseId, lessonId, lessonTitle, currentU
             justifyContent: 'space-between',
           }}
         >
-          <span>⚠️ {errorMessage}</span>
+          <span>{errorMessage}</span>
           <button
             onClick={() => setErrorMessage(null)}
             style={{ background: 'none', border: 'none', color: '#991b1b', cursor: 'pointer', fontWeight: 'bold' }}
           >
-            ✕
+            ×
           </button>
         </div>
       )}
@@ -374,7 +373,7 @@ export function LessonCommentsClient({ courseId, lessonId, lessonTitle, currentU
               }}
             >
               <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                💡 Tip: Press <kbd style={{ background: '#e2e8f0', padding: '1px 5px', borderRadius: '4px', fontSize: '0.7rem' }}>Cmd/Ctrl</kbd> + <kbd style={{ background: '#e2e8f0', padding: '1px 5px', borderRadius: '4px', fontSize: '0.7rem' }}>Enter</kbd> to submit
+                Tip: Press <kbd style={{ background: '#e2e8f0', padding: '1px 5px', borderRadius: '4px', fontSize: '0.7rem' }}>Cmd/Ctrl</kbd> + <kbd style={{ background: '#e2e8f0', padding: '1px 5px', borderRadius: '4px', fontSize: '0.7rem' }}>Enter</kbd> to submit
               </span>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -402,12 +401,12 @@ export function LessonCommentsClient({ courseId, lessonId, lessonTitle, currentU
                 >
                   {isSubmitting ? (
                     <>
-                      <span style={{ display: 'inline-block', animation: 'spin 1s linear infinite' }}>⏳</span>
+                      <span>Loading...</span>
                       Posting...
                     </>
                   ) : (
                     <>
-                      <span>💬</span> Post Comment
+                      <span></span> Post Comment
                     </>
                   )}
                 </button>
@@ -421,7 +420,6 @@ export function LessonCommentsClient({ courseId, lessonId, lessonTitle, currentU
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
         {isLoading && comments.length === 0 ? (
           <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b', fontSize: '0.88rem' }}>
-            <span style={{ display: 'inline-block', animation: 'spin 1s linear infinite', marginRight: '6px' }}>⏳</span>
             Loading lesson discussion...
           </div>
         ) : comments.length === 0 ? (
@@ -434,7 +432,7 @@ export function LessonCommentsClient({ courseId, lessonId, lessonTitle, currentU
               borderRadius: '10px',
             }}
           >
-            <div style={{ fontSize: '1.8rem', marginBottom: '0.5rem' }}>💭</div>
+            <div style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '0.5rem', color: '#64748b' }}>No Comments</div>
             <h4 style={{ margin: '0 0 0.35rem', fontSize: '0.95rem', fontWeight: 700, color: '#334155' }}>
               No comments on this lesson yet
             </h4>
@@ -549,7 +547,7 @@ export function LessonCommentsClient({ courseId, lessonId, lessonTitle, currentU
                           onMouseLeave={(e) => (e.currentTarget.style.color = '#94a3b8')}
                           title="Delete comment"
                         >
-                          {deletingId === comment.id ? 'Deleting...' : '🗑️'}
+                          {deletingId === comment.id ? 'Deleting...' : 'Delete'}
                         </button>
                       )}
                     </div>

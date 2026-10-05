@@ -81,11 +81,10 @@ export default async function VerifyCertificatePage({
           fontWeight: 600,
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ fontSize: '1.2rem' }}>👁️</span>
-            <span>Official Certificate Template Preview — This is exactly how certificates appear for all officers upon completing courses and passing post-tests.</span>
+            <span>Official Certificate Template Preview: Verified format displayed upon completing required curriculum modules and passing the final assessment.</span>
           </div>
           <Link href="/dashboard" style={{ fontSize: '0.82rem', color: '#1d4ed8', textDecoration: 'underline' }}>
-            Return to Dashboard →
+            Return to Dashboard
           </Link>
         </div>
       )}

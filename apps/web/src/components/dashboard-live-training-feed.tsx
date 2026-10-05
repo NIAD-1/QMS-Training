@@ -106,7 +106,7 @@ export function DashboardLiveTrainingFeed({ sessions }: { sessions: LiveTraining
 
                 {isRegistered && (
                   <Link className="button-primary" href={`/dashboard/live/${session.id}`}>
-                    🟢 Enter Classroom
+                    Enter Classroom
                   </Link>
                 )}
 

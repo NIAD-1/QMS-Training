@@ -199,7 +199,7 @@ export function SectionViewerClient({
           >
             <div className="section-inner" style={{ textAlign: 'center', maxWidth: '720px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', padding: '3rem 2.5rem' }}>
               <div className="section-badge" style={{ backgroundColor: isQuizPassed ? '#eaf5ee' : '#eff6ff', color: isQuizPassed ? '#0f5132' : '#2563eb' }}>
-                {isQuizPassed ? '✓ ASSESSMENT COMPLETED' : '🔓 ASSESSMENT UNLOCKED'}
+                {isQuizPassed ? 'ASSESSMENT COMPLETED' : 'ASSESSMENT UNLOCKED'}
               </div>
 
               <h2 className="section-title" style={{ color: '#0f172a', marginBottom: '0.75rem', fontSize: '1.75rem' }}>

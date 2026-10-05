@@ -42,7 +42,7 @@ export default async function LearningRecordPage() {
         </p>
       </header>
 
-      {/* ── Executive Metric Strip ────────────────────────────── */}
+      {/* Executive Metric Strip */}
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
         <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 2px 6px rgba(0,0,0,0.02)' }}>
           <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Overall Progress</div>
@@ -142,7 +142,7 @@ export default async function LearningRecordPage() {
 
                 {record.status === 'COMPLETED' && (
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', color: '#065f46', backgroundColor: '#ecfdf5', padding: '0.25rem 0.65rem', borderRadius: '6px', fontWeight: 700, marginTop: '0.3rem' }}>
-                    <span>✓ Fully Completed &amp; Passed</span>
+                    <span>Fully Completed and Passed</span>
                   </div>
                 )}
               </div>

@@ -34,7 +34,7 @@ function getStaffInstructionsText(code: string, courseCode?: string, courseTitle
     ? `${courseCode ? `${courseCode} — ` : ''}${courseTitle}`
     : courseCode || 'Mandatory NAFDAC QMS Training'
 
-  return `🏛️ NATIONAL AGENCY FOR FOOD AND DRUG ADMINISTRATION AND CONTROL (NAFDAC)
+  return `NATIONAL AGENCY FOR FOOD AND DRUG ADMINISTRATION AND CONTROL (NAFDAC)
 QUALITY MANAGEMENT SYSTEM (QMS) TRAINING PORTAL
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 MEMORANDUM: INVITATION TO COMPLETE MANDATORY TRAINING
@@ -43,12 +43,12 @@ Dear Officer,
 
 You are hereby invited and required to complete the following mandatory QMS training course on the official NAFDAC Training Portal:
 
-📚 COURSE: ${courseHeader}
-🔗 DIRECT ENROLLMENT LINK: ${APP_URL}/login?invite=${code}
-🔑 INVITE CODE: ${code}
+COURSE: ${courseHeader}
+DIRECT ENROLLMENT LINK: ${APP_URL}/login?invite=${code}
+INVITE CODE: ${code}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-📋 STEP-BY-STEP INSTRUCTIONS ON HOW TO USE THE SITE:
+INSTRUCTIONS ON HOW TO ACCESS THE PLATFORM:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 STEP 1: ACTIVATE YOUR ACCOUNT WITH YOUR INVITE CODE
@@ -74,7 +74,7 @@ STEP 4: PASS THE FINAL POST-TEST
 • Click "Proceed to Final Post-Test".
 • Complete the mastery assessment questions (pass score 70% or higher).
 
-STEP 5: EARN & DOWNLOAD YOUR OFFICIAL CERTIFICATE 🎓
+STEP 5: EARN AND DOWNLOAD YOUR OFFICIAL CERTIFICATE
 • Immediately upon passing, your official Certificate of Completion is issued with a unique audit verification number.
 • Download or print your certificate directly from the "Certificates" tab.
 
@@ -163,7 +163,7 @@ export default function BulkInvitePage() {
 
         setStaffList(uniqueList)
         setEmails(uniqueList.map((s) => s.email).join('\n'))
-        setFileMsg(`✅ Loaded ${uniqueList.length} staff records (with names & departments) from "${file.name}"`)
+        setFileMsg(`Loaded ${uniqueList.length} staff records (with names & departments) from "${file.name}"`)
       } else {
         const found = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g)
         if (found && found.length > 0) {
@@ -171,9 +171,9 @@ export default function BulkInvitePage() {
           const basicStaff = unique.map((em) => ({ email: em }))
           setStaffList(basicStaff)
           setEmails(unique.join('\n'))
-          setFileMsg(`✅ Loaded ${unique.length} email address${unique.length !== 1 ? 'es' : ''} from "${file.name}"`)
+          setFileMsg(`Loaded ${unique.length} email address${unique.length !== 1 ? 'es' : ''} from "${file.name}"`)
         } else {
-          setFileMsg('⚠️ No valid email addresses found in the selected file.')
+          setFileMsg('No valid email addresses found in the selected file.')
         }
       }
 
@@ -322,19 +322,19 @@ export default function BulkInvitePage() {
         </Link>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <span style={{ padding: '0.45rem 1rem', borderRadius: '8px', background: '#0f6c4e', color: '#fff', fontWeight: 600, fontSize: '0.85rem' }}>
-            📨 Bulk Staff Invite
+            Bulk Staff Invite
           </span>
           <Link
             href="/admin/invite-codes"
             style={{ padding: '0.45rem 1rem', borderRadius: '8px', background: '#e2e8f0', color: '#334155', textDecoration: 'none', fontWeight: 600, fontSize: '0.85rem' }}
           >
-            🔑 Invite Codes
+            Invite Codes
           </Link>
           <Link
             href="/admin/users"
             style={{ padding: '0.45rem 1rem', borderRadius: '8px', background: '#e2e8f0', color: '#334155', textDecoration: 'none', fontWeight: 600, fontSize: '0.85rem' }}
           >
-            👥 Staff Directory
+            Staff Directory
           </Link>
         </div>
       </div>
@@ -342,7 +342,7 @@ export default function BulkInvitePage() {
       <header className="admin-header" style={{ marginBottom: '2rem' }}>
         <div>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.4rem' }}>
-            📨 Bulk Staff Invitation & Course Enrollment
+            Bulk Staff Invitation & Course Enrollment
           </h1>
           <p style={{ color: '#64748b', fontSize: '0.95rem' }}>
             Paste staff email addresses or upload a file. Accounts will be automatically provisioned, mandatory courses assigned, and email invitations sent without timeouts.
@@ -391,7 +391,7 @@ export default function BulkInvitePage() {
           marginBottom: '2rem',
         }}>
           <h3 style={{ color: '#065f46', margin: '0 0 1rem', fontSize: '1.15rem', fontWeight: 700 }}>
-            🎉 Bulk Invitation Completed!
+            Bulk Invitation Completed Successfully
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
             <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', padding: '1rem', border: '1px solid #d1fae5', textAlign: 'center' }}>
@@ -414,7 +414,7 @@ export default function BulkInvitePage() {
           {result.errors.length > 0 && (
             <div style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '0.85rem', marginTop: '0.75rem' }}>
               <p style={{ fontSize: '0.85rem', fontWeight: 600, color: '#991b1b', margin: '0 0 0.4rem' }}>
-                ⚠️ {result.errors.length} issue(s) reported:
+                Notice: {result.errors.length} issue(s) reported:
               </p>
               {result.errors.map((err: string, i: number) => (
                 <p key={i} style={{ fontSize: '0.8rem', color: '#7f1d1d', margin: '0.2rem 0' }}>{err}</p>
@@ -434,7 +434,7 @@ export default function BulkInvitePage() {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
                 <div>
                   <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#065f46', backgroundColor: '#ecfdf5', padding: '0.25rem 0.6rem', borderRadius: '4px', border: '1px solid #a7f3d0' }}>
-                    🔑 Course Access Code & Direct Link
+                    Course Access Code & Direct Link
                   </span>
                   <h4 style={{ margin: '0.4rem 0 0', fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>
                     {completedCourseCode ? `${completedCourseCode} — ` : ''}{completedCourseTitle || 'Mandatory QMS Training'}
@@ -445,7 +445,7 @@ export default function BulkInvitePage() {
                   onClick={() => {
                     const memo = getStaffInstructionsText(completedInviteCode, completedCourseCode || undefined, completedCourseTitle || undefined)
                     navigator.clipboard.writeText(memo)
-                    setCopyNotice('✓ Copied complete staff instructions to clipboard! Paste into Email, WhatsApp, or Memo.')
+                    setCopyNotice('Copied complete staff instructions to clipboard! Paste into Email, WhatsApp, or Memo.')
                     setTimeout(() => setCopyNotice(''), 6000)
                   }}
                   style={{
@@ -463,7 +463,7 @@ export default function BulkInvitePage() {
                     boxShadow: '0 2px 8px rgba(15, 108, 78, 0.25)',
                   }}
                 >
-                  📑 Copy Complete Staff Instructions (Email / WhatsApp / Memo)
+                  Copy Complete Staff Instructions (Email / WhatsApp / Memo)
                 </button>
               </div>
 
@@ -476,7 +476,7 @@ export default function BulkInvitePage() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
                 <div style={{ padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                   <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-                    🔑 Invite Code
+                    Invite Code
                   </span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.35rem' }}>
                     <code style={{ fontSize: '1.25rem', fontWeight: 800, color: '#065f46', backgroundColor: '#ecfdf5', padding: '0.25rem 0.6rem', borderRadius: '6px', border: '1px solid #a7f3d0', letterSpacing: '0.05em' }}>
@@ -486,7 +486,7 @@ export default function BulkInvitePage() {
                       type="button"
                       onClick={() => {
                         navigator.clipboard.writeText(completedInviteCode)
-                        setCopyNotice(`✓ Copied code ${completedInviteCode}`)
+                        setCopyNotice(`Copied code ${completedInviteCode}`)
                         setTimeout(() => setCopyNotice(''), 3000)
                       }}
                       style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem', fontWeight: 600, border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', cursor: 'pointer' }}
@@ -498,7 +498,7 @@ export default function BulkInvitePage() {
 
                 <div style={{ padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                   <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-                    🔗 Direct Enrollment Link
+                    Direct Enrollment Link
                   </span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.35rem' }}>
                     <input
@@ -511,7 +511,7 @@ export default function BulkInvitePage() {
                       type="button"
                       onClick={() => {
                         navigator.clipboard.writeText(`${APP_URL}/login?invite=${completedInviteCode}`)
-                        setCopyNotice('✓ Copied direct link to clipboard')
+                        setCopyNotice('Copied direct link to clipboard')
                         setTimeout(() => setCopyNotice(''), 3000)
                       }}
                       style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem', fontWeight: 600, border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', cursor: 'pointer', whiteSpace: 'nowrap' }}
@@ -523,7 +523,7 @@ export default function BulkInvitePage() {
               </div>
 
               <div style={{ marginTop: '0.85rem', padding: '0.75rem 1rem', backgroundColor: '#f0fdf4', borderRadius: '8px', border: '1px solid #bbf7d0', fontSize: '0.85rem', color: '#166534' }}>
-                ℹ️ <strong>Staff Activation:</strong> All officers must activate their account on the <strong>First-Time Activation</strong> tab using their official email and this Invite Code (or the direct link) to create their password and access their course.
+                <strong>Staff Activation:</strong> All officers must activate their account on the <strong>First-Time Activation</strong> tab using their official email and this Invite Code (or the direct link) to create their password and access their course.
               </div>
             </div>
           )}
@@ -532,7 +532,7 @@ export default function BulkInvitePage() {
 
       {error && (
         <div style={{ padding: '1rem 1.25rem', borderRadius: '10px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', marginBottom: '1.5rem', fontWeight: 600 }}>
-          ⚠️ {error}
+          Error: {error}
         </div>
       )}
 
@@ -570,7 +570,7 @@ export default function BulkInvitePage() {
                     cursor: 'pointer',
                   }}
                 >
-                  📁 Upload CSV / Text File
+                  Upload CSV / Text File
                 </label>
                 {emails.trim().length > 0 && (
                   <button
@@ -585,7 +585,7 @@ export default function BulkInvitePage() {
             </div>
 
             {fileMsg && (
-              <p style={{ fontSize: '0.85rem', color: fileMsg.startsWith('✅') ? '#059669' : '#b45309', fontWeight: 600, margin: '0 0 0.5rem' }}>
+              <p style={{ fontSize: '0.85rem', color: fileMsg.startsWith('Loaded') ? '#059669' : '#b45309', fontWeight: 600, margin: '0 0 0.5rem' }}>
                 {fileMsg}
               </p>
             )}
@@ -618,7 +618,7 @@ export default function BulkInvitePage() {
               </span>
               {emailCount > 0 && (
                 <span style={{ fontSize: '0.85rem', color: '#059669', fontWeight: 700, backgroundColor: '#ecfdf5', padding: '0.2rem 0.6rem', borderRadius: '999px', border: '1px solid #a7f3d0' }}>
-                  📊 {emailCount} valid recipient{emailCount !== 1 ? 's' : ''} detected
+                  {emailCount} valid recipient{emailCount !== 1 ? 's' : ''} detected
                 </span>
               )}
             </div>
@@ -722,7 +722,7 @@ export default function BulkInvitePage() {
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  🎲 Roll
+                  Generate
                 </button>
               </div>
               <span style={{ display: 'block', fontSize: '0.78rem', color: '#64748b', marginTop: '0.35rem' }}>
@@ -758,7 +758,7 @@ export default function BulkInvitePage() {
                 Processing in batches… ({progress ? `${progress.percent}%` : 'Starting'})
               </>
             ) : (
-              `🚀 Enroll & Send Invitations to ${emailCount} Staff`
+              `Enroll and Send Invitations to ${emailCount} Staff`
             )}
           </button>
         </form>
@@ -767,13 +767,13 @@ export default function BulkInvitePage() {
       {/* Email Preview Accordion */}
       <section style={{ backgroundColor: '#f0fdf4', borderRadius: '12px', padding: '1.25rem 1.5rem', marginTop: '1.5rem', border: '1px solid #bbf7d0' }}>
         <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#065f46', margin: '0 0 0.5rem' }}>
-          📧 What Staff Will Receive in Their Email:
+          What Staff Will Receive in Their Email:
         </h3>
         <p style={{ fontSize: '0.85rem', color: '#166534', margin: '0 0 0.75rem' }}>
           Every invited staff member receives an official NAFDAC invitation containing:
         </p>
         <div style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '1rem', fontSize: '0.85rem', color: '#334155' }}>
-          <p style={{ margin: '0 0 0.4rem', fontWeight: 700, color: '#0f2d59' }}>🏛️ Official NAFDAC QMS Training Invitation</p>
+          <p style={{ margin: '0 0 0.4rem', fontWeight: 700, color: '#0f2d59' }}>Official NAFDAC QMS Training Invitation</p>
           <ul style={{ margin: 0, paddingLeft: '1.2rem', lineHeight: 1.7 }}>
             <li><strong>Assigned Training Title:</strong> The exact course you selected above.</li>
             <li><strong>Step 1 (Login):</strong> Direct link to access the portal at <code>qms-training-web.vercel.app</code> with their NAFDAC email.</li>
@@ -788,7 +788,7 @@ export default function BulkInvitePage() {
       {/* Info card */}
       <section style={{ backgroundColor: '#f8fafc', borderRadius: '12px', padding: '1.5rem', marginTop: '1.5rem', border: '1px solid #e2e8f0' }}>
         <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.75rem', color: '#0f172a' }}>
-          💡 High-Volume Resilient Processing:
+          High-Volume Resilient Processing:
         </h3>
         <ul style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '0.9rem', lineHeight: 1.9, color: '#475569' }}>
           <li><strong>Zero Timeouts:</strong> Staff invitations are processed in background batches of 10, preventing serverless timeouts regardless of list size.</li>

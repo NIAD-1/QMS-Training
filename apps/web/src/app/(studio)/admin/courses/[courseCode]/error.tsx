@@ -23,7 +23,7 @@ export default function AdminCourseStudioError({
       justifyContent: 'center',
       padding: '2rem',
       backgroundColor: '#f8fafc',
-      fontFamily: 'Inter, system-ui, sans-serif'
+      fontFamily: 'inherit'
     }}>
       <div style={{
         maxWidth: '540px',
@@ -48,7 +48,7 @@ export default function AdminCourseStudioError({
           borderRadius: '999px',
           marginBottom: '0.85rem'
         }}>
-          ⚠️ Studio Temporary Interruption
+          System Notice: Studio Temporary Interruption
         </div>
         <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.6rem' }}>
           Course Studio Was Interrupted
@@ -96,7 +96,7 @@ export default function AdminCourseStudioError({
               boxShadow: '0 2px 6px rgba(15,81,50,0.2)'
             }}
           >
-            Retry Loading Studio ↻
+            Retry Loading Studio
           </button>
           <button
             type="button"
@@ -125,7 +125,7 @@ export default function AdminCourseStudioError({
               textDecoration: 'none'
             }}
           >
-            ← Return to Course Management
+            Return to Course Management
           </Link>
         </div>
       </div>

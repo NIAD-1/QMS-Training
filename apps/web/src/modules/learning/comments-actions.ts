@@ -5,7 +5,7 @@ import fs from 'fs/promises'
 import path from 'path'
 import crypto from 'crypto'
 import { prisma } from '@/lib/prisma'
-import { getCurrentUser } from '@/modules/auth/session'
+import { requireUser } from '@/modules/auth/authorization'
 import type { LessonCommentItem, PostCommentInput, CommentActionResult } from './comments-types'
 
 const FALLBACK_DIR = path.join(process.cwd(), 'data')
@@ -116,6 +116,8 @@ export async function getLessonCommentsAction(lessonId: string): Promise<LessonC
 }
 
 export async function postLessonCommentAction(input: PostCommentInput): Promise<CommentActionResult> {
+  const user = await requireUser()
+
   const content = (input.content || '').trim()
   if (!content) {
     return { success: false, error: 'Comment cannot be empty.' }
@@ -125,11 +127,10 @@ export async function postLessonCommentAction(input: PostCommentInput): Promise<
     return { success: false, error: 'Comment is too long (maximum 2,000 characters).' }
   }
 
-  const user = await getCurrentUser()
-  const authorId = user?.id || 'anonymous-officer'
-  const authorName = user?.name || 'NAFDAC Officer'
-  const authorRole = user?.role || 'LEARNER'
-  const authorDept = user?.department || 'General'
+  const authorId = user.id
+  const authorName = user.name
+  const authorRole = user.role
+  const authorDept = user.department || 'General'
 
   // Attempt database insert
   try {
@@ -190,7 +191,7 @@ export async function deleteLessonCommentAction(params: {
   commentId: string
   lessonId: string
 }): Promise<{ success: boolean; error?: string }> {
-  const user = await getCurrentUser()
+  const user = await requireUser()
 
   try {
     const existing = await prisma.lessonComment.findUnique({
@@ -198,8 +199,8 @@ export async function deleteLessonCommentAction(params: {
     })
 
     if (existing) {
-      const isOwner = user && existing.userId === user.id
-      const isPrivileged = user && (user.role === 'ADMIN' || user.role === 'SUPERVISOR')
+      const isOwner = existing.userId === user.id
+      const isPrivileged = user.role === 'ADMIN' || user.role === 'SUPERVISOR'
 
       if (!isOwner && !isPrivileged) {
         return { success: false, error: 'You do not have permission to delete this comment.' }
@@ -218,9 +219,9 @@ export async function deleteLessonCommentAction(params: {
   const all = await loadFallbackComments()
   const target = all.find((c) => c.id === params.commentId)
   if (target) {
-    const isOwner = user && target.userId === user.id
-    const isPrivileged = user && (user.role === 'ADMIN' || user.role === 'SUPERVISOR')
-    if (!isOwner && !isPrivileged && user) {
+    const isOwner = target.userId === user.id
+    const isPrivileged = user.role === 'ADMIN' || user.role === 'SUPERVISOR'
+    if (!isOwner && !isPrivileged) {
       return { success: false, error: 'You do not have permission to delete this comment.' }
     }
     const filtered = all.filter((c) => c.id !== params.commentId)

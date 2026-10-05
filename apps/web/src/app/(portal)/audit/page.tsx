@@ -100,7 +100,7 @@ export default async function AuditPage() {
                         )}
                         {(log.actorDepartment || log.metadata?.department) && (
                           <span style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', color: '#334155', padding: '0.1rem 0.45rem', borderRadius: '4px', fontSize: '0.72rem', fontWeight: 600 }}>
-                            🏛️ {formatDirectorateName(log.actorDepartment || (log.metadata?.department as string))}
+                            {formatDirectorateName(log.actorDepartment || (log.metadata?.department as string))}
                           </span>
                         )}
                       </div>
@@ -108,16 +108,16 @@ export default async function AuditPage() {
                         <span>Target: {log.entityType}</span>
                         {watchSecs !== undefined && watchSecs !== null && (
                           <span style={{ color: '#0f5132', fontWeight: 600 }}>
-                            ⏱️ Watched: {Math.floor(Number(watchSecs) / 60)}m {Number(watchSecs) % 60}s
+                            Duration: {Math.floor(Number(watchSecs) / 60)}m {Number(watchSecs) % 60}s
                           </span>
                         )}
                         {score !== undefined && score !== null && (
                           <span style={{ color: Number(score) >= 80 ? '#059669' : '#d97706', fontWeight: 700 }}>
-                            🎯 Score: {score}%
+                            Score: {score}%
                           </span>
                         )}
                         {log.metadata?.inviteCode && (
-                          <span>🏷️ Code: {String(log.metadata.inviteCode)}</span>
+                          <span>Invite Code: {String(log.metadata.inviteCode)}</span>
                         )}
                       </div>
                     </div>

@@ -21,7 +21,7 @@ export function AddContentClient({ courseId, modules }: Props) {
 
   // Form states
   const [activeTile, setActiveTile] = useState<'TEXT' | 'PPT' | 'VIDEO' | 'DOC' | null>(null)
-  const [selectedModuleId, setSelectedModuleId] = useState<string>(modules[0]?.id || '')
+  const [selectedModuleId, setSelectedModuleId] = useState<string>((modules || [])[0]?.id || '')
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -68,7 +68,7 @@ export function AddContentClient({ courseId, modules }: Props) {
       if (!videoTitle) {
         setVideoTitle(file.name.replace(/\.[^/.]+$/, ''))
       }
-      setFeedback({ type: 'success', text: `✓ Video "${file.name}" uploaded directly to Firebase Storage! Ready to add.` })
+      setFeedback({ type: 'success', text: `Video "${file.name}" uploaded directly to Firebase Storage! Ready to add.` })
     } catch (err: any) {
       setVideoUploadError(err?.message || 'Video upload failed.')
       setFeedback({ type: 'error', text: err?.message || 'Video upload failed.' })
@@ -108,7 +108,7 @@ export function AddContentClient({ courseId, modules }: Props) {
       await createLessonAction(courseId, selectedModuleId, formData)
       setTextTitle('')
       setTextContent('')
-      setFeedback({ type: 'success', text: '✓ Text Lesson successfully added to module!' })
+      setFeedback({ type: 'success', text: 'Text Lesson successfully added to module.' })
       router.refresh()
     } catch (err: any) {
       console.error(err)
@@ -141,7 +141,7 @@ export function AddContentClient({ courseId, modules }: Props) {
       await createLessonAction(courseId, selectedModuleId, formData)
       setVideoTitle('')
       setVideoUrl('')
-      setFeedback({ type: 'success', text: '✓ Video Lesson successfully added to module!' })
+      setFeedback({ type: 'success', text: 'Video Lesson successfully added to module.' })
       router.refresh()
     } catch (err: any) {
       console.error(err)
@@ -170,7 +170,7 @@ export function AddContentClient({ courseId, modules }: Props) {
       await createLessonAction(courseId, selectedModuleId, formData)
       setSlideTitle('')
       setSlideUrl('')
-      setFeedback({ type: 'success', text: '✓ Slide Deck link successfully added to module!' })
+      setFeedback({ type: 'success', text: 'Slide Deck link successfully added to module.' })
       router.refresh()
     } catch (err: any) {
       console.error(err)
@@ -199,7 +199,7 @@ export function AddContentClient({ courseId, modules }: Props) {
       await createLessonAction(courseId, selectedModuleId, formData)
       setDocTitle('')
       setDocUrl('')
-      setFeedback({ type: 'success', text: '✓ Document link successfully added to module!' })
+      setFeedback({ type: 'success', text: 'Document link successfully added to module.' })
       router.refresh()
     } catch (err: any) {
       console.error(err)
@@ -368,7 +368,7 @@ export function AddContentClient({ courseId, modules }: Props) {
                 gap: '0.4rem'
               }}>
                 <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <span>📁</span>
+                  
                   <span>Upload Video File (.mp4, .webm, .mov)</span>
                 </label>
                 <p style={{ fontSize: '0.75rem', color: '#64748b', margin: 0 }}>
@@ -415,7 +415,7 @@ export function AddContentClient({ courseId, modules }: Props) {
                   }}
                 />
                 <span style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.2rem', display: 'block' }}>
-                  {videoUrl.startsWith('/uploads/') ? '✓ Local video file attached for in-page HTML5 playback.' : 'Paste an MP4 URL or Microsoft Stream embed link.'}
+                  {videoUrl.startsWith('/uploads/') ? 'Local video file attached for in-page HTML5 playback.' : 'Paste an MP4 URL or Microsoft Stream embed link.'}
                 </span>
               </div>
               <button 

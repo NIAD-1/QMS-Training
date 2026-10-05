@@ -124,7 +124,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
 
       setVideoUploadProgress(100)
       setInitialStreamEmbedUrl(result.url)
-      setSuccessMsg(`✓ Video "${file.name}" uploaded directly to Firebase Storage!`)
+      setSuccessMsg(`Video "${file.name}" uploaded directly to Firebase Storage.`)
       if (!initialLessonTitle || initialLessonTitle === 'Introduction & Learning Objectives') {
         setInitialLessonTitle(file.name.replace(/\.[^/.]+$/, ''))
       }
@@ -366,7 +366,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
             />
             <div>
               <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0f5132', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <span>📚</span> Standard Course (Self-Paced)
+                Standard Course (Self-Paced)
               </div>
               <p style={{ fontSize: '0.82rem', color: '#64748b', margin: '0.35rem 0 0', lineHeight: 1.45 }}>
                 Multi-module curriculum with readings, PowerPoint slide decks, pre-recorded video lectures, and in-training diagnostic quizzes.
@@ -410,7 +410,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
             />
             <div>
               <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0f5132', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <span>🎙️</span> Live Interactive Course (Virtual Masterclass)
+                Live Interactive Course (Live Training Session)
               </div>
               <p style={{ fontSize: '0.82rem', color: '#64748b', margin: '0.35rem 0 0', lineHeight: 1.45 }}>
                 Scheduled live webinar with in-browser WebRTC rooms, live attendance verification, targeted invitations, and instant start controls.
@@ -428,7 +428,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
           {/* Section 1: Course & Session Identity */}
           <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.75rem', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #f1f5f9' }}>
-              <span style={{ fontSize: '1.4rem' }}>📝</span>
+              
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
                   Live Course Identity
@@ -507,7 +507,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
           {/* Section 2: Virtual Classroom & Scheduling Setup */}
           <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '2px solid #0f5132', padding: '1.75rem', boxShadow: '0 4px 16px rgba(15,81,50,0.06)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #f1f5f9' }}>
-              <span style={{ fontSize: '1.4rem' }}>🎙️</span>
+              
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
                   Virtual Classroom &amp; Live Scheduling
@@ -543,7 +543,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                     style={{ accentColor: '#0f5132' }}
                   />
                   <div>
-                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#065f46' }}>🌐 Public — All Staff &amp; Learners</div>
+                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#065f46' }}>Public — All Staff &amp; Learners</div>
                     <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Open to everyone. Announcement emails sent to all officers.</div>
                   </div>
                 </label>
@@ -567,7 +567,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                     style={{ accentColor: '#dc2626' }}
                   />
                   <div>
-                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#991b1b' }}>🔒 Private — Invite-Only with Passcode</div>
+                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#991b1b' }}>Private — Invite-Only with Passcode</div>
                     <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Restricted to selected staff with personal invitation passcodes.</div>
                   </div>
                 </label>
@@ -648,7 +648,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                     onChange={() => setLiveDeliveryMode('WEBRTC')}
                     style={{ accentColor: '#0f5132' }}
                   />
-                  <span>🚀 In-Browser WebRTC (Recommended)</span>
+                  In-Browser WebRTC (Recommended)
                 </label>
 
                 <label style={{
@@ -672,7 +672,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                     onChange={() => setLiveDeliveryMode('TEAMS')}
                     style={{ accentColor: '#0f5132' }}
                   />
-                  <span>💼 Microsoft Teams</span>
+                  Microsoft Teams
                 </label>
 
                 <label style={{
@@ -696,13 +696,13 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                     onChange={() => setLiveDeliveryMode('STREAM')}
                     style={{ accentColor: '#0f5132' }}
                   />
-                  <span>📺 Live Stream Broadcast</span>
+                  Live Stream Broadcast
                 </label>
               </div>
 
               {liveDeliveryMode === 'WEBRTC' && (
                 <div style={{ marginTop: '0.75rem', padding: '0.65rem 0.85rem', background: '#ecfdf5', borderRadius: '6px', border: '1px solid #a7f3d0', fontSize: '0.82rem', color: '#065f46' }}>
-                  ✓ A secure dedicated virtual classroom room on <code>meet.jit.si</code> will be created automatically. Works directly in browser with camera, microphone, and screen share.
+                  A secure dedicated virtual classroom room on <code>meet.jit.si</code> will be created automatically. Works directly in browser with camera, microphone, and screen share.
                 </div>
               )}
 
@@ -774,7 +774,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
 
                 <input
                   type="text"
-                  placeholder="🔍 Search staff by name, email, or department..."
+                  placeholder="Search staff by name, email, or department..."
                   value={staffSearchQuery}
                   onChange={(e) => setStaffSearchQuery(e.target.value)}
                   style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem', marginBottom: '0.75rem' }}
@@ -869,7 +869,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                 boxShadow: '0 4px 14px rgba(15,81,50,0.25)',
               }}
             >
-              {isPending ? 'Scheduling Live Course...' : '🚀 Create & Schedule Live Course'}
+              {isPending ? 'Scheduling Live Course...' : 'Create & Schedule Live Course'}
             </button>
           </div>
         </div>
@@ -1021,7 +1021,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                     onChange={() => setVisibility('PUBLIC')}
                   />
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#065f46' }}>🌐 Public Course</div>
+                    <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#065f46' }}>Public Course</div>
                     <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Open to all enrolled &amp; self-enrolling officers</div>
                   </div>
                 </label>
@@ -1043,7 +1043,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                     onChange={() => setVisibility('PRIVATE')}
                   />
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#991b1b' }}>🔒 Private Course</div>
+                    <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#991b1b' }}>Private Course</div>
                     <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Restricted to assigned staff and invited trainees</div>
                   </div>
                 </label>
@@ -1137,7 +1137,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
             {initialLessonType === 'VIDEO' && (
               <div style={{ marginTop: '1.25rem', padding: '1.25rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
                 <label style={{ display: 'block', fontWeight: 600, color: '#0f172a', marginBottom: '0.5rem', fontSize: '0.85rem' }}>
-                  🎥 Upload Lesson Video
+                  Upload Lesson Video
                 </label>
                 <input 
                   type="file" 
@@ -1158,7 +1158,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                 )}
                 {initialStreamEmbedUrl && (
                   <div style={{ marginTop: '0.75rem', padding: '0.5rem', background: '#ecfdf5', borderRadius: '6px', border: '1px solid #a7f3d0', fontSize: '0.8rem', color: '#065f46' }}>
-                    ✓ Video Ready: <code>{initialStreamEmbedUrl}</code>
+                    Video Ready: <code>{initialStreamEmbedUrl}</code>
                   </div>
                 )}
               </div>
@@ -1168,7 +1168,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
             {initialLessonType === 'SLIDE_DECK' && (
               <div style={{ marginTop: '1.25rem', padding: '1.25rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
                 <label style={{ display: 'block', fontWeight: 600, color: '#0f172a', marginBottom: '0.5rem', fontSize: '0.85rem' }}>
-                  📑 Upload Presentation (PowerPoint or PDF)
+                  Upload Presentation (PowerPoint or PDF)
                 </label>
                 <input 
                   type="file" 
@@ -1202,7 +1202,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
             {/* Document Reference Type */}
             {initialLessonType === 'DOCUMENT' && (
               <div className="premium-input-wrap" style={{ marginTop: '1.25rem' }}>
-                <label htmlFor="resource-url">📎 Document Reference URL *</label>
+                <label htmlFor="resource-url">Document Reference URL *</label>
                 <input 
                   id="resource-url"
                   name="initialStreamEmbedUrl" 
@@ -1255,7 +1255,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                 cursor: (isPending || isUploading || isParsing) ? 'not-allowed' : 'pointer'
               }}
             >
-              {isPending ? 'Creating Course Draft...' : '✨ Create Course Draft'}
+              {isPending ? 'Creating Course Draft...' : 'Create Course Draft'}
             </button>
           </div>
         </div>

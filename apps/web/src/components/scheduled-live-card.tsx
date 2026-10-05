@@ -29,7 +29,7 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
       try {
         const res = await startLiveSessionAndNotifyAction(session.id)
         if (res.success) {
-          setActionMessage({ type: 'success', text: `🚀 ${res.message}` })
+          setActionMessage({ type: 'success', text: res.message })
           if (res.classroomUrl) {
             window.open(res.classroomUrl, '_blank')
           }
@@ -65,7 +65,7 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
         setRequestStatus('REQUESTED')
         setActionMessage({
           type: 'success',
-          text: '✅ Access request submitted! The course coordinator has been notified.',
+          text: 'Access request submitted. The course coordinator has been notified.',
         })
       } else {
         setActionMessage({
@@ -85,7 +85,7 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
         setShowCodeInput(false)
         setActionMessage({
           type: 'success',
-          text: '🎉 Private session unlocked successfully! You can now enter the classroom.',
+          text: 'Private session unlocked successfully. You can now enter the classroom.',
         })
       } else {
         setActionMessage({
@@ -135,10 +135,10 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
               borderRadius: '6px',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.35rem',
             }}
           >
-            ● Virtual Classroom
+            <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#064e3b', display: 'inline-block' }} />
+            Virtual Classroom
           </span>
 
           <span style={{ backgroundColor: '#f1f5f9', color: '#334155', fontSize: '0.75rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px' }}>
@@ -159,11 +159,11 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
                 gap: '0.3rem',
               }}
             >
-              {hasAccess ? '✓ Private (Approved)' : '🔒 Private Session'}
+              {hasAccess ? 'Private (Approved)' : 'Private Session'}
             </span>
           ) : (
             <span style={{ backgroundColor: '#ecfdf5', color: '#065f46', fontSize: '0.75rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px' }}>
-              🌐 Public Access
+              Public Access
             </span>
           )}
 
@@ -251,7 +251,7 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
                 boxShadow: '0 4px 12px rgba(15, 81, 50, 0.25)',
               }}
             >
-              🟢 Enter Live Classroom
+              Enter Live Classroom
             </Link>
 
             <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
@@ -263,7 +263,7 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
             <div style={{ padding: '0.85rem 1rem', borderRadius: '8px', backgroundColor: '#fef2f2', border: '1px solid #fee2e2', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
               <div>
                 <div style={{ fontWeight: 800, color: '#991b1b', fontSize: '0.9rem' }}>
-                  🔒 Private Training Session
+                  Private Training Session
                 </div>
                 <div style={{ color: '#7f1d1d', fontSize: '0.82rem', marginTop: '0.15rem' }}>
                   This session is restricted to invited officers. You can request access from the coordinator or enter an invite code.
@@ -286,7 +286,7 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
                       gap: '0.4rem',
                     }}
                   >
-                    <span>⏳</span> Access Requested (Pending Approval)
+                    Access Requested (Pending Approval)
                   </div>
                 ) : (
                   <button
@@ -305,7 +305,7 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
                       boxShadow: '0 2px 8px rgba(15, 81, 50, 0.2)',
                     }}
                   >
-                    {isPending ? 'Submitting...' : '✋ Request Access'}
+                    {isPending ? 'Submitting...' : 'Request Access'}
                   </button>
                 )}
 
@@ -323,7 +323,7 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
                     cursor: 'pointer',
                   }}
                 >
-                  {showCodeInput ? '✕ Cancel Code' : '🔑 Enter Invite Code'}
+                  {showCodeInput ? 'Cancel Code' : 'Enter Invite Code'}
                 </button>
               </div>
             </div>
@@ -396,7 +396,7 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
                   textDecoration: 'none',
                 }}
               >
-                🟢 Enter Live Classroom
+                Enter Live Classroom
               </Link>
 
               {isAdminOrSupervisor && (
@@ -419,7 +419,7 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
                     boxShadow: '0 2px 8px rgba(220,38,38,0.25)',
                   }}
                 >
-                  {isStarting ? '🚀 Starting & Pinging...' : '🚀 Start Meeting & Ping Trainees'}
+                  {isStarting ? 'Starting Session...' : 'Start Session & Notify Trainees'}
                 </button>
               )}
             </div>

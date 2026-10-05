@@ -46,14 +46,14 @@ export default async function ProfilePage() {
         <div style={{ padding: '1.25rem', background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Current Directorate</span>
           <div style={{ marginTop: '0.4rem', fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>
-            🏛️ {formatDirectorateName(user.department)}
+            {formatDirectorateName(user.department)}
           </div>
         </div>
 
         <div style={{ padding: '1.25rem', background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Verified Credentials</span>
           <div style={{ marginTop: '0.4rem', fontSize: '0.95rem', fontWeight: 700, color: '#059669' }}>
-            🎓 {certViews.length} Certificate{certViews.length !== 1 ? 's' : ''} Issued
+            {certViews.length} Certificate{certViews.length !== 1 ? 's' : ''} Issued
           </div>
         </div>
       </div>
@@ -140,7 +140,7 @@ export default async function ProfilePage() {
         </div>
 
         <div style={{ backgroundColor: '#f8fafc', padding: '1rem 1.25rem', borderRadius: '10px', border: '1px solid #e2e8f0', marginBottom: '1.5rem', fontSize: '0.85rem', color: '#334155', lineHeight: '1.5' }}>
-          <strong>ℹ️ Dynamic Verification Guarantee: </strong>
+          <strong>Dynamic Verification Guarantee: </strong>
           Your certificates are cryptographically linked to your persistent account identifier. When you update your name, email, or directorate, every certificate and its public QR verification page automatically reflects your updated credentials.
         </div>
 
@@ -203,7 +203,7 @@ export default async function ProfilePage() {
                   }}
                   title="Open live verified certificate to view updated name"
                 >
-                  🎓 View Certificate Preview ↗
+                  View Certificate Preview ↗
                 </a>
               </div>
             ))}

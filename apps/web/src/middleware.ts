@@ -8,11 +8,23 @@ export function middleware(request: NextRequest) {
 
   if (!sessionToken) {
     const loginUrl = new URL('/login', request.url)
-    loginUrl.searchParams.set('from', request.nextUrl.pathname)
+    // Only permit local relative paths in the redirect target to prevent open redirect vulnerabilities
+    const pathname = request.nextUrl.pathname
+    if (pathname.startsWith('/') && !pathname.startsWith('//')) {
+      loginUrl.searchParams.set('from', pathname)
+    }
     return NextResponse.redirect(loginUrl)
   }
 
-  return NextResponse.next()
+  const response = NextResponse.next()
+
+  // Apply defense-in-depth security headers
+  response.headers.set('X-Frame-Options', 'DENY')
+  response.headers.set('X-Content-Type-Options', 'nosniff')
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+  response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload')
+
+  return response
 }
 
 export const config = {
@@ -23,5 +35,7 @@ export const config = {
     '/team/:path*',
     '/admin/:path*',
     '/audit/:path*',
+    '/profile/:path*',
+    '/reporting/:path*',
   ],
 }

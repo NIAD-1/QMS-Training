@@ -75,7 +75,6 @@ export function FloatingAudioPlayer({ src, title = 'Audio Narration', isBackgrou
         padding: isMinimized ? '6px 12px' : '8px 16px',
         gap: '10px',
         transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-        backdropFilter: 'blur(10px)',
         maxWidth: '90vw',
       }}
     >
@@ -133,7 +132,7 @@ export function FloatingAudioPlayer({ src, title = 'Audio Narration', isBackgrou
           {/* Track Info */}
           <div style={{ display: 'flex', flexDirection: 'column', minWidth: '110px' }}>
             <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '160px' }}>
-              {isLooping ? '🎵 Background Music' : '🎙️ Voiceover Audio'}
+              {isLooping ? 'Background Audio' : 'Voiceover Audio'}
             </span>
             <span style={{ fontSize: '0.68rem', color: '#64748b', fontFamily: 'monospace' }}>
               {formatTime(currentTime)} {duration > 0 ? `/ ${formatTime(duration)}` : ''}
@@ -151,12 +150,18 @@ export function FloatingAudioPlayer({ src, title = 'Audio Narration', isBackgrou
               padding: '4px',
               cursor: 'pointer',
               color: isLooping ? '#0f5132' : '#94a3b8',
-              fontSize: '0.75rem',
-              fontWeight: 600,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
             title={isLooping ? 'Loop is ON' : 'Loop is OFF'}
           >
-            🔁
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="17 1 21 5 17 9" />
+              <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+              <polyline points="7 23 3 19 7 15" />
+              <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+            </svg>
           </button>
 
           {/* Mute Button */}
@@ -167,12 +172,26 @@ export function FloatingAudioPlayer({ src, title = 'Audio Narration', isBackgrou
               background: 'transparent',
               border: 'none',
               cursor: 'pointer',
-              fontSize: '0.9rem',
+              color: '#64748b',
               padding: '2px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
             title={isMuted ? 'Unmute' : 'Mute'}
           >
-            {isMuted ? '🔇' : '🔊'}
+            {isMuted ? (
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <line x1="23" y1="9" x2="17" y2="15" />
+                <line x1="17" y1="9" x2="23" y2="15" />
+              </svg>
+            ) : (
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
+              </svg>
+            )}
           </button>
         </>
       )}
@@ -191,7 +210,7 @@ export function FloatingAudioPlayer({ src, title = 'Audio Narration', isBackgrou
         }}
         title={isMinimized ? 'Expand Audio Player' : 'Minimize Player'}
       >
-        {isMinimized ? '◀' : '✕'}
+        {isMinimized ? '+' : '−'}
       </button>
     </div>
   )

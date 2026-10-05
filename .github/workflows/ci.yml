@@ -1,0 +1,48 @@
+name: CI Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Lint, Test, Typecheck & Build
+    runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nafdac_qms_test
+      SESSION_SECRET: test-session-secret-for-ci-build-with-at-least-32-chars
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Prisma Schema
+        run: npx prisma validate --schema=db/schema/schema.prisma
+
+      - name: Generate Prisma Client
+        run: npm run --workspace=@nafdac-qms-academy/web db:generate
+
+      - name: Run Unit Tests
+        run: npm test
+
+      - name: Run Typecheck
+        run: npm run --workspace=@nafdac-qms-academy/web typecheck
+
+      - name: Run Linter
+        run: npm run --workspace=@nafdac-qms-academy/web lint
+
+      - name: Run Production Build
+        run: npm run --workspace=@nafdac-qms-academy/web build

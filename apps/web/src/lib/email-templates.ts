@@ -129,14 +129,14 @@ export function certificateIssuedTemplate(userName: string, courseTitle: string,
   const content = `
     <div style="text-align: center; margin-bottom: 24px;">
       <div style="background-color: #ecfdf5; color: #059669; display: inline-block; padding: 8px 20px; border-radius: 24px; font-weight: 800; font-size: 14px; border: 1px solid #a7f3d0; letter-spacing: 0.5px;">
-        🎉 COURSE COMPLETED & CERTIFICATE ISSUED
+        COURSE COMPLETED & CERTIFICATE ISSUED
       </div>
     </div>
 
     <p style="font-size: 16px; margin: 0 0 16px 0;">Dear <strong>${userName}</strong>,</p>
 
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 20px 0; color: #334155;">
-      Hearty congratulations! You have successfully satisfied all course prerequisites, completed the required instructional modules, and passed the final Quality Management System assessment for:
+      You have successfully satisfied all course prerequisites, completed the required instructional modules, and passed the final Quality Management System assessment for:
     </p>
 
     <div style="background-color: #f0fdf4; border-left: 5px solid ${NAFDAC_GREEN}; padding: 18px 20px; margin: 24px 0; border-radius: 0 8px 8px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
@@ -145,7 +145,7 @@ export function certificateIssuedTemplate(userName: string, courseTitle: string,
     </div>
 
     <p style="font-size: 14px; color: #475569; margin: 0 0 16px 0;">
-      Your official <strong>NAFDAC Certificate of Completion</strong> has been cryptographically registered in the central institutional QMS compliance audit registry:
+      Your official <strong>NAFDAC Certificate of Completion</strong> has been registered in the official QMS compliance registry:
     </p>
 
     <table style="width: 100%; border-collapse: collapse; margin: 20px 0; background-color: #f8fafc; border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0;">
@@ -168,9 +168,9 @@ export function certificateIssuedTemplate(userName: string, courseTitle: string,
     </table>
 
     <div style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 16px; margin: 24px 0;">
-      <p style="margin: 0 0 6px 0; font-weight: 700; color: #1d4ed8; font-size: 14px;">🎓 How to Access & Save Your Certificate (PDF):</p>
+      <p style="margin: 0 0 6px 0; font-weight: 700; color: #1d4ed8; font-size: 14px;">How to Access & Save Your Certificate (PDF):</p>
       <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">
-        Click the green <strong>"Download Certificate (PDF) 🎓"</strong> button below to open your verified credential. You can instantly download your high-resolution A4 landscape PDF or send it to your printer.
+        Click the green <strong>"Download Certificate (PDF)"</strong> button below to open your verified credential. You can instantly download your high-resolution A4 landscape PDF or send it to your printer.
       </p>
     </div>
 
@@ -179,7 +179,7 @@ export function certificateIssuedTemplate(userName: string, courseTitle: string,
       <a href="${verifyUrl}" style="color: #0284c7; word-break: break-all; font-size: 12px;">${verifyUrl}</a>
     </p>
   `
-  return getBaseTemplate(`🎉 Congratulations on Completing ${courseTitle}`, content, { text: 'Download Certificate (PDF) 🎓', url: verifyUrl })
+  return getBaseTemplate(`Certificate Issued: ${courseTitle}`, content, { text: 'Download Certificate (PDF)', url: verifyUrl })
 }
 
 export function liveTrainingInviteTemplate(userName: string, sessionTitle: string, startsAt: Date, sessionUrl: string) {
@@ -216,7 +216,7 @@ export function bulkTrainingInviteTemplate(userName: string, courseTitle: string
     <p>Dear <strong>${userName}</strong>,</p>
     <p>You have been enrolled in the following mandatory Quality Management System (QMS) training course on the official NAFDAC Training Portal:</p>
     <div style="background-color: #f0fdf4; border-left: 4px solid ${NAFDAC_GREEN}; padding: 16px; margin: 20px 0; border-radius: 0 6px 6px 0;">
-      <h3 style="margin: 0; color: #065f46; font-size: 18px;">📚 ${courseTitle}</h3>
+      <h3 style="margin: 0; color: #065f46; font-size: 18px;">${courseTitle}</h3>
       <p style="margin: 8px 0 0 0; color: #475569; font-size: 14px;">This training is required to maintain NAFDAC regulatory compliance and institutional quality standards.</p>
     </div>
 
@@ -224,7 +224,7 @@ export function bulkTrainingInviteTemplate(userName: string, courseTitle: string
 
     <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin: 24px 0;">
       <h4 style="margin: 0 0 16px 0; color: ${NAFDAC_BLUE}; font-size: 16px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px;">
-        📋 How to Use the Platform & Complete Your Training
+        Platform Instructions and Training Completion
       </h4>
       
       <div style="margin-bottom: 16px;">
@@ -266,17 +266,17 @@ export function bulkTrainingInviteTemplate(userName: string, courseTitle: string
 
       <div>
         <p style="margin: 0 0 4px 0; font-weight: 700; color: #059669; font-size: 14px;">
-          Step 5: Download Your Certificate 🎓
+          Step 5: Download Your Certificate
         </p>
         <p style="margin: 0; font-size: 13px; color: #475569; line-height: 1.5;">
-          Upon passing, your official NAFDAC Certificate of Completion is auto-generated with a unique verification number, recorded in the central compliance audit registry, and available under the <strong>Certificates</strong> tab.
+          Upon passing, your official NAFDAC Certificate of Completion is auto-generated with a unique verification number, recorded in the official compliance audit registry, and available under the <strong>Certificates</strong> tab.
         </p>
       </div>
     </div>
 
     <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; padding: 14px 16px; border-radius: 6px; margin: 20px 0;">
       <p style="margin: 0; font-size: 13px; color: #166534;">
-        💡 <strong>Quick Navigation Guide:</strong> Access <strong>My Training</strong> to resume active courses, <strong>Certificates</strong> to view all earned qualifications, and <strong>Help</strong> for technical assistance.
+        <strong>Quick Navigation Guide:</strong> Access <strong>My Training</strong> to resume active courses, <strong>Certificates</strong> to view all earned qualifications, and <strong>Help</strong> for technical assistance.
       </p>
     </div>
 
@@ -294,7 +294,7 @@ export function platformMigrationTemplate(userName: string, newPortalUrl: string
     <p>We are writing to inform you that the <strong>NAFDAC QMS Academy</strong> training portal has been migrated to a new, faster, and more reliable hosting platform.</p>
 
     <div style="background-color: #ecfdf5; border-left: 4px solid #10b981; padding: 16px; margin: 24px 0; border-radius: 0 4px 4px 0;">
-      <h4 style="margin: 0 0 8px 0; color: #059669; font-size: 15px;">✅ Your Data is Completely Safe</h4>
+      <h4 style="margin: 0 0 8px 0; color: #059669; font-size: 15px;">Your Data is Secure</h4>
       <p style="margin: 0; font-size: 14px; color: #0f172a;">All your training records, certificates, assessment scores, course progress, and account information are <strong>fully intact</strong>. Nothing has been lost or changed.</p>
     </div>
 
@@ -302,7 +302,7 @@ export function platformMigrationTemplate(userName: string, newPortalUrl: string
       <h4 style="margin: 0 0 12px 0; color: ${NAFDAC_BLUE}; font-size: 15px;">What You Need to Know</h4>
       <ul style="margin: 0; padding-left: 20px; color: #334155; font-size: 14px; line-height: 1.8;">
         <li><strong>New Portal URL:</strong> <a href="${newPortalUrl}" style="color: #0284c7; text-decoration: none; font-weight: 600;">${newPortalUrl.replace('https://', '')}</a></li>
-        <li><strong>Your login credentials</strong> remain the same — use your existing NAFDAC email and password</li>
+        <li><strong>Your login credentials</strong> remain unchanged. Use your existing NAFDAC email and password</li>
         <li><strong>All assigned courses</strong> and progress are exactly where you left off</li>
         <li><strong>All certificates</strong> you have earned remain valid and verifiable</li>
         <li><strong>First-time staff:</strong> If you haven't activated your account yet, your existing <strong>Invite Code remains 100% valid</strong>. Simply switch to the <em>Invite Code Activation</em> tab on the new portal to get started.</li>
@@ -326,7 +326,7 @@ export function passwordResetMagicLinkTemplate(userName: string, magicLinkUrl: s
     <p>We received a request to reset your password for your <strong>NAFDAC QMS Academy</strong> account.</p>
     
     <div style="background-color: #fefce8; border-left: 4px solid #ca8a04; padding: 16px; margin: 20px 0; border-radius: 0 4px 4px 0;">
-      <h4 style="margin: 0 0 6px 0; color: #854d0e; font-size: 15px;">⚠️ Action Required: Register a New Password</h4>
+      <h4 style="margin: 0 0 6px 0; color: #854d0e; font-size: 15px;">Action Required: Register a New Password</h4>
       <p style="margin: 0; font-size: 14px; color: #713f12; line-height: 1.5;">To keep your institutional account secure, please log in via the link below and immediately register a new password for future logins.</p>
     </div>
 
@@ -341,7 +341,7 @@ export function passwordResetMagicLinkTemplate(userName: string, magicLinkUrl: s
     </div>
 
     <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; padding: 12px 16px; border-radius: 6px; margin: 20px 0; font-size: 13px; color: #166534;">
-      ⏱️ <strong>Security Notice:</strong> This secure single-use link will expire in <strong>15 minutes</strong>. If you did not request this password reset, please notify <a href="mailto:qms.office@nafdac.gov.ng" style="color: #0284c7; text-decoration: none;">qms.office@nafdac.gov.ng</a> immediately.
+      <strong>Security Notice:</strong> This secure single-use link will expire in <strong>15 minutes</strong>. If you did not request this password reset, please notify <a href="mailto:qms.office@nafdac.gov.ng" style="color: #0284c7; text-decoration: none;">qms.office@nafdac.gov.ng</a> immediately.
     </div>
 
     <p style="font-size: 13px; color: #64748b; line-height: 1.5;">
@@ -385,21 +385,21 @@ export function existingUserPrivateTrainingInviteTemplate({
   const content = `
     <div style="text-align: center; margin-bottom: 20px;">
       <span style="background-color: #fef2f2; color: #991b1b; display: inline-block; padding: 6px 16px; border-radius: 20px; font-weight: 800; font-size: 13px; border: 1px solid #fecaca; letter-spacing: 0.05em; text-transform: uppercase;">
-        🔒 Private Training Invitation
+        Private Training Invitation
       </span>
     </div>
 
     <p style="font-size: 16px; margin: 0 0 16px 0;">Dear <strong>${userName}</strong>,</p>
 
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 20px 0; color: #334155;">
-      You have been privately selected and invited by the Quality Management System Directorate to attend an exclusive interactive live training session:
+      You have been invited by the Directorate of Quality Management Systems to attend a live training session:
     </p>
 
     <div style="background-color: #f8fafc; border-left: 5px solid ${NAFDAC_BLUE}; padding: 18px 20px; margin: 20px 0; border-radius: 0 8px 8px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
       <p style="margin: 0 0 4px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: #64748b;">${courseTitle}</p>
       <h3 style="margin: 0; color: #0f172a; font-size: 18px; line-height: 1.4;">${sessionTitle}</h3>
       <p style="margin: 8px 0 0 0; color: #475569; font-size: 14px;">
-        📅 <strong>${dateStr} at ${timeStr} (${timezone})</strong>
+        Date and Time: <strong>${dateStr} at ${timeStr} (${timezone})</strong>
       </p>
       ${trainerName ? `<p style="margin: 4px 0 0 0; color: #64748b; font-size: 13px;">Lead Trainer: <strong>${trainerName}</strong></p>` : ''}
     </div>
@@ -413,18 +413,18 @@ export function existingUserPrivateTrainingInviteTemplate({
     </div>
 
     <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 16px; margin: 20px 0;">
-      <p style="margin: 0 0 6px 0; font-weight: 700; color: #166534; font-size: 14px;">🎙️ Browser-Based Virtual Classroom:</p>
+      <p style="margin: 0 0 6px 0; font-weight: 700; color: #166534; font-size: 14px;">Virtual Classroom Access:</p>
       <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">
-        This session takes place directly inside your web browser with zero software downloads required. Simply log in with your official NAFDAC credentials and click below to enter.
+        This session takes place directly inside your web browser. No software installation is required. Simply log in with your official NAFDAC credentials and click below to enter.
       </p>
     </div>
 
     <p style="font-size: 13px; color: #64748b; line-height: 1.5; margin: 24px 0 0 0;">
       Kind regards,<br/>
-      <strong>NAFDAC Quality Management System Directorate</strong>
+      <strong>Directorate of Quality Management Systems</strong>
     </p>
   `
-  return getBaseTemplate(`Private Live Training Invitation: ${sessionTitle}`, content, { text: 'Log In & Enter Virtual Classroom ↗', url: classroomUrl })
+  return getBaseTemplate(`Private Live Training Invitation: ${sessionTitle}`, content, { text: 'Log In & Enter Virtual Classroom', url: classroomUrl })
 }
 
 export function newLearnerPrivateTrainingInviteTemplate({
@@ -462,21 +462,21 @@ export function newLearnerPrivateTrainingInviteTemplate({
   const content = `
     <div style="text-align: center; margin-bottom: 20px;">
       <span style="background-color: #ecfdf5; color: #065f46; display: inline-block; padding: 6px 16px; border-radius: 20px; font-weight: 800; font-size: 13px; border: 1px solid #a7f3d0; letter-spacing: 0.05em; text-transform: uppercase;">
-        🌟 Official Invitation &amp; Account Activation
+        Official Invitation &amp; Account Activation
       </span>
     </div>
 
     <p style="font-size: 16px; margin: 0 0 16px 0;">Dear <strong>${userName}</strong>,</p>
 
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 20px 0; color: #334155;">
-      You have been officially invited to attend a specialized, private live training session on the <strong>NAFDAC QMS Academy Portal</strong>:
+      You have been officially invited to attend a live training session on the <strong>NAFDAC QMS Academy Portal</strong>:
     </p>
 
     <div style="background-color: #f8fafc; border-left: 5px solid ${NAFDAC_GOLD}; padding: 18px 20px; margin: 20px 0; border-radius: 0 8px 8px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
       <p style="margin: 0 0 4px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: #64748b;">${courseTitle}</p>
       <h3 style="margin: 0; color: #0f172a; font-size: 18px; line-height: 1.4;">${sessionTitle}</h3>
       <p style="margin: 8px 0 0 0; color: #475569; font-size: 14px;">
-        📅 <strong>${dateStr} at ${timeStr} (${timezone})</strong>
+        Date and Time: <strong>${dateStr} at ${timeStr} (${timezone})</strong>
       </p>
       ${trainerName ? `<p style="margin: 4px 0 0 0; color: #64748b; font-size: 13px;">Lead Trainer: <strong>${trainerName}</strong></p>` : ''}
     </div>
@@ -491,7 +491,7 @@ export function newLearnerPrivateTrainingInviteTemplate({
 
     <div style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 20px; margin: 24px 0;">
       <h4 style="margin: 0 0 14px 0; color: ${NAFDAC_BLUE}; font-size: 15px; border-bottom: 1.5px solid #dbeafe; padding-bottom: 8px;">
-        🚀 First-Time Login &amp; Activation Steps
+        First-Time Login &amp; Activation Steps
       </h4>
       
       <div style="margin-bottom: 14px;">
@@ -499,7 +499,7 @@ export function newLearnerPrivateTrainingInviteTemplate({
           Step 1: Set Up Your Account Password
         </p>
         <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">
-          Click the green button below: <strong>&quot;Activate Account &amp; Join Session&quot;</strong>.
+          Click the button below: <strong>&quot;Activate Account &amp; Join Session&quot;</strong>.
           <br/>Enter your official email <code>${userEmail}</code>, verify via magic link or set your personal password.
         </p>
       </div>
@@ -515,20 +515,20 @@ export function newLearnerPrivateTrainingInviteTemplate({
 
       <div>
         <p style="margin: 0 0 4px 0; font-weight: 700; color: #1e3a8a; font-size: 14px;">
-          Step 3: WebRTC In-Browser Technology
+          Step 3: Browser Access
         </p>
         <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">
-          No app installations required. Works immediately on Google Chrome, Microsoft Edge, Safari, or Firefox.
+          No app installations required. Compatible with Google Chrome, Microsoft Edge, Safari, or Firefox.
         </p>
       </div>
     </div>
 
     <p style="font-size: 13px; color: #64748b; line-height: 1.5; margin: 24px 0 0 0;">
       Kind regards,<br/>
-      <strong>NAFDAC Quality Management System Directorate</strong>
+      <strong>Directorate of Quality Management Systems</strong>
     </p>
   `
-  return getBaseTemplate(`Welcome & Private Training Invitation: ${sessionTitle}`, content, { text: 'Activate Account & Join Session 🚀', url: loginUrl })
+  return getBaseTemplate(`Welcome & Private Training Invitation: ${sessionTitle}`, content, { text: 'Activate Account & Join Session', url: loginUrl })
 }
 
 export function sessionStartedLiveInviteTemplate({
@@ -547,13 +547,13 @@ export function sessionStartedLiveInviteTemplate({
   const content = `
     <div style="background-color: #fef2f2; border: 2px solid #ef4444; border-radius: 8px; padding: 16px; margin-bottom: 20px; text-align: center;">
       <span style="display: inline-block; background-color: #dc2626; color: #ffffff; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;">
-        🔴 Live Now In Session
+        Live Session In Progress
       </span>
       <h2 style="margin: 0; color: #991b1b; font-size: 20px; font-weight: 800;">
         The Instructor Has Started the Meeting
       </h2>
       <p style="margin: 6px 0 0 0; color: #7f1d1d; font-size: 13px;">
-        Your private training session is live right now. Click below to enter immediately.
+        Your live training session is active right now. Click below to enter the classroom.
       </p>
     </div>
 
@@ -561,9 +561,9 @@ export function sessionStartedLiveInviteTemplate({
     <p>The interactive virtual classroom for <strong>${sessionTitle}</strong> (Course: <em>${courseTitle}</em>) has just been started by the instructor <strong>${trainerName || 'QMS Lead Officer'}</strong>.</p>
     
     <div style="background-color: #f8fafc; border-left: 4px solid #dc2626; padding: 16px; margin: 20px 0; border-radius: 0 6px 6px 0;">
-      <h3 style="margin: 0; color: #0f172a; font-size: 16px;">🎙️ ${sessionTitle}</h3>
+      <h3 style="margin: 0; color: #0f172a; font-size: 16px;">${sessionTitle}</h3>
       <p style="margin: 6px 0 0 0; color: #475569; font-size: 13px;">
-        Classroom technology: <strong>In-Browser WebRTC</strong> (No app downloads required).
+        Classroom access: <strong>Web Browser</strong> (No application download required).
       </p>
     </div>
 
@@ -576,7 +576,7 @@ export function sessionStartedLiveInviteTemplate({
       <strong>National Agency for Food and Drug Administration and Control (NAFDAC)</strong>
     </p>
   `
-  return getBaseTemplate(`🔴 LIVE NOW: ${sessionTitle} Has Started!`, content, { text: 'Join Live Classroom Now 🚀', url: classroomUrl })
+  return getBaseTemplate(`Live Session Commenced: ${sessionTitle}`, content, { text: 'Join Live Classroom', url: classroomUrl })
 }
 
 export function publicSessionStartedBroadcastTemplate({
@@ -595,7 +595,7 @@ export function publicSessionStartedBroadcastTemplate({
   const content = `
     <div style="background-color: #ecfdf5; border: 2px solid ${NAFDAC_GREEN}; border-radius: 8px; padding: 16px; margin-bottom: 20px; text-align: center;">
       <span style="display: inline-block; background-color: #059669; color: #ffffff; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;">
-        🔴 Public Masterclass Live Now
+        Live Training Session In Progress
       </span>
       <h2 style="margin: 0; color: #065f46; font-size: 20px; font-weight: 800;">
         Live Training Session in Progress
@@ -609,7 +609,7 @@ export function publicSessionStartedBroadcastTemplate({
     <p>A live public training session has just started on the NAFDAC QMS Training Portal:</p>
     
     <div style="background-color: #f0fdf4; border-left: 4px solid ${NAFDAC_GREEN}; padding: 16px; margin: 20px 0; border-radius: 0 6px 6px 0;">
-      <h3 style="margin: 0; color: #065f46; font-size: 17px;">🎙️ ${sessionTitle}</h3>
+      <h3 style="margin: 0; color: #065f46; font-size: 17px;">${sessionTitle}</h3>
       <p style="margin: 6px 0 0 0; color: #475569; font-size: 13px;">
         Course: <strong>${courseTitle}</strong> | Facilitator: <strong>${trainerName || 'QMS Lead Officer'}</strong>
       </p>
@@ -624,7 +624,7 @@ export function publicSessionStartedBroadcastTemplate({
       <strong>National Agency for Food and Drug Administration and Control (NAFDAC)</strong>
     </p>
   `
-  return getBaseTemplate(`🔴 LIVE NOW: ${sessionTitle} is in Session!`, content, { text: 'Join Live Masterclass 🚀', url: classroomUrl })
+  return getBaseTemplate(`Live Session In Progress: ${sessionTitle}`, content, { text: 'Join Live Training Session', url: classroomUrl })
 }
 
 export function publicSessionScheduledAnnouncementTemplate({
@@ -649,10 +649,10 @@ export function publicSessionScheduledAnnouncementTemplate({
     <p>Dear <strong>${userName}</strong>,</p>
     <p>A new live public training course has been scheduled on the NAFDAC QMS Academy:</p>
     <div style="background-color: #f0fdf4; border-left: 4px solid ${NAFDAC_GREEN}; padding: 16px; margin: 20px 0; border-radius: 0 6px 6px 0;">
-      <h3 style="margin: 0; color: #065f46; font-size: 18px;">🎙️ ${sessionTitle}</h3>
+      <h3 style="margin: 0; color: #065f46; font-size: 18px;">${sessionTitle}</h3>
       <p style="margin: 6px 0 0 0; color: #475569; font-size: 14px;">Course: <strong>${courseTitle}</strong></p>
       <p style="margin: 4px 0 0 0; color: #0f172a; font-weight: 700; font-size: 14px;">
-        📅 ${startsAt.toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (${timezone})
+        Date and Time: <strong>${startsAt.toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (${timezone})</strong>
       </p>
       ${trainerName ? `<p style="margin: 4px 0 0 0; color: #64748b; font-size: 13px;">Lead Trainer: <strong>${trainerName}</strong></p>` : ''}
     </div>
@@ -660,5 +660,66 @@ export function publicSessionScheduledAnnouncementTemplate({
   `
   return getBaseTemplate(`Scheduled: ${sessionTitle}`, content, { text: 'View Live Session Details', url: classroomUrl })
 }
+
+export function incompleteCourseCertificateNoticeTemplate({
+  userName,
+  courseTitle,
+  courseUrl,
+  missingDetails,
+}: {
+  userName: string
+  courseTitle: string
+  courseUrl: string
+  missingDetails?: string
+}) {
+  const content = `
+    <div style="text-align: center; margin-bottom: 24px;">
+      <div style="background-color: #fffbeb; color: #b45309; display: inline-block; padding: 8px 20px; border-radius: 24px; font-weight: 800; font-size: 13px; border: 1px solid #fde68a; letter-spacing: 0.5px;">
+        ACTION REQUIRED: TRAINING COMPLETION PENDING
+      </div>
+    </div>
+
+    <p style="font-size: 16px; margin: 0 0 16px 0;">Dear <strong>${userName}</strong>,</p>
+
+    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 20px 0; color: #334155;">
+      During an automated compliance audit by the NAFDAC Quality Management System (QMS) Secretariat, our verification system noted that your training in the following accredited course has uncompleted requirements:
+    </p>
+
+    <div style="background-color: #f8fafc; border-left: 5px solid ${NAFDAC_GOLD}; padding: 18px 20px; margin: 24px 0; border-radius: 0 8px 8px 0; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+      <p style="margin: 0 0 4px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: #854d0e;">Accredited Course</p>
+      <h3 style="margin: 0; color: #0f172a; font-size: 18px; line-height: 1.4;">${courseTitle}</h3>
+      ${missingDetails ? `<p style="margin: 8px 0 0 0; color: #b45309; font-size: 13px; font-weight: 600;">Pending: ${missingDetails}</p>` : ''}
+    </div>
+
+    <div style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 18px; margin: 24px 0;">
+      <h4 style="margin: 0 0 8px 0; color: #1e40af; font-size: 15px;">Institutional Compliance Requirement:</h4>
+      <p style="margin: 0; font-size: 14px; color: #334155; line-height: 1.6;">
+        Under statutory NAFDAC Quality Management System regulations and ISO 9001:2015 audit standards, official certificates are valid only upon <strong>100% completion of all syllabus modules, lessons, and passing the final assessment</strong>.
+      </p>
+      <p style="margin: 10px 0 0 0; font-size: 14px; color: #334155; line-height: 1.6;">
+        If you previously received a preliminary certificate notification, please note that your certificate has been placed on <strong>pending hold</strong> until all modules and assessments are finished.
+      </p>
+    </div>
+
+    <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 16px; margin: 24px 0;">
+      <p style="margin: 0 0 6px 0; font-weight: 700; color: #166534; font-size: 14px;">How to Access Your Official Certificate:</p>
+      <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">
+        Please click the green <strong>"Resume & Complete Course"</strong> button below to return to your course, finish all remaining module lessons, and submit your final assessment. Once all requirements are fulfilled, your official Certificate of Completion will be immediately certified, active, and accessible in your portal.
+      </p>
+    </div>
+
+    <p style="font-size: 13px; color: #64748b; line-height: 1.5; margin: 24px 0 0 0;">
+      Directorate of Quality Management Systems (QMS)<br/>
+      <strong>National Agency for Food and Drug Administration and Control (NAFDAC)</strong>
+    </p>
+  `
+  return getBaseTemplate(
+    `Action Required: Complete ${courseTitle} to Access Certificate`,
+    content,
+    { text: 'Resume & Complete Course', url: courseUrl }
+  )
+}
+
+
 
 

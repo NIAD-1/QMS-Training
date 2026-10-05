@@ -53,7 +53,7 @@ export function UserAdminActions({ user }: Props) {
           className="button-secondary"
           style={{ minHeight: '2.4rem', padding: '0.4rem 0.9rem', fontSize: '0.85rem' }}
         >
-          ✏️ Edit Profile & Group
+          Edit Profile & Group
         </button>
 
         {showRoleSelect ? (

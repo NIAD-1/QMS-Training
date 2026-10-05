@@ -34,7 +34,7 @@ export default async function CertificatesPage() {
               className="button-secondary"
               style={{ padding: '0.45rem 1rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', textDecoration: 'none' }}
             >
-              👁️ Admin Preview: Certificate Template
+              Admin Preview: Certificate Template
             </a>
           </div>
         )}

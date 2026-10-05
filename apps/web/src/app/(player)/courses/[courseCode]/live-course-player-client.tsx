@@ -148,7 +148,7 @@ export function LiveCoursePlayerClient({
               gap: '0.4rem',
             }}
           >
-            <span>🎙️</span> Virtual Classroom
+            Virtual Classroom
           </button>
 
           {(hasSupplementaryMaterials || hasAssessments) && (
@@ -169,7 +169,7 @@ export function LiveCoursePlayerClient({
                 gap: '0.4rem',
               }}
             >
-              <span>📚</span> Handouts &amp; Assessments
+              Handouts &amp; Assessments
             </button>
           )}
 
@@ -187,7 +187,7 @@ export function LiveCoursePlayerClient({
                 textDecoration: 'none',
               }}
             >
-              ⚙️ Studio Settings ↗
+              Studio Settings ↗
             </Link>
           )}
         </div>
@@ -207,7 +207,7 @@ export function LiveCoursePlayerClient({
           </div>
         ) : (
           <div style={{ maxWidth: '720px', margin: '4rem auto', padding: '2.5rem', backgroundColor: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 8px 30px rgba(0,0,0,0.04)', textAlign: 'center' }}>
-            <div style={{ fontSize: '3.5rem', marginBottom: '0.75rem' }}>🎙️</div>
+            <div style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '0.75rem', color: '#64748b' }}>Virtual Classroom</div>
             <span style={{ backgroundColor: '#ecfdf5', color: '#0f5132', fontSize: '0.75rem', fontWeight: 800, padding: '0.25rem 0.75rem', borderRadius: '999px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               Live Virtual Classroom Lobby
             </span>
@@ -221,7 +221,7 @@ export function LiveCoursePlayerClient({
             {isHost ? (
               <div style={{ backgroundColor: '#f0fdf4', border: '1.5px solid #a7f3d0', borderRadius: '12px', padding: '1.5rem', marginBottom: '1.5rem' }}>
                 <div style={{ fontWeight: 800, color: '#064e3b', fontSize: '1rem', marginBottom: '0.35rem' }}>
-                  👑 Host Notice: No Live Session Scheduled Yet
+                  Notice: No Live Session Scheduled Yet
                 </div>
                 <p style={{ color: '#047857', fontSize: '0.85rem', margin: '0 0 1.25rem 0' }}>
                   As a Course Organizer, visit the Course Studio to set the date, time, and meeting room platform for this webinar.
@@ -247,7 +247,7 @@ export function LiveCoursePlayerClient({
               </div>
             ) : (
               <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.5rem', color: '#475569', fontSize: '0.9rem' }}>
-                <span style={{ fontSize: '1.2rem', marginRight: '0.5rem' }}>📅</span>
+                
                 The live session date will be announced shortly. You will receive an official notification and email invite once the classroom opens.
               </div>
             )}

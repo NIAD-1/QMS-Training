@@ -41,7 +41,7 @@ export default async function MandatoryTrainingPage() {
             <section className="training-section">
               <h3 className="training-section-head">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z" /></svg>
-                Mandatory — {mandatory.length} course{mandatory.length !== 1 ? 's' : ''}
+                Mandatory ({mandatory.length} course{mandatory.length !== 1 ? 's' : ''})
               </h3>
               <div className="training-list">
                 {mandatory.map((item) => (
@@ -65,10 +65,10 @@ export default async function MandatoryTrainingPage() {
                         </span>
                       )}
                       {item.isExpired && item.status !== 'COMPLETED' && (
-                        <span className="training-expired">⚠ Expired</span>
+                        <span className="training-expired">Expired</span>
                       )}
                       {item.completedLabel && (
-                        <span className="training-completed">✓ {item.completedLabel}</span>
+                        <span className="training-completed">{item.completedLabel}</span>
                       )}
                     </div>
 
@@ -94,7 +94,7 @@ export default async function MandatoryTrainingPage() {
           {optional.length > 0 && (
             <section className="training-section">
               <h3 className="training-section-head">
-                Optional — {optional.length} course{optional.length !== 1 ? 's' : ''}
+                Optional ({optional.length} course{optional.length !== 1 ? 's' : ''})
               </h3>
               <div className="training-list">
                 {optional.map((item) => (

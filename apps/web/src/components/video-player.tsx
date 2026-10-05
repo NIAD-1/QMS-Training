@@ -131,8 +131,8 @@ export function VideoPlayer({
                   style={{
                     fontSize: '0.75rem',
                     padding: '0.25rem 0.6rem',
-                    background: 'rgba(255,255,255,0.9)',
-                    backdropFilter: 'blur(4px)',
+                    background: '#ffffff',
+                    border: '1px solid #cbd5e1',
                   }}
                 >
                   Open in Stream ↗

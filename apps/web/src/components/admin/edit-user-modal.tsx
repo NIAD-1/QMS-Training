@@ -92,7 +92,6 @@ export function EditUserModal({ user, isOpen, onClose }: Props) {
         right: 0,
         bottom: 0,
         background: 'rgba(15, 23, 42, 0.65)',
-        backdropFilter: 'blur(4px)',
         zIndex: 9999,
         display: 'flex',
         alignItems: 'center',
@@ -114,7 +113,7 @@ export function EditUserModal({ user, isOpen, onClose }: Props) {
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
           <div>
-            <h3 style={{ margin: 0, fontSize: '1.25rem', color: '#0f172a' }}>✏️ Edit Staff Profile & Group</h3>
+            <h3 style={{ margin: 0, fontSize: '1.25rem', color: '#0f172a' }}>Edit Staff Profile & Group</h3>
             <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.82rem', color: '#64748b' }}>
               Update staff details, role, or assign to a Directorate / Cohort group.
             </p>
@@ -142,7 +141,7 @@ export function EditUserModal({ user, isOpen, onClose }: Props) {
 
         {error && (
           <div style={{ padding: '0.75rem 1rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', color: '#991b1b', fontSize: '0.85rem', marginBottom: '1rem' }}>
-            ⚠️ {error}
+            {error}
           </div>
         )}
 
@@ -214,10 +213,10 @@ export function EditUserModal({ user, isOpen, onClose }: Props) {
             >
               {NAFDAC_DIRECTORATES.map((dept) => (
                 <option key={dept} value={dept}>
-                  🏛️ {formatDirectorateName(dept)}
+                  {formatDirectorateName(dept)}
                 </option>
               ))}
-              <option value="CUSTOM">➕ Custom Training Group / Cohort...</option>
+              <option value="CUSTOM">Custom Training Group / Cohort...</option>
             </select>
 
             {selectedDept === 'CUSTOM' && (
@@ -283,8 +282,8 @@ export function EditUserModal({ user, isOpen, onClose }: Props) {
                   background: '#ffffff',
                 }}
               >
-                <option value="ACTIVE">🟢 Active</option>
-                <option value="INACTIVE">🔴 Inactive</option>
+                <option value="ACTIVE">Active</option>
+                <option value="INACTIVE">Inactive</option>
               </select>
             </div>
           </div>

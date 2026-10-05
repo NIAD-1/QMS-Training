@@ -63,11 +63,11 @@ export default async function ReportingPage() {
                 <div style={{ flex: '1 1 200px' }}>
                   <h4 style={{ margin: '0 0 0.25rem 0', fontSize: '0.95rem', color: '#0f172a', fontWeight: 700 }}>{formatDirectorateName(dept.department)}</h4>
                   <div style={{ display: 'flex', gap: '0.75rem', fontSize: '0.78rem', color: '#64748b', flexWrap: 'wrap' }}>
-                    <span>👥 {dept.users} staff</span>
-                    <span>📝 {dept.totalAttempts} test{dept.totalAttempts !== 1 ? 's' : ''}</span>
+                    <span>{dept.users} Officers</span>
+                    <span>{dept.totalAttempts} Assessment{dept.totalAttempts !== 1 ? 's' : ''}</span>
                     {dept.totalAttempts > 0 && (
                       <span style={{ color: dept.avgScore >= 80 ? '#059669' : '#d97706', fontWeight: 600 }}>
-                        🎯 Avg Score: {dept.avgScore}% ({dept.passRate}% pass)
+                        Average Score: {dept.avgScore}% ({dept.passRate}% pass rate)
                       </span>
                     )}
                   </div>

@@ -92,7 +92,7 @@ export default async function AssessmentEvidencePage() {
                       <strong>{attempt.user?.name || 'Unknown User'}</strong>
                       <span className="stage-meta">({attempt.user?.email || 'N/A'})</span>
                       <span style={{ background: '#f1f5f9', color: '#334155', border: '1px solid #e2e8f0', padding: '0.12rem 0.5rem', borderRadius: '4px', fontSize: '0.72rem', fontWeight: 600 }}>
-                        🏛️ {formatDirectorateName(attempt.user?.department)}
+                        {formatDirectorateName(attempt.user?.department)}
                       </span>
                     </div>
                     <p className="stage-meta" style={{ marginTop: '0.2rem' }}>

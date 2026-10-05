@@ -64,6 +64,33 @@ function getSafeEmbedUrl(url: string | null): string | null {
   return trimmed
 }
 
+// Configures and optimizes embedded Jitsi Meet (NAFDAC RTC) rooms
+function buildJitsiEmbedUrl(rawUrl: string, displayName: string): string {
+  if (!rawUrl) return ''
+  const [base, hash] = rawUrl.split('#')
+  const existingParams = hash ? hash.split('&') : []
+
+  const defaultParams = [
+    `userInfo.displayName="${encodeURIComponent(displayName || 'NAFDAC Officer')}"`,
+    'config.prejoinPageEnabled=false',
+    'config.startWithAudioMuted=true',
+    'config.startWithVideoMuted=false',
+    'config.disableDeepLinking=true',
+    'config.requireDisplayName=false',
+    'interfaceConfig.SHOW_JITSI_WATERMARK=false',
+    'interfaceConfig.SHOW_WATERMARK_FOR_GUESTS=false',
+    'interfaceConfig.APP_NAME="NAFDAC QMS Live Classroom"',
+  ]
+
+  const existingKeys = new Set(existingParams.map((p) => p.split('=')[0]))
+  const finalParams = [
+    ...defaultParams.filter((p) => !existingKeys.has(p.split('=')[0])),
+    ...existingParams,
+  ]
+
+  return `${base}#${finalParams.join('&')}`
+}
+
 export function LiveClassroomView({
   session,
   currentUserId,
@@ -77,16 +104,18 @@ export function LiveClassroomView({
   const [hasEvaluation, setHasEvaluation] = useState(Boolean(session.evaluation))
   const [activeTab, setActiveTab] = useState<'chat' | 'attendance' | 'info'>('chat')
   const [actionMessage, setActionMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [copiedCode, setCopiedCode] = useState(false)
+  const [copiedLink, setCopiedLink] = useState(false)
+  const [isStartingLive, setIsStartingLive] = useState(false)
   const [isPending, startTransition] = useTransition()
 
   const commentInputRef = useRef<HTMLInputElement>(null)
   const attendanceInputRef = useRef<HTMLInputElement>(null)
 
-  // ── PRIVATE ACCESS LOCK SCREEN ──────────────────────────────────────────────
+  // Private access lock screen
   if (!session.hasAccess) {
     return (
       <div style={{ maxWidth: '640px', margin: '4rem auto', padding: '2.5rem', background: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 8px 30px rgba(0,0,0,0.06)', textAlign: 'center' }}>
-        <div style={{ fontSize: '3.5rem', marginBottom: '1rem' }}>🔒</div>
         <span style={{ background: '#fef2f2', color: '#991b1b', fontSize: '0.75rem', fontWeight: 800, padding: '0.25rem 0.75rem', borderRadius: '999px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
           Private Live Session
         </span>
@@ -94,7 +123,7 @@ export function LiveClassroomView({
           {session.title}
         </h2>
         <p style={{ color: '#64748b', fontSize: '0.92rem', lineHeight: 1.6, marginBottom: '2rem' }}>
-          This QMS training classroom is restricted to privately invited staff. Please enter the Invite Code sent to your official NAFDAC email to unlock access.
+          This QMS training classroom is restricted to authorized officers. Please enter the Invite Code sent to your official NAFDAC email to unlock access.
         </p>
 
         {actionMessage && (
@@ -139,7 +168,7 @@ export function LiveClassroomView({
     )
   }
 
-  // ── COMMENT SUBMISSION ──────────────────────────────────────────────────────
+  // Comment submission
   function handleCommentSubmit(formData: FormData) {
     const text = (formData.get('content') as string)?.trim()
     if (!text) return
@@ -164,14 +193,14 @@ export function LiveClassroomView({
     })
   }
 
-  // ── ATTENDANCE SUBMISSION ───────────────────────────────────────────────────
+  // Attendance submission
   function handleAttendanceSubmit(formData: FormData) {
     setActionMessage(null)
     startTransition(async () => {
       const res = await submitSessionAttendanceAction(session.id, session.courseId, formData)
       if (res.success) {
         setHasAttended(true)
-        setActionMessage({ type: 'success', text: '✅ Attendance verified and recorded in ISO audit log!' })
+        setActionMessage({ type: 'success', text: 'Attendance verified and recorded in compliance audit log.' })
         if (attendanceInputRef.current) attendanceInputRef.current.value = ''
       } else {
         setActionMessage({ type: 'error', text: res.message || 'Incorrect attendance code.' })
@@ -179,21 +208,21 @@ export function LiveClassroomView({
     })
   }
 
-  // ── EVALUATION SUBMISSION ───────────────────────────────────────────────────
+  // Evaluation submission
   function handleEvaluationSubmit(formData: FormData) {
     setActionMessage(null)
     startTransition(async () => {
       const res = await submitTrainerEvaluationAction(session.id, session.courseId, formData)
       if (res.success) {
         setHasEvaluation(true)
-        setActionMessage({ type: 'success', text: '⭐ Evaluation submitted successfully. Thank you!' })
+        setActionMessage({ type: 'success', text: 'Evaluation submitted successfully.' })
       } else {
         setActionMessage({ type: 'error', text: res.message || 'Please complete all ratings.' })
       }
     })
   }
 
-  // ── REGISTRATION HANDLER ───────────────────────────────────────────────────
+  // Registration handler
   function handleRegister() {
     setActionMessage(null)
     startTransition(async () => {
@@ -208,9 +237,6 @@ export function LiveClassroomView({
   }
 
   const isHost = currentUserRole === 'ADMIN' || currentUserRole === 'SUPERVISOR' || session.createdById === currentUserId
-  const [copiedCode, setCopiedCode] = useState(false)
-  const [copiedLink, setCopiedLink] = useState(false)
-  const [isStartingLive, setIsStartingLive] = useState(false)
 
   function handleStartMeeting() {
     setActionMessage(null)
@@ -254,19 +280,23 @@ export function LiveClassroomView({
   // Video embed determination
   const liveStreamEmbed = getSafeEmbedUrl(session.liveStreamUrl)
   const recordingEmbed = getSafeEmbedUrl(session.recordingEmbedUrl || session.recordingUrl)
-  const jitsiUrl = session.joinUrl || session.teamsJoinUrl
+  const isTeamsUrl = Boolean(
+    (session.teamsJoinUrl && session.teamsJoinUrl.includes('teams.microsoft.com')) ||
+    (session.joinUrl && session.joinUrl.includes('teams.microsoft.com'))
+  )
+  const jitsiUrl = !isTeamsUrl ? (session.joinUrl || session.teamsJoinUrl) : null
 
   return (
-    <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '1.5rem', fontFamily: 'Inter, system-ui, sans-serif' }}>
-      {/* ── ORGANIZER / HOST COMMAND CENTER ── */}
+    <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '1.5rem', fontFamily: 'inherit' }}>
+      {/* Host Session Controls */}
       {isHost && (
         <div style={{
-          background: 'linear-gradient(135deg, #064e3b 0%, #022c22 100%)',
+          background: '#064e3b',
           borderRadius: '14px',
           padding: '1.1rem 1.4rem',
           marginBottom: '1.25rem',
           color: '#ffffff',
-          boxShadow: '0 4px 14px rgba(6, 78, 59, 0.25)',
+          boxShadow: '0 4px 14px rgba(6, 78, 59, 0.15)',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -276,9 +306,8 @@ export function LiveClassroomView({
         }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '1.2rem' }}>👑</span>
               <strong style={{ fontSize: '1rem', letterSpacing: '0.01em' }}>
-                Organizer &amp; Host Command Center
+                Host Session Controls
               </strong>
               <span style={{
                 fontSize: '0.72rem',
@@ -288,7 +317,7 @@ export function LiveClassroomView({
                 background: '#10b981',
                 color: '#022c22',
               }}>
-                Logged in as {currentUserRole}
+                Role: {currentUserRole}
               </span>
               <span style={{
                 fontSize: '0.72rem',
@@ -298,11 +327,11 @@ export function LiveClassroomView({
                 background: 'rgba(255,255,255,0.15)',
                 color: '#e2e8f0',
               }}>
-                👥 {session.registrationCount ?? 0} Registered Attendees
+                {session.registrationCount ?? 0} Registered Attendees
               </span>
             </div>
             <p style={{ margin: '0.35rem 0 0', fontSize: '0.82rem', color: '#a7f3d0' }}>
-              You have host privileges. Start the session to broadcast live alerts, or share the official attendance code below with participants.
+              Start the session to notify registered attendees, or share the official attendance code below with participants.
             </p>
           </div>
 
@@ -334,7 +363,7 @@ export function LiveClassroomView({
                     cursor: 'pointer',
                   }}
                 >
-                  {copiedCode ? '✓ Copied' : 'Copy'}
+                  {copiedCode ? 'Copied' : 'Copy'}
                 </button>
               </div>
             )}
@@ -353,7 +382,7 @@ export function LiveClassroomView({
                 cursor: 'pointer',
               }}
             >
-              {copiedLink ? '✓ Link Copied' : '🔗 Copy Join Link'}
+              {copiedLink ? 'Link Copied' : 'Copy Join Link'}
             </button>
 
             {!isCompleted && (
@@ -362,7 +391,7 @@ export function LiveClassroomView({
                 onClick={handleStartMeeting}
                 disabled={isStartingLive}
                 style={{
-                  background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+                  background: '#dc2626',
                   color: '#ffffff',
                   border: 'none',
                   borderRadius: '8px',
@@ -370,13 +399,13 @@ export function LiveClassroomView({
                   fontSize: '0.85rem',
                   fontWeight: 800,
                   cursor: isStartingLive ? 'not-allowed' : 'pointer',
-                  boxShadow: '0 2px 8px rgba(239, 68, 68, 0.4)',
+                  boxShadow: '0 2px 8px rgba(220, 38, 38, 0.3)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.45rem',
                 }}
               >
-                {isStartingLive ? '🚀 Pinging Attendees...' : '🎙️ Start Meeting as Host'}
+                {isStartingLive ? 'Notifying Attendees...' : 'Start Session as Host'}
               </button>
             )}
           </div>
@@ -397,7 +426,7 @@ export function LiveClassroomView({
             </h1>
             {session.visibility === 'PRIVATE' && (
               <span style={{ background: '#fef2f2', color: '#991b1b', fontSize: '0.72rem', fontWeight: 800, padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
-                🔒 Private Session
+                Private Session
               </span>
             )}
             <span style={{
@@ -408,7 +437,7 @@ export function LiveClassroomView({
               padding: '0.2rem 0.55rem',
               borderRadius: '6px',
             }}>
-              {isCompleted ? '● Replay Available' : isCancelled ? '● Cancelled' : '● Live Classroom'}
+              {isCompleted ? 'Replay Available' : isCancelled ? 'Cancelled' : 'Live Classroom'}
             </span>
           </div>
         </div>
@@ -417,7 +446,7 @@ export function LiveClassroomView({
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           {hasAttended && (
             <span style={{ background: '#ecfdf5', color: '#065f46', fontSize: '0.82rem', fontWeight: 800, padding: '0.4rem 0.8rem', borderRadius: '8px', border: '1px solid #a7f3d0' }}>
-              ✓ Attendance Verified
+              Attendance Verified
             </span>
           )}
           {!isRegistered && !isCompleted && (
@@ -458,14 +487,13 @@ export function LiveClassroomView({
               />
             ) : isCompleted ? (
               <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#fff', padding: '2rem', textAlign: 'center' }}>
-                <span style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>📼</span>
                 <h3 style={{ margin: '0 0 0.5rem 0', fontWeight: 700 }}>Session Completed</h3>
                 <p style={{ color: '#94a3b8', fontSize: '0.9rem', maxWidth: '420px', margin: 0 }}>
                   The live session has ended. The verified recording will be available here once processed by the instructor.
                 </p>
               </div>
             ) : liveStreamEmbed ? (
-              /* 2. ACTIVE LIVE STREAM BROADCAST */
+              /* Live Stream Broadcast */
               <iframe
                 src={liveStreamEmbed}
                 title="Live Stream Broadcast"
@@ -473,17 +501,76 @@ export function LiveClassroomView({
                 allowFullScreen
                 style={{ width: '100%', height: '100%', border: 'none' }}
               />
+            ) : isTeamsUrl ? (
+              /* Dedicated Microsoft Teams Launch Panel */
+              <div
+                style={{
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#ffffff',
+                  padding: '2.5rem',
+                  textAlign: 'center',
+                  background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
+                }}
+              >
+                <div
+                  style={{
+                    width: '64px',
+                    height: '64px',
+                    borderRadius: '16px',
+                    backgroundColor: '#464eb8',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#ffffff',
+                    fontSize: '1.8rem',
+                    fontWeight: 900,
+                    marginBottom: '1.25rem',
+                    boxShadow: '0 4px 12px rgba(70, 78, 184, 0.35)',
+                  }}
+                >
+                  T
+                </div>
+                <h3 style={{ margin: '0 0 0.5rem 0', fontWeight: 800, fontSize: '1.35rem', color: '#ffffff' }}>
+                  Microsoft Teams Classroom
+                </h3>
+                <p style={{ color: '#94a3b8', fontSize: '0.92rem', maxWidth: '480px', margin: '0 0 1.5rem 0', lineHeight: 1.55 }}>
+                  This training masterclass is hosted in Microsoft Teams. Click below to launch Teams. Keep this academy window open to verify your attendance code and complete your session evaluation.
+                </p>
+                <a
+                  href={session.teamsJoinUrl || session.joinUrl || '#'}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    backgroundColor: '#464eb8',
+                    color: '#ffffff',
+                    fontWeight: 700,
+                    padding: '0.85rem 1.75rem',
+                    borderRadius: '8px',
+                    textDecoration: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    fontSize: '0.95rem',
+                    boxShadow: '0 4px 14px rgba(70, 78, 184, 0.4)',
+                  }}
+                >
+                  Launch Microsoft Teams Meeting
+                </a>
+              </div>
             ) : jitsiUrl ? (
-              /* 3. INTERACTIVE JITSI MEET ROOM */
+              /* Interactive NAFDAC RTC / Jitsi Meet Room */
               <iframe
-                src={`${jitsiUrl}#userInfo.displayName="${encodeURIComponent(currentUserName)}"`}
-                title="NAFDAC Virtual Classroom"
+                src={buildJitsiEmbedUrl(jitsiUrl, currentUserName)}
+                title="NAFDAC RTC Virtual Classroom"
                 allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write"
                 style={{ width: '100%', height: '100%', border: 'none' }}
               />
             ) : (
               <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#fff', padding: '2rem', textAlign: 'center' }}>
-                <span style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>🎙️</span>
                 <h3 style={{ margin: '0 0 0.5rem 0', fontWeight: 700 }}>Classroom Scheduled</h3>
                 <p style={{ color: '#94a3b8', fontSize: '0.9rem', maxWidth: '420px', margin: 0 }}>
                   Starts on {formatDate(session.startsAt)}. Join link will activate automatically.
@@ -512,7 +599,17 @@ export function LiveClassroomView({
                   rel="noreferrer"
                   style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f5132', textDecoration: 'none', background: '#ecfdf5', padding: '0.4rem 0.75rem', borderRadius: '6px', border: '1px solid #a7f3d0' }}
                 >
-                  ↗ Open in Full Tab
+                  Open in Full Tab
+                </a>
+              )}
+              {isTeamsUrl && (
+                <a
+                  href={session.teamsJoinUrl || session.joinUrl || '#'}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ fontSize: '0.8rem', fontWeight: 700, color: '#464eb8', textDecoration: 'none', background: '#eef2ff', padding: '0.4rem 0.75rem', borderRadius: '6px', border: '1px solid #c7d2fe' }}
+                >
+                  Open Teams Link
                 </a>
               )}
             </div>
@@ -538,7 +635,7 @@ export function LiveClassroomView({
                 cursor: 'pointer',
               }}
             >
-              💬 Q&amp;A &amp; Chat ({comments.length})
+              Q&amp;A &amp; Discussion ({comments.length})
             </button>
             <button
               type="button"
@@ -555,7 +652,7 @@ export function LiveClassroomView({
                 cursor: 'pointer',
               }}
             >
-              📝 Attendance {hasAttended && '✓'}
+              Attendance {hasAttended ? '(Verified)' : ''}
             </button>
             <button
               type="button"
@@ -572,7 +669,7 @@ export function LiveClassroomView({
                 cursor: 'pointer',
               }}
             >
-              ℹ️ Details
+              Session Details
             </button>
           </div>
 
@@ -590,7 +687,6 @@ export function LiveClassroomView({
               <div style={{ flex: 1, padding: '1rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {comments.length === 0 ? (
                   <div style={{ margin: 'auto', textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem' }}>
-                    <div style={{ fontSize: '2rem', marginBottom: '0.25rem' }}>💬</div>
                     No comments yet.<br />Ask a question or post a discussion note!
                   </div>
                 ) : (
@@ -656,7 +752,7 @@ export function LiveClassroomView({
 
                 {hasAttended ? (
                   <div style={{ padding: '0.75rem', background: '#ecfdf5', borderRadius: '8px', border: '1px solid #a7f3d0', textAlign: 'center' }}>
-                    <div style={{ color: '#065f46', fontWeight: 800, fontSize: '0.95rem' }}>✓ Attendance Recorded</div>
+                    <div style={{ color: '#065f46', fontWeight: 800, fontSize: '0.95rem' }}>Attendance Recorded</div>
                     <div style={{ fontSize: '0.75rem', color: '#047857', marginTop: '0.2rem' }}>
                       Timestamped and logged in your official NAFDAC training record.
                     </div>
@@ -688,7 +784,7 @@ export function LiveClassroomView({
                 </h4>
                 {hasEvaluation ? (
                   <div style={{ padding: '0.6rem', background: '#ecfdf5', borderRadius: '8px', color: '#065f46', fontSize: '0.82rem', fontWeight: 700, textAlign: 'center' }}>
-                    ⭐ Evaluation submitted. Thank you!
+                    Evaluation submitted. Thank you!
                   </div>
                 ) : (
                   <form action={handleEvaluationSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -697,11 +793,11 @@ export function LiveClassroomView({
                         Content Quality (1 to 5)
                       </label>
                       <select name="contentRating" defaultValue="5" style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem', background: '#fff' }}>
-                        <option value="5">⭐⭐⭐⭐⭐ 5 - Excellent</option>
-                        <option value="4">⭐⭐⭐⭐ 4 - Good</option>
-                        <option value="3">⭐⭐⭐ 3 - Average</option>
-                        <option value="2">⭐⭐ 2 - Poor</option>
-                        <option value="1">⭐ 1 - Unsatisfactory</option>
+                        <option value="5">5 - Excellent</option>
+                        <option value="4">4 - Good</option>
+                        <option value="3">3 - Average</option>
+                        <option value="2">2 - Poor</option>
+                        <option value="1">1 - Unsatisfactory</option>
                       </select>
                     </div>
 
@@ -710,11 +806,11 @@ export function LiveClassroomView({
                         Trainer Delivery (1 to 5)
                       </label>
                       <select name="trainerRating" defaultValue="5" style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem', background: '#fff' }}>
-                        <option value="5">⭐⭐⭐⭐⭐ 5 - Highly Engaging</option>
-                        <option value="4">⭐⭐⭐⭐ 4 - Good</option>
-                        <option value="3">⭐⭐⭐ 3 - Satisfactory</option>
-                        <option value="2">⭐⭐ 2 - Weak</option>
-                        <option value="1">⭐ 1 - Ineffective</option>
+                        <option value="5">5 - Highly Engaging</option>
+                        <option value="4">4 - Good</option>
+                        <option value="3">3 - Satisfactory</option>
+                        <option value="2">2 - Weak</option>
+                        <option value="1">1 - Ineffective</option>
                       </select>
                     </div>
 
@@ -723,11 +819,11 @@ export function LiveClassroomView({
                         Practical Usefulness on the Job
                       </label>
                       <select name="usefulnessRating" defaultValue="5" style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem', background: '#fff' }}>
-                        <option value="5">⭐⭐⭐⭐⭐ 5 - Directly Applicable</option>
-                        <option value="4">⭐⭐⭐⭐ 4 - Helpful</option>
-                        <option value="3">⭐⭐⭐ 3 - Somewhat Useful</option>
-                        <option value="2">⭐⭐ 2 - Not Very Relevant</option>
-                        <option value="1">⭐ 1 - Not Applicable</option>
+                        <option value="5">5 - Directly Applicable</option>
+                        <option value="4">4 - Helpful</option>
+                        <option value="3">3 - Somewhat Useful</option>
+                        <option value="2">2 - Not Very Relevant</option>
+                        <option value="1">1 - Not Applicable</option>
                       </select>
                     </div>
 

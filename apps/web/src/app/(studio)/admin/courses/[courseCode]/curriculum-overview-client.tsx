@@ -33,12 +33,13 @@ type Props = {
 export function CurriculumOverviewClient({ courseId, modules, canEdit = true }: Props) {
   const [selectedModuleFilter, setSelectedModuleFilter] = useState<string>('ALL')
 
+  const safeModules = Array.isArray(modules) ? modules : []
   const filteredModules =
     selectedModuleFilter === 'ALL'
-      ? modules
-      : modules.filter((m) => m.id === selectedModuleFilter)
+      ? safeModules
+      : safeModules.filter((m) => m?.id === selectedModuleFilter)
 
-  const totalLessons = modules.reduce((acc, m) => acc + m.lessons.length, 0)
+  const totalLessons = safeModules.reduce((acc, m) => acc + (m?.lessons?.length || 0), 0)
 
   const handleQuickAdd = (moduleId: string) => {
     window.dispatchEvent(

@@ -28,17 +28,16 @@ export default async function LiveTrainingPage() {
               Interactive Live Learning &amp; Webinars
             </p>
             <h1 style={{ fontSize: '2rem', fontWeight: 800, color: '#0f172a', margin: '0.3rem 0 0.5rem', letterSpacing: '-0.02em' }}>
-              🎙️ NAFDAC Virtual Classroom &amp; Live Training
+              NAFDAC Virtual Classroom and Live Training
             </h1>
             <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0, maxWidth: '750px', lineHeight: 1.6 }}>
-              Join scheduled live webinars, interactive Q&amp;A sessions, and workshops conducted by NAFDAC Quality Management System officers. Built directly into your browser with zero extra downloads.
+              Scheduled live webinars, interactive Q&amp;A sessions, and workshops conducted by NAFDAC Quality Management System facilitators.
             </p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#eff6ff', padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #bfdbfe' }}>
-            <span style={{ fontSize: '1.2rem' }}>🎓</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#f8fafc', padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
             <div>
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#1e40af', textTransform: 'uppercase' }}>Delivery Platform</div>
-              <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#1e3a8a' }}>NAFDAC Classroom (WebRTC)</div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Delivery Platform</div>
+              <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a' }}>NAFDAC Classroom (WebRTC)</div>
             </div>
           </div>
         </div>
@@ -46,17 +45,14 @@ export default async function LiveTrainingPage() {
 
       {/* Admin Quick Jump to Course Studio */}
       {isAdminOrSupervisor && (
-        <section style={{ backgroundColor: '#f0fdf4', borderRadius: '12px', border: '1.5px solid #bbf7d0', padding: '1.25rem 1.5rem', marginBottom: '2.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <span style={{ fontSize: '1.5rem' }}>⚙️</span>
-            <div>
-              <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: '#065f46' }}>
-                Course Studio Live Class Integration Active
-              </h4>
-              <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.82rem', color: '#047857' }}>
-                You can schedule and manage live classes directly inside the Course Studio for each individual course.
-              </p>
-            </div>
+        <section style={{ backgroundColor: '#f0fdf4', borderRadius: '8px', border: '1px solid #bbf7d0', padding: '1.25rem 1.5rem', marginBottom: '2.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+          <div>
+            <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: '#065f46' }}>
+              Course Studio Live Class Integration Active
+            </h4>
+            <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.82rem', color: '#047857' }}>
+              You can schedule and manage live classes directly inside the Course Studio for each individual course.
+            </p>
           </div>
           <Link
             href="/admin/courses"
@@ -73,31 +69,30 @@ export default async function LiveTrainingPage() {
               gap: '0.35rem',
             }}
           >
-            Manage Courses in Studio ↗
+            Manage Courses in Studio
           </Link>
         </section>
       )}
 
       {/* Upcoming Sessions List */}
       <section style={{ marginBottom: '3rem' }}>
-        <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          📅 Upcoming Live Sessions ({upcomingSessions.length})
+        <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', marginBottom: '1rem' }}>
+          Upcoming Live Sessions ({upcomingSessions.length})
         </h2>
 
         {upcomingSessions.length === 0 ? (
           <div style={{
-            padding: '3.5rem 2rem',
+            padding: '3rem 2rem',
             backgroundColor: '#ffffff',
-            borderRadius: '14px',
+            borderRadius: '8px',
             border: '1px dashed #cbd5e1',
             textAlign: 'center',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: '0.75rem',
+            gap: '0.5rem',
           }}>
-            <div style={{ fontSize: '2.8rem' }}>📅</div>
-            <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>
+            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
               No Live Sessions Currently Scheduled
             </h3>
             <p style={{ margin: 0, color: '#64748b', fontSize: '0.92rem', maxWidth: '480px', lineHeight: 1.6 }}>
@@ -105,7 +100,7 @@ export default async function LiveTrainingPage() {
             </p>
             {isAdminOrSupervisor && (
               <p style={{ margin: '0.5rem 0 0', fontSize: '0.88rem', color: '#0f5132', fontWeight: 700 }}>
-                💡 As an Administrator, you can schedule and manage live classes directly inside Course Studio.
+                Administrator Note: You can schedule and manage live classes directly inside Course Studio.
               </p>
             )}
           </div>
@@ -126,11 +121,11 @@ export default async function LiveTrainingPage() {
       {pastSessions.length > 0 && (
         <section>
           <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#64748b', marginBottom: '1rem' }}>
-            📁 Past Sessions &amp; Recordings ({pastSessions.length})
+            Past Sessions and Records ({pastSessions.length})
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {pastSessions.map((session) => (
-              <div key={session.id} style={{ padding: '1.25rem', backgroundColor: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+              <div key={session.id} style={{ padding: '1.25rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
                 <div>
                   <h4 style={{ margin: 0, fontSize: '1rem', color: '#0f172a' }}>{session.title}</h4>
                   <p style={{ margin: '0.25rem 0 0', fontSize: '0.8rem', color: '#64748b' }}>Conducted by {session.organizerName || 'Trainer'}</p>
@@ -139,7 +134,7 @@ export default async function LiveTrainingPage() {
                   href={`/dashboard/live/${session.id}`}
                   style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f5132', textDecoration: 'none', background: '#ecfdf5', padding: '0.45rem 0.9rem', borderRadius: '6px', border: '1px solid #a7f3d0' }}
                 >
-                  Watch Replay &amp; View Discussion 📺
+                  View Session Record and Discussion
                 </Link>
               </div>
             ))}

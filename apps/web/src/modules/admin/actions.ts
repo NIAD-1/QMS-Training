@@ -6,14 +6,14 @@ import crypto from 'crypto'
 
 import { prisma } from '@/lib/prisma'
 import { queueEmailNotification } from '@/modules/notifications/email-queue'
-import { courseAssignmentTemplate, bulkTrainingInviteTemplate } from '@/lib/email-templates'
+import { courseAssignmentTemplate, bulkTrainingInviteTemplate, incompleteCourseCertificateNoticeTemplate } from '@/lib/email-templates'
 import { requireRole } from '@/modules/auth/authorization'
 import { getCourseById } from '@/modules/courses/repository'
 import type { AssessmentStage, CourseStatus, CourseVisibility, LessonType } from '@/modules/courses/types'
 import { createNotification } from '@/modules/notifications/repository'
 import { validateInput, CreateCourseSchema } from '@/lib/validators'
 import { logAuditAction as logAuditEvent } from '@/modules/audit/actions'
-import { autoIssueCertificate } from '@/modules/learning/actions'
+import { autoIssueCertificate, verifyCourseCompletionCriteria } from '@/modules/learning/actions'
 import { createTrainingSessionAction } from '@/modules/live-training/actions'
 
 async function requireCourseEditPermission(courseId: string, userId: string, role: string) {
@@ -209,6 +209,7 @@ export async function updateCourseAction(courseIdOrFormData: string | FormData, 
   const courseId = typeof courseIdOrFormData === 'string' ? courseIdOrFormData : (formData.get('courseId') as string)?.trim()
 
   if (!courseId) return
+  await requireCourseEditPermission(courseId, user.id, user.role)
 
   const title = (formData.get('title') as string)?.trim()
   const description = (formData.get('description') as string)?.trim()
@@ -298,7 +299,8 @@ export async function deleteCourseAction(courseId: string) {
 // ── Module Actions ───────────────────────────────────────────
 
 export async function createModuleAction(courseId: string, formData: FormData) {
-  await requireRole(['ADMIN', 'SUPERVISOR'])
+  const user = await requireRole(['ADMIN', 'SUPERVISOR'])
+  await requireCourseEditPermission(courseId, user.id, user.role)
 
   const title = (formData.get('title') as string)?.trim()
   const description = (formData.get('description') as string)?.trim() || null
@@ -306,8 +308,16 @@ export async function createModuleAction(courseId: string, formData: FormData) {
 
   if (!title) return { success: false, error: 'Module title is required' }
 
-  await prisma.courseModule.create({
+  const mod = await prisma.courseModule.create({
     data: { courseId, title, description, sortOrder },
+  })
+
+  await logAuditEvent({
+    action: 'MODULE_CREATED',
+    entityType: 'COURSE',
+    entityId: courseId,
+    actorUserId: user.id,
+    metadata: { moduleId: mod.id, title },
   })
 
   revalidatePath('/admin/courses')
@@ -316,7 +326,15 @@ export async function createModuleAction(courseId: string, formData: FormData) {
 }
 
 export async function updateModuleAction(courseId: string, moduleId: string, formData: FormData) {
-  await requireRole(['ADMIN', 'SUPERVISOR'])
+  const user = await requireRole(['ADMIN', 'SUPERVISOR'])
+  await requireCourseEditPermission(courseId, user.id, user.role)
+
+  const existingModule = await prisma.courseModule.findFirst({
+    where: { id: moduleId, courseId },
+  })
+  if (!existingModule) {
+    return { success: false, error: 'Module not found in this course' }
+  }
 
   const title = (formData.get('title') as string)?.trim()
   const description = (formData.get('description') as string)?.trim() || null
@@ -328,13 +346,29 @@ export async function updateModuleAction(courseId: string, moduleId: string, for
     data: { title, description },
   })
 
+  await logAuditEvent({
+    action: 'MODULE_UPDATED',
+    entityType: 'COURSE',
+    entityId: courseId,
+    actorUserId: user.id,
+    metadata: { moduleId, title },
+  })
+
   revalidatePath('/admin/courses')
   revalidatePath('/courses')
   return { success: true }
 }
 
 export async function deleteModuleAction(courseId: string, moduleId: string) {
-  await requireRole(['ADMIN', 'SUPERVISOR'])
+  const user = await requireRole(['ADMIN', 'SUPERVISOR'])
+  await requireCourseEditPermission(courseId, user.id, user.role)
+
+  const existingModule = await prisma.courseModule.findFirst({
+    where: { id: moduleId, courseId },
+  })
+  if (!existingModule) {
+    return { success: false, error: 'Module not found in this course' }
+  }
 
   const lessons = await prisma.lesson.findMany({
     where: { moduleId },
@@ -364,6 +398,14 @@ export async function deleteModuleAction(courseId: string, moduleId: string) {
     where: { id: moduleId },
   })
 
+  await logAuditEvent({
+    action: 'MODULE_DELETED',
+    entityType: 'COURSE',
+    entityId: courseId,
+    actorUserId: user.id,
+    metadata: { moduleId },
+  })
+
   revalidatePath('/admin/courses')
   revalidatePath('/courses')
   return { success: true }
@@ -372,10 +414,16 @@ export async function deleteModuleAction(courseId: string, moduleId: string) {
 // ── Lesson Actions ───────────────────────────────────────────
 
 export async function createLessonAction(courseId: string, moduleId: string, formData: FormData) {
-  await requireRole(['ADMIN', 'SUPERVISOR'])
+  const user = await requireRole(['ADMIN', 'SUPERVISOR'])
+  await requireCourseEditPermission(courseId, user.id, user.role)
 
   const targetModuleId = (formData.get('moduleId') as string)?.trim() || moduleId
   if (!targetModuleId) return
+
+  const moduleRecord = await prisma.courseModule.findFirst({
+    where: { id: targetModuleId, courseId },
+  })
+  if (!moduleRecord) return
 
   const title = (formData.get('title') as string)?.trim()
   const description = (formData.get('description') as string)?.trim() || null
@@ -399,7 +447,7 @@ export async function createLessonAction(courseId: string, moduleId: string, for
 
   if (!title) return
 
-  await prisma.lesson.create({
+  const lesson = await prisma.lesson.create({
     data: {
       moduleId: targetModuleId,
       title,
@@ -417,12 +465,26 @@ export async function createLessonAction(courseId: string, moduleId: string, for
     },
   })
 
+  await logAuditEvent({
+    action: 'LESSON_CREATED',
+    entityType: 'LESSON',
+    entityId: lesson.id,
+    actorUserId: user.id,
+    metadata: { courseId, moduleId: targetModuleId, title },
+  })
+
   revalidatePath('/admin/courses')
   revalidatePath('/courses')
 }
 
 export async function updateLessonAction(courseId: string, moduleId: string, lessonId: string, formData: FormData) {
-  await requireRole(['ADMIN', 'SUPERVISOR'])
+  const user = await requireRole(['ADMIN', 'SUPERVISOR'])
+  await requireCourseEditPermission(courseId, user.id, user.role)
+
+  const existingLesson = await prisma.lesson.findFirst({
+    where: { id: lessonId, moduleId, module: { courseId } },
+  })
+  if (!existingLesson) return
 
   const title = (formData.get('title') as string)?.trim()
   const description = (formData.get('description') as string)?.trim() || null
@@ -462,12 +524,26 @@ export async function updateLessonAction(courseId: string, moduleId: string, les
     },
   })
 
+  await logAuditEvent({
+    action: 'LESSON_UPDATED',
+    entityType: 'LESSON',
+    entityId: lessonId,
+    actorUserId: user.id,
+    metadata: { courseId, moduleId, title },
+  })
+
   revalidatePath('/admin/courses')
   revalidatePath('/courses')
 }
 
 export async function deleteLessonAction(courseId: string, moduleId: string, lessonId: string) {
-  await requireRole(['ADMIN', 'SUPERVISOR'])
+  const user = await requireRole(['ADMIN', 'SUPERVISOR'])
+  await requireCourseEditPermission(courseId, user.id, user.role)
+
+  const existingLesson = await prisma.lesson.findFirst({
+    where: { id: lessonId, moduleId, module: { courseId } },
+  })
+  if (!existingLesson) return { success: false, error: 'Lesson not found in this course' }
 
   await prisma.lessonProgress.deleteMany({
     where: { lessonId },
@@ -479,6 +555,14 @@ export async function deleteLessonAction(courseId: string, moduleId: string, les
 
   await prisma.lesson.delete({
     where: { id: lessonId },
+  })
+
+  await logAuditEvent({
+    action: 'LESSON_DELETED',
+    entityType: 'LESSON',
+    entityId: lessonId,
+    actorUserId: user.id,
+    metadata: { courseId, moduleId },
   })
 
   revalidatePath('/admin/courses')
@@ -497,7 +581,13 @@ function normalizeLessonType(value: string | null): LessonType {
 // ── Assessment Actions ───────────────────────────────────────
 
 export async function createAssessmentAction(courseId: string, moduleId: string, formData: FormData) {
-  await requireRole(['ADMIN', 'SUPERVISOR'])
+  const user = await requireRole(['ADMIN', 'SUPERVISOR'])
+  await requireCourseEditPermission(courseId, user.id, user.role)
+
+  const existingModule = await prisma.courseModule.findFirst({
+    where: { id: moduleId, courseId },
+  })
+  if (!existingModule) return
 
   const title = (formData.get('title') as string)?.trim()
   const instructions = (formData.get('instructions') as string)?.trim() || null
@@ -514,7 +604,7 @@ export async function createAssessmentAction(courseId: string, moduleId: string,
   if (optionC) options.push(optionC)
   if (optionD) options.push(optionD)
 
-  await prisma.assessment.create({
+  const assessment = await prisma.assessment.create({
     data: {
       courseId,
       moduleId,
@@ -535,6 +625,14 @@ export async function createAssessmentAction(courseId: string, moduleId: string,
         ],
       },
     },
+  })
+
+  await logAuditEvent({
+    action: 'ASSESSMENT_CREATED',
+    entityType: 'ASSESSMENT',
+    entityId: assessment.id,
+    actorUserId: user.id,
+    metadata: { courseId, moduleId, title },
   })
 
   revalidatePath('/admin/courses')
@@ -570,6 +668,19 @@ export async function updateCourseSettingsAction(courseIdOrFormData: string | Fo
       objectives: objectives as any,
     },
     select: { code: true },
+  })
+
+  await logAuditEvent({
+    action: 'COURSE_SETTINGS_UPDATED',
+    entityType: 'COURSE',
+    entityId: courseId,
+    actorUserId: user.id,
+    metadata: {
+      isMandatory,
+      visibility,
+      defaultDeadlineDays,
+      certificateExpiryDays,
+    },
   })
 
   if (updated?.code) {
@@ -658,7 +769,7 @@ export async function createPrePostTestAction(courseId: string, stage: 'PRE_TEST
     })
   }
 
-  await prisma.assessment.create({
+  const createdAssessment = await prisma.assessment.create({
     data: {
       courseId,
       moduleId: stage === 'MODULE_QUIZ' ? moduleId : null,
@@ -671,6 +782,14 @@ export async function createPrePostTestAction(courseId: string, stage: 'PRE_TEST
         create: questions,
       },
     },
+  })
+
+  await logAuditEvent({
+    action: 'ASSESSMENT_CONFIGURED',
+    entityType: 'ASSESSMENT',
+    entityId: createdAssessment.id,
+    actorUserId: user.id,
+    metadata: { courseId, stage, moduleId, title, passScore },
   })
 
   revalidatePath('/admin/courses')
@@ -706,6 +825,14 @@ export async function assignCourseToUserAction(formData: FormData) {
       dueAt,
       assignedById: adminUser.id,
     },
+  })
+
+  await logAuditEvent({
+    action: 'COURSE_ASSIGNED',
+    entityType: 'ASSIGNMENT',
+    entityId: assignment.id,
+    actorUserId: adminUser.id,
+    metadata: { courseId, userId, mandatory, dueAt },
   })
 
   const course = await getCourseById(courseId)
@@ -803,6 +930,14 @@ export async function bulkAssignCoursesAction(formData: FormData) {
       metadata: { courseId, assignmentId: assignment.id },
     })
   }
+
+  await logAuditEvent({
+    action: 'COURSES_BULK_ASSIGNED',
+    entityType: 'COURSE',
+    entityId: courseId,
+    actorUserId: adminUser.id,
+    metadata: { courseId, department, count: users.length, mandatory },
+  })
 
   revalidatePath('/admin/courses')
   revalidatePath('/dashboard')
@@ -1247,9 +1382,23 @@ export async function bulkInviteStaffAction(formData: FormData) {
       }).catch(() => null)
 
     } catch (err) {
-      results.errors.push(`${email}: ${err instanceof Error ? err.message : 'Unknown error'}`)
+      results.errors.push(`${email}: Failed to process enrollment`)
     }
   }
+
+  await logAuditEvent({
+    action: 'STAFF_BULK_INVITED',
+    entityType: 'USER',
+    entityId: adminUser.id,
+    actorUserId: adminUser.id,
+    metadata: {
+      totalEmails: emails.length,
+      created: results.created,
+      assigned: results.assigned,
+      emailsSent: results.emailsSent,
+      courseId,
+    },
+  })
 
   revalidatePath('/admin/courses')
   revalidatePath('/admin/users')
@@ -1263,7 +1412,7 @@ export async function bulkInviteStaffAction(formData: FormData) {
 }
 
 export async function syncAndEmailAllCertificatesAction() {
-  await requireRole(['ADMIN', 'SUPERVISOR'])
+  const admin = await requireRole(['ADMIN', 'SUPERVISOR'])
 
   // 1. Find all passed POST_TEST assessment attempts
   const passedAttempts = await prisma.assessmentAttempt.findMany({
@@ -1296,6 +1445,14 @@ export async function syncAndEmailAllCertificatesAction() {
     }
   }
 
+  await logAuditEvent({
+    action: 'CERTIFICATES_SYNCED',
+    entityType: 'CERTIFICATE',
+    entityId: admin.id,
+    actorUserId: admin.id,
+    metadata: { processedCount: count },
+  })
+
   revalidatePath('/reporting')
   revalidatePath('/certificates')
 
@@ -1307,7 +1464,7 @@ export async function syncAndEmailAllCertificatesAction() {
 }
 
 export async function resendCertificateEmailAction(userId: string, courseId: string) {
-  await requireRole(['ADMIN', 'SUPERVISOR'])
+  const admin = await requireRole(['ADMIN', 'SUPERVISOR'])
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -1320,6 +1477,15 @@ export async function resendCertificateEmailAction(userId: string, courseId: str
 
   try {
     await autoIssueCertificate(userId, courseId, true)
+
+    await logAuditEvent({
+      action: 'CERTIFICATE_EMAIL_RESENT',
+      entityType: 'CERTIFICATE',
+      entityId: `${courseId}:${userId}`,
+      actorUserId: admin.id,
+      metadata: { userId, courseId, recipientEmail: user.email },
+    })
+
     return {
       success: true,
       recipientEmail: user.email.toLowerCase().trim(),
@@ -1330,5 +1496,146 @@ export async function resendCertificateEmailAction(userId: string, courseId: str
       success: false,
       error: err instanceof Error ? err.message : 'Failed to send certificate email.',
     }
+  }
+}
+
+export interface IncompleteCertificateAuditRecord {
+  userId: string
+  userName: string
+  userEmail: string
+  courseId: string
+  courseTitle: string
+  courseCode: string
+  certificateNumber: string
+  reason: string
+  totalLessons: number
+  completedLessons: number
+  hasPostTest: boolean
+  postTestPassed: boolean
+}
+
+export async function auditAndNotifyIncompleteCertificatesAction(dryRun: boolean = false) {
+  const admin = await requireRole(['ADMIN', 'SUPERVISOR'])
+
+  const certificates = await prisma.certificate.findMany({
+    include: {
+      user: { select: { id: true, name: true, email: true } },
+      course: { select: { id: true, title: true, code: true } },
+    },
+    orderBy: { issuedAt: 'desc' },
+  })
+
+  const affectedLearners: IncompleteCertificateAuditRecord[] = []
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'
+
+  for (const cert of certificates) {
+    if (!cert.user || !cert.course) continue
+
+    const criteria = await verifyCourseCompletionCriteria(cert.userId, cert.courseId)
+
+    if (!criteria.isComplete) {
+      const record: IncompleteCertificateAuditRecord = {
+        userId: cert.userId,
+        userName: cert.user.name || cert.user.email.split('@')[0],
+        userEmail: cert.user.email,
+        courseId: cert.courseId,
+        courseTitle: cert.course.title,
+        courseCode: cert.course.code,
+        certificateNumber: cert.certificateNumber,
+        reason: criteria.reason || 'Curriculum requirements incomplete',
+        totalLessons: criteria.totalLessons,
+        completedLessons: criteria.completedLessons,
+        hasPostTest: criteria.hasPostTest,
+        postTestPassed: criteria.postTestPassed,
+      }
+
+      affectedLearners.push(record)
+
+      if (!dryRun) {
+        // 1. Purge / put on hold premature certificate
+        await prisma.certificate.delete({
+          where: { id: cert.id },
+        }).catch((err) => console.error(`[audit] Failed to delete cert ${cert.id}:`, err))
+
+        // 2. Revert course assignment status so user sees progress is still needed
+        await prisma.courseAssignment.updateMany({
+          where: { userId: cert.userId, courseId: cert.courseId },
+          data: {
+            status: criteria.completedLessons > 0 ? 'IN_PROGRESS' : 'ASSIGNED',
+            completedAt: null,
+          },
+        }).catch(() => null)
+
+        // 3. Dispatch formal notification email
+        const courseUrl = `${baseUrl}/courses/${cert.course.code}`
+        const emailHtml = incompleteCourseCertificateNoticeTemplate({
+          userName: record.userName,
+          courseTitle: cert.course.title,
+          courseUrl,
+          missingDetails: record.reason,
+        })
+
+        await queueEmailNotification({
+          recipientEmail: cert.user.email,
+          subject: `Important Notice: Completion Requirements Pending for ${cert.course.title}`,
+          body: emailHtml,
+          userId: cert.userId,
+          metadata: {
+            type: 'INCOMPLETE_CERTIFICATE_HOLD_NOTICE',
+            courseId: cert.courseId,
+            courseCode: cert.course.code,
+            certificateNumber: cert.certificateNumber,
+            reason: record.reason,
+          },
+        })
+
+        // 4. Create portal in-app notification
+        await createNotification({
+          userId: cert.userId,
+          title: `Action Required: Complete ${cert.course.title} to Access Certificate`,
+          body: `Quality audit identified pending requirements (${record.reason}). Please resume training to unlock your official verified certificate.`,
+          href: `/courses/${cert.course.code}`,
+          tone: 'WARNING',
+          metadata: {
+            courseId: cert.courseId,
+            certificateNumber: cert.certificateNumber,
+          },
+        })
+
+        // 5. Log audit action
+        await logAuditEvent({
+          action: 'PREMATURE_CERTIFICATE_AUDITED_AND_HOLD',
+          entityType: 'CERTIFICATE',
+          entityId: cert.certificateNumber,
+          actorUserId: admin.id,
+          metadata: {
+            userId: cert.userId,
+            userEmail: cert.user.email,
+            courseId: cert.courseId,
+            courseTitle: cert.course.title,
+            reason: record.reason,
+            completedLessons: criteria.completedLessons,
+            totalLessons: criteria.totalLessons,
+            postTestPassed: criteria.postTestPassed,
+          },
+        })
+      }
+    }
+  }
+
+  if (!dryRun) {
+    revalidatePath('/reporting')
+    revalidatePath('/certificates')
+    revalidatePath('/audit')
+  }
+
+  return {
+    success: true,
+    dryRun,
+    count: affectedLearners.length,
+    affectedLearners,
+    message: dryRun
+      ? `Audit scan identified ${affectedLearners.length} officer(s) with premature certificates.`
+      : `Audit complete: ${affectedLearners.length} premature certificate(s) placed on hold, course status updated to in-progress, and notice emails dispatched to affected learners.`,
   }
 }

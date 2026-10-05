@@ -44,9 +44,10 @@ function generateInviteCode(prefix = 'NAF-LIVE'): string {
 }
 
 function generateJitsiUrl(title: string): string {
+  const domain = (process.env.JITSI_DOMAIN || process.env.NEXT_PUBLIC_JITSI_DOMAIN || 'meet.jit.si').trim()
   const cleanTitle = title.replace(/[^a-zA-Z0-9]/g, '-').replace(/-+/g, '-').slice(0, 30)
   const randomSuffix = Math.random().toString(36).substring(2, 7).toUpperCase()
-  return `https://meet.jit.si/NAFDAC-QMS-${cleanTitle}-${randomSuffix}`
+  return `https://${domain}/NAFDAC-QMS-${cleanTitle}-${randomSuffix}`
 }
 
 export async function createTrainingSessionAction(courseId: string, formData: FormData): Promise<void> {
@@ -714,8 +715,8 @@ export async function approveSessionAccessAction(registrationId: string) {
 
   await createNotification({
     userId: registration.user.id,
-    title: 'Access Request Approved 🎉',
-    body: `Your access request for "${registration.session.title}" was approved! You can now join the live classroom.`,
+    title: 'Access Request Approved',
+    body: `Your access request for "${registration.session.title}" has been approved. You may now join the live classroom.`,
     href: `/dashboard/live/${registration.session.id}`,
     tone: 'SUCCESS',
     metadata: {
@@ -824,7 +825,7 @@ export async function startLiveSessionAndNotifyAction(sessionId: string) {
 
       await queueEmailNotification({
         recipientEmail: targetUser.email,
-        subject: `🔴 LIVE NOW: ${session.title} Has Started!`,
+        subject: `Live Session Commenced: ${session.title}`,
         body: emailHtml,
         userId: targetUser.id,
         metadata: { type: 'live_meeting_started_private', sessionId: session.id },
@@ -833,7 +834,7 @@ export async function startLiveSessionAndNotifyAction(sessionId: string) {
       // In-app alert
       await createNotification({
         userId: targetUser.id,
-        title: '🔴 LIVE NOW in Session',
+        title: 'Live Session in Progress',
         body: `The meeting for "${session.title}" has started. Click here to enter now.`,
         href: classroomHref,
         tone: 'WARNING',
@@ -844,7 +845,7 @@ export async function startLiveSessionAndNotifyAction(sessionId: string) {
       notifiedCount++
     }
   } else {
-    // ── PUBLIC SESSION: BROADCAST TO ALL ACTIVE LEARNERS & STAFF ──
+    // Public session: broadcast to all active learners & staff
     const activeUsers = await prisma.user.findMany({
       where: { status: 'ACTIVE' },
       select: { id: true, email: true, name: true },
@@ -867,7 +868,7 @@ export async function startLiveSessionAndNotifyAction(sessionId: string) {
 
             await queueEmailNotification({
               recipientEmail: activeUser.email,
-              subject: `🔴 LIVE NOW: ${session.title} is in Session!`,
+              subject: `Live Session In Progress: ${session.title}`,
               body: emailHtml,
               userId: activeUser.id,
               metadata: { type: 'live_meeting_started_public', sessionId: session.id },
@@ -875,8 +876,8 @@ export async function startLiveSessionAndNotifyAction(sessionId: string) {
 
             await createNotification({
               userId: activeUser.id,
-              title: '🔴 LIVE Masterclass in Progress',
-              body: `"${session.title}" is live right now! Click here to join the classroom.`,
+              title: 'Live Training Session in Progress',
+              body: `"${session.title}" is in progress. Click here to join the classroom.`,
               href: classroomHref,
               tone: 'INFO',
               metadata: { type: 'public_live_session_started', sessionId: session.id },

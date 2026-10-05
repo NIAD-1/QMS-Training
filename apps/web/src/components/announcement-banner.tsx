@@ -33,9 +33,6 @@ export function AnnouncementBanner() {
         position: 'relative',
       }}
     >
-      <span style={{ fontSize: '1.4rem', flexShrink: 0, marginTop: '1px' }} aria-hidden="true">
-        📢
-      </span>
       <div style={{ flex: 1 }}>
         <strong style={{ display: 'block', marginBottom: '4px', fontSize: '0.95rem', color: '#d4af37' }}>
           Platform Migration Notice
@@ -43,7 +40,7 @@ export function AnnouncementBanner() {
         <span>
           The NAFDAC QMS Academy has been migrated to a new, faster hosting platform.{' '}
           <strong>All your training records, certificates, assessment scores, and course progress are fully intact.</strong>{' '}
-          No action is required on your part — simply continue your learning as usual. If you experience any issues, please contact{' '}
+          No action is required on your part. Simply continue your learning as usual. If you experience any issues, please contact{' '}
           <a href="mailto:qms.office@nafdac.gov.ng" style={{ color: '#93c5fd', textDecoration: 'underline' }}>
             qms.office@nafdac.gov.ng
           </a>.
@@ -68,7 +65,7 @@ export function AnnouncementBanner() {
           marginTop: '1px',
         }}
       >
-        ✕
+        ×
       </button>
     </div>
   )

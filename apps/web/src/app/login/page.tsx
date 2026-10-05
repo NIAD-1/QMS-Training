@@ -93,9 +93,12 @@ export default async function LoginPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: '1.2rem'
+                color: '#854d0e'
               }}>
-                🏅
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="8" r="6" />
+                  <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+                </svg>
               </div>
               <div>
                 <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 500, display: 'block' }}>

@@ -92,11 +92,14 @@ export function AntiSkipVideoPlayer({
 
   // Stable callback refs to prevent any timer resets on parent re-renders
   const onProgressRef = useRef(onProgress)
-  onProgressRef.current = onProgress
   const onCompleteRef = useRef(onComplete)
-  onCompleteRef.current = onComplete
   const onDurationDetectedRef = useRef(onDurationDetected)
-  onDurationDetectedRef.current = onDurationDetected
+
+  useEffect(() => {
+    onProgressRef.current = onProgress
+    onCompleteRef.current = onComplete
+    onDurationDetectedRef.current = onDurationDetected
+  }, [onProgress, onComplete, onDurationDetected])
 
   const ytId = getYouTubeId(videoUrl)
   const isDirect = isDirectVideo(videoUrl)
@@ -122,9 +125,7 @@ export function AntiSkipVideoPlayer({
     hasAppliedResumeRef.current = false
   }, [videoUrl, lessonId, isAlreadyComplete, getSavedResumeSeconds])
 
-  // ─────────────────────────────────────────────────────────────
   // 1. Direct HTML5 Video Player Logic (MP4/WebM/Local Uploads)
-  // ─────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!isDirect) return
 
@@ -239,9 +240,7 @@ export function AntiSkipVideoPlayer({
     }
   }, [isDirect, duration, lessonId, isAlreadyComplete, isCompletedState, isPreviewMode, getSavedResumeSeconds, markComplete])
 
-  // ─────────────────────────────────────────────────────────────
   // 2. YouTube Player Logic with Anti-Skip
-  // ─────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!ytId) return
 
@@ -350,9 +349,7 @@ export function AntiSkipVideoPlayer({
     }
   }, [ytId, duration, isAlreadyComplete, isCompletedState, isPreviewMode, markComplete])
 
-  // ─────────────────────────────────────────────────────────────
   // 3. Generic iFrame Embeds (Loom / Stream / Vimeo / Drive)
-  // ─────────────────────────────────────────────────────────────
   useEffect(() => {
     if (isDirect || ytId) return
 
@@ -482,7 +479,6 @@ export function AntiSkipVideoPlayer({
           fontSize: '0.8rem',
           fontWeight: 600,
           zIndex: 40,
-          backdropFilter: 'blur(4px)',
           display: 'flex',
           alignItems: 'center',
           gap: '6px',
@@ -490,11 +486,11 @@ export function AntiSkipVideoPlayer({
           border: '1px solid rgba(255,255,255,0.2)',
           pointerEvents: 'none',
         }}>
-          <span style={{ color: '#22c55e', fontSize: '0.9rem' }}>▶</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="#22c55e"><polygon points="5 3 19 12 5 21 5 3" /></svg>
           <span>Resumed playback from {Math.floor(resumedBadge / 60)}:{String(Math.floor(resumedBadge % 60)).padStart(2, '0')}</span>
         </div>
       )}
-      {/* ── CASE A: Direct Video (MP4 / WebM / Local Upload) ── */}
+      {/* Case A: Direct Video (MP4 / WebM / Local Upload) */}
       {isDirect && (
         <div className="custom-video-container">
           <video
@@ -564,7 +560,7 @@ export function AntiSkipVideoPlayer({
         </div>
       )}
 
-      {/* ── CASE B: YouTube Embed ── */}
+      {/* Case B: YouTube Embed */}
       {ytId && !isDirect && (
         <div className="youtube-video-container">
           <div id={`yt-player-${ytId}`} className="modern-media-frame" />
@@ -581,7 +577,7 @@ export function AntiSkipVideoPlayer({
         </div>
       )}
 
-      {/* ── CASE C: Generic iFrame (Loom / Stream / Vimeo / Drive) ── */}
+      {/* Case C: Generic iFrame (Loom / Stream / Vimeo / Drive) */}
       {!isDirect && !ytId && (
         <div className="generic-video-container">
           <iframe
@@ -603,7 +599,7 @@ export function AntiSkipVideoPlayer({
         </div>
       )}
 
-      {/* ── Helper Bar for SharePoint/Stream URLs (Fallback if browser blocks frame) ── */}
+      {/* Helper Bar for SharePoint/Stream URLs */}
       {isSharePoint && (
         <div style={{
           marginTop: '0.75rem',
@@ -619,7 +615,6 @@ export function AntiSkipVideoPlayer({
           fontSize: '0.85rem'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', color: '#334155' }}>
-            <span style={{ fontSize: '1.2rem' }}>ℹ️</span>
             <span>
               <strong>NAFDAC Microsoft Stream Notice:</strong> If your browser blocks in-page playback due to enterprise security headers, click the button to open it in Microsoft Stream.
             </span>
@@ -645,7 +640,7 @@ export function AntiSkipVideoPlayer({
         </div>
       )}
 
-      {/* ── Preview Mode QA Testing Bar ── */}
+      {/* Preview Mode QA Testing Bar */}
       {isPreviewMode && (
         <div style={{
           marginTop: '0.75rem',
@@ -661,7 +656,7 @@ export function AntiSkipVideoPlayer({
           color: '#1e40af'
         }}>
           <span>
-            👁️ <strong>Admin Preview Mode:</strong> Timeline and playback restrictions are unlocked for testing.
+            <strong>Admin Preview Mode:</strong> Timeline and playback restrictions are unlocked for testing.
           </span>
           <button
             type="button"
@@ -678,7 +673,7 @@ export function AntiSkipVideoPlayer({
               cursor: isCompletedState ? 'default' : 'pointer'
             }}
           >
-            {isCompletedState ? '✓ Completed' : 'Fast-Forward / Test Complete'}
+            {isCompletedState ? 'Completed' : 'Fast-Forward / Test Complete'}
           </button>
         </div>
       )}

@@ -16,7 +16,7 @@ function getStaffInstructionsText(code: string, courseCode?: string, courseTitle
     ? `${courseCode ? `${courseCode} — ` : ''}${courseTitle}`
     : courseCode || 'Mandatory NAFDAC QMS Training'
 
-  return `🏛️ NATIONAL AGENCY FOR FOOD AND DRUG ADMINISTRATION AND CONTROL (NAFDAC)
+  return `NATIONAL AGENCY FOR FOOD AND DRUG ADMINISTRATION AND CONTROL (NAFDAC)
 QUALITY MANAGEMENT SYSTEM (QMS) TRAINING PORTAL
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 MEMORANDUM: INVITATION TO COMPLETE MANDATORY TRAINING
@@ -25,12 +25,12 @@ Dear Officer,
 
 You are hereby invited and required to complete the following mandatory QMS training course on the official NAFDAC Training Portal:
 
-📚 COURSE: ${courseHeader}
-🔗 DIRECT ENROLLMENT LINK: ${APP_URL}/login?invite=${code}
-🔑 INVITE CODE: ${code}
+COURSE: ${courseHeader}
+DIRECT ENROLLMENT LINK: ${APP_URL}/login?invite=${code}
+INVITE CODE: ${code}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-📋 STEP-BY-STEP INSTRUCTIONS ON HOW TO USE THE SITE:
+INSTRUCTIONS ON HOW TO ACCESS THE PLATFORM:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 STEP 1: ACTIVATE YOUR ACCOUNT WITH YOUR INVITE CODE
@@ -55,7 +55,7 @@ STEP 4: PASS THE FINAL POST-TEST
 2. Complete the mastery assessment questions.
 3. A score of 70% or higher is required to pass. Retakes are permitted if needed.
 
-STEP 5: EARN & DOWNLOAD YOUR OFFICIAL CERTIFICATE 🎓
+STEP 5: EARN AND DOWNLOAD YOUR OFFICIAL CERTIFICATE
 1. Immediately upon passing, your official Certificate of Completion is issued.
 2. Go to the "Certificates" tab to view, download, or print your certificate with its tamper-evident audit verification number.
 
@@ -86,7 +86,7 @@ export default function InviteCodesPage() {
   function copyInstructions(code: string, cCode?: string, cTitle?: string) {
     const text = getStaffInstructionsText(code, cCode, cTitle)
     navigator.clipboard.writeText(text)
-    setCopyNotice(`✓ Copied complete staff instructions for code ${code} to clipboard! Paste into Email, WhatsApp, or Memo.`)
+    setCopyNotice(`Copied complete staff instructions for code ${code} to clipboard! Paste into Email, WhatsApp, or Memo.`)
     setTimeout(() => setCopyNotice(''), 6000)
   }
 
@@ -170,7 +170,7 @@ export default function InviteCodesPage() {
 
       const result = await generateBatchInviteCodesAction(formData)
       if (result.success && result.codes) {
-        alert(`✅ Successfully generated ${result.codes.length} unique random single-use codes!`)
+        alert(`Successfully generated ${result.codes.length} unique random single-use codes.`)
         await loadInviteCodes()
       } else {
         alert(result.error || 'Failed to generate batch codes')
@@ -215,23 +215,23 @@ export default function InviteCodesPage() {
             href="/admin/bulk-invite"
             style={{ padding: '0.45rem 1rem', borderRadius: '8px', background: '#e2e8f0', color: '#334155', textDecoration: 'none', fontWeight: 600, fontSize: '0.85rem' }}
           >
-            📨 Bulk Staff Invite
+            Bulk Staff Invite
           </Link>
           <span style={{ padding: '0.45rem 1rem', borderRadius: '8px', background: '#0f6c4e', color: '#fff', fontWeight: 600, fontSize: '0.85rem' }}>
-            🔑 Invite Codes
+            Invite Codes
           </span>
           <Link
             href="/admin/users"
             style={{ padding: '0.45rem 1rem', borderRadius: '8px', background: '#e2e8f0', color: '#334155', textDecoration: 'none', fontWeight: 600, fontSize: '0.85rem' }}
           >
-            👥 Staff Directory
+            Staff Directory
           </Link>
         </div>
       </div>
 
       <header className="admin-header" style={{ marginBottom: '2rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: '0.5rem' }}>🔑 Invite Codes Management</h1>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: '0.5rem' }}>Invite Codes Management</h1>
           <p style={{ color: '#6B7280' }}>Generate and manage invite codes for staff access control</p>
         </div>
       </header>
@@ -265,7 +265,7 @@ export default function InviteCodesPage() {
                 title="Roll a random code preview"
                 style={{ padding: '0.5rem 0.85rem', border: '1px solid #cbd5e1', borderRadius: '6px', backgroundColor: '#f1f5f9', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
               >
-                🎲 Roll
+                Generate
               </button>
             </div>
           </div>
@@ -290,28 +290,28 @@ export default function InviteCodesPage() {
                 onClick={() => setMaxUses(1)}
                 style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem', fontWeight: maxUses === 1 ? 700 : 500, backgroundColor: maxUses === 1 ? '#059669' : '#f1f5f9', color: maxUses === 1 ? '#fff' : '#334155', border: '1px solid #cbd5e1', borderRadius: '4px', cursor: 'pointer' }}
               >
-                🎲 1 (Single Officer)
+                1 (Single Officer)
               </button>
               <button
                 type="button"
                 onClick={() => setMaxUses(25)}
                 style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem', fontWeight: maxUses === 25 ? 700 : 500, backgroundColor: maxUses === 25 ? '#059669' : '#f1f5f9', color: maxUses === 25 ? '#fff' : '#334155', border: '1px solid #cbd5e1', borderRadius: '4px', cursor: 'pointer' }}
               >
-                👥 25 (Batch)
+                25 (Batch)
               </button>
               <button
                 type="button"
                 onClick={() => setMaxUses(100)}
                 style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem', fontWeight: maxUses === 100 ? 700 : 500, backgroundColor: maxUses === 100 ? '#059669' : '#f1f5f9', color: maxUses === 100 ? '#fff' : '#334155', border: '1px solid #cbd5e1', borderRadius: '4px', cursor: 'pointer' }}
               >
-                🏢 100 (Dept)
+                100 (Department)
               </button>
               <button
                 type="button"
                 onClick={() => setMaxUses(500)}
                 style={{ padding: '0.2rem 0.5rem', fontSize: '0.72rem', fontWeight: maxUses === 500 ? 700 : 500, backgroundColor: maxUses === 500 ? '#059669' : '#f1f5f9', color: maxUses === 500 ? '#fff' : '#334155', border: '1px solid #cbd5e1', borderRadius: '4px', cursor: 'pointer' }}
               >
-                🏛️ 500 (Dir)
+                500 (Directorate)
               </button>
             </div>
           </div>
@@ -385,7 +385,7 @@ export default function InviteCodesPage() {
               className="button-primary"
               style={{ padding: '0.75rem 1.5rem', opacity: generating ? 0.7 : 1, cursor: generating ? 'not-allowed' : 'pointer', fontWeight: 700 }}
             >
-              {generating ? 'Generating...' : '✨ Generate Unique Invite Code'}
+              {generating ? 'Generating...' : 'Generate Unique Invite Code'}
             </button>
 
             <button
@@ -402,27 +402,27 @@ export default function InviteCodesPage() {
                 cursor: generating ? 'not-allowed' : 'pointer',
               }}
             >
-              🎲 Generate 10 Random Single-Use Codes
+              Generate 10 Random Single-Use Codes
             </button>
           </div>
 
           <div style={{ gridColumn: '1 / -1', padding: '0.65rem 0.95rem', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', fontSize: '0.82rem', color: '#166534', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span>🛡️</span>
+            
             <span><strong>Guaranteed Unique & Random:</strong> Every code is generated with cryptographically secure randomness (e.g. <code>QMS-8K3F9A</code>) and checked against the database to guarantee 100% uniqueness without collisions.</span>
           </div>
         </form>
 
         {newCode && (
           <div style={{ marginTop: '1.5rem', padding: '1.25rem', backgroundColor: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: '10px' }}>
-            <p style={{ fontSize: '0.9rem', fontWeight: 700, color: '#065F46', marginBottom: '0.75rem' }}>✅ Invite code generated successfully!</p>
+            <p style={{ fontSize: '0.9rem', fontWeight: 700, color: '#065F46', marginBottom: '0.75rem' }}>Invite code generated successfully.</p>
 
             {newCodeCourse ? (
               <div style={{ margin: '0.5rem 0 1rem', padding: '0.55rem 0.85rem', backgroundColor: '#e0f2fe', borderRadius: '6px', border: '1px solid #bae6fd', color: '#0369a1', fontSize: '0.85rem' }}>
-                🎯 <strong>Attached Training:</strong> {newCodeCourse.code} {newCodeCourse.title ? `— ${newCodeCourse.title}` : ''} (will be assigned to staff dashboard immediately upon activation)
+                <strong>Attached Training:</strong> {newCodeCourse.code} {newCodeCourse.title ? ` - ${newCodeCourse.title}` : ''} (will be assigned to staff dashboard immediately upon activation)
               </div>
             ) : (
               <div style={{ margin: '0.5rem 0 1rem', padding: '0.55rem 0.85rem', backgroundColor: '#f8fafc', borderRadius: '6px', border: '1px solid #e2e8f0', color: '#475569', fontSize: '0.85rem' }}>
-                ℹ️ <strong>Attached Training:</strong> None selected. Staff will only receive trainings explicitly assigned to them by an administrator.
+                <strong>Attached Training:</strong> None selected. Staff will only receive trainings explicitly assigned to them by an administrator.
               </div>
             )}
             
@@ -438,30 +438,30 @@ export default function InviteCodesPage() {
                 type="button"
                 onClick={() => {
                   navigator.clipboard.writeText(newCode)
-                  setCopyNotice(`✓ Copied code ${newCode} to clipboard!`)
+                  setCopyNotice(`Copied code ${newCode} to clipboard.`)
                   setTimeout(() => setCopyNotice(''), 3000)
                 }}
                 style={{ padding: '0.5rem 0.85rem', backgroundColor: 'white', border: '1px solid #059669', borderRadius: '6px', cursor: 'pointer', color: '#059669', fontWeight: 600, fontSize: '0.85rem' }}
               >
-                📋 Copy Code
+                Copy Code
               </button>
               <button
                 type="button"
                 onClick={() => {
                   navigator.clipboard.writeText(`${APP_URL}/login?invite=${newCode}`)
-                  setCopyNotice(`✓ Copied direct link to clipboard!`)
+                  setCopyNotice(`Copied direct link to clipboard.`)
                   setTimeout(() => setCopyNotice(''), 3000)
                 }}
                 style={{ padding: '0.5rem 0.85rem', backgroundColor: '#059669', border: 'none', borderRadius: '6px', cursor: 'pointer', color: '#ffffff', fontWeight: 600, fontSize: '0.85rem' }}
               >
-                🔗 Copy Direct Link
+                Copy Direct Link
               </button>
               <button
                 type="button"
                 onClick={() => copyInstructions(newCode, newCodeCourse?.code, newCodeCourse?.title)}
                 style={{ padding: '0.5rem 1rem', backgroundColor: '#0f2d59', border: 'none', borderRadius: '6px', cursor: 'pointer', color: '#ffffff', fontWeight: 700, fontSize: '0.85rem', boxShadow: '0 2px 4px rgba(15,45,89,0.2)' }}
               >
-                📑 Copy Complete Staff Instructions (Email / WhatsApp / Memo)
+                Copy Complete Staff Instructions (Email / WhatsApp / Memo)
               </button>
             </div>
 
@@ -473,12 +473,12 @@ export default function InviteCodesPage() {
                 type="button"
                 onClick={() => {
                   navigator.clipboard.writeText(`${APP_URL}/login?invite=${newCode}`)
-                  setCopyNotice(`✓ Copied direct link to clipboard!`)
+                  setCopyNotice(`Copied direct link to clipboard.`)
                   setTimeout(() => setCopyNotice(''), 3000)
                 }}
                 style={{ padding: '0.4rem 0.85rem', backgroundColor: '#059669', border: 'none', borderRadius: '6px', cursor: 'pointer', color: '#ffffff', fontWeight: 600, fontSize: '0.8rem', whiteSpace: 'nowrap' }}
               >
-                🔗 Copy Direct Link
+                Copy Direct Link
               </button>
             </div>
 
@@ -523,13 +523,13 @@ export default function InviteCodesPage() {
                     <td style={{ padding: '0.75rem' }}>
                       <span style={{ fontSize: '0.875rem' }}>{code.currentUses} / {code.maxUses}</span>
                       {code.currentUses >= code.maxUses && (
-                        <span style={{ display: 'block', fontSize: '0.75rem', color: '#DC2626' }}>⚠️ Max reached</span>
+                        <span style={{ display: 'block', fontSize: '0.75rem', color: '#DC2626' }}>Max reached</span>
                       )}
                     </td>
                     <td style={{ padding: '0.75rem' }}>
                       {code.metadata?.courseCode ? (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.2rem 0.55rem', background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '4px', fontSize: '0.8rem', color: '#065f46', fontWeight: 600 }}>
-                          🎓 {code.metadata.courseCode}
+                          {code.metadata.courseCode}
                         </span>
                       ) : (
                         <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>None (General Access)</span>
@@ -567,7 +567,7 @@ export default function InviteCodesPage() {
                           fontWeight: 700,
                         }}
                       >
-                        📋 Instructions
+                        Instructions
                       </button>
                       <button
                         onClick={() => handleRevoke(code.code)}
@@ -583,7 +583,7 @@ export default function InviteCodesPage() {
                         }}
                         title={code.currentUses >= code.maxUses ? 'Already expired' : 'Revoke this code'}
                       >
-                        🚫 Revoke
+                        Revoke
                       </button>
                     </td>
                   </tr>

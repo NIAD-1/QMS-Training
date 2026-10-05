@@ -42,13 +42,13 @@ export default async function AdminUsersPage() {
               background: '#0f6c4e',
             }}
           >
-            📥 Download Training Records (CSV)
+            Export Training Records (CSV)
           </a>
           <Link href="/admin/bulk-invite" className="button-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', textDecoration: 'none' }}>
-            📨 Bulk Staff Invite
+            Bulk Staff Enrollment
           </Link>
           <Link href="/admin/invite-codes" className="button-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', textDecoration: 'none' }}>
-            🔑 Invite Codes
+            Access Codes
           </Link>
         </div>
       </header>
@@ -104,7 +104,7 @@ export default async function AdminUsersPage() {
       {Array.from(grouped.entries()).map(([dept, deptUsers]) => (
         <section key={dept} className="feature-panel">
           <div>
-            <p className="panel-label">🏛️ {formatDirectorateName(dept)}</p>
+            <p className="panel-label">{formatDirectorateName(dept)}</p>
             <h3>{deptUsers.length} staff member{deptUsers.length !== 1 ? 's' : ''}</h3>
           </div>
 

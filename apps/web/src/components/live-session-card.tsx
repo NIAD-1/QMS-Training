@@ -87,7 +87,7 @@ export function LiveSessionCard({ session }: Props) {
 
           {canJoin && (
             <Link className="button-primary" href={`/dashboard/live/${session.id}`}>
-              🟢 Enter Classroom
+              Enter Classroom
             </Link>
           )}
         </div>

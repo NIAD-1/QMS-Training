@@ -29,13 +29,16 @@ export function AssignedLearnersClient({
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return learners.filter((l) => {
+    return (learners || []).filter((l) => {
       if (statusFilter !== 'ALL' && l.status !== statusFilter) return false
       if (!q) return true
+      const userName = l?.userName || ''
+      const userEmail = l?.userEmail || ''
+      const department = l?.department || ''
       return (
-        l.userName.toLowerCase().includes(q) ||
-        l.userEmail.toLowerCase().includes(q) ||
-        (l.department && l.department.toLowerCase().includes(q))
+        userName.toLowerCase().includes(q) ||
+        userEmail.toLowerCase().includes(q) ||
+        department.toLowerCase().includes(q)
       )
     })
   }, [learners, search, statusFilter])
@@ -365,7 +368,7 @@ export function AssignedLearnersClient({
           border: '1px dashed #cbd5e1',
           marginTop: '1rem',
         }}>
-          <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>👥</div>
+          <div style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '0.5rem', color: '#64748b' }}>No Personnel Assigned</div>
           <h3 style={{ margin: '0 0 0.4rem 0', fontSize: '1.1rem', color: '#0f172a' }}>No Officers Assigned Yet</h3>
           <p style={{ margin: 0, color: '#64748b', fontSize: '0.9rem' }}>
             Use the assignment forms above to assign this course to a department or individual staff members.
@@ -556,7 +559,6 @@ export function AssignedLearnersClient({
           right: 0,
           bottom: 0,
           backgroundColor: 'rgba(15, 23, 42, 0.65)',
-          backdropFilter: 'blur(3px)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -680,7 +682,6 @@ export function AssignedLearnersClient({
           right: 0,
           bottom: 0,
           backgroundColor: 'rgba(15, 23, 42, 0.65)',
-          backdropFilter: 'blur(3px)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',

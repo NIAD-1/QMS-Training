@@ -48,7 +48,7 @@ export default function CoursePlayerError({
           borderRadius: '999px',
           marginBottom: '0.85rem'
         }}>
-          ⚠️ Temporary Player Interruption
+          System Notice: Temporary Player Interruption
         </div>
         <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.6rem' }}>
           Player State Recovered

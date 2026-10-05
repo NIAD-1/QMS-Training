@@ -166,7 +166,7 @@ function getIframeSrcDoc(rawHtml: string): string {
 </html>`
 }
 
-// ── Assessment Panel (used for pre-test, module quiz, and post-test) ──
+// Assessment Panel
 function AssessmentPanel({
   courseId,
   test,
@@ -289,7 +289,7 @@ function AssessmentPanel({
           className="button-complete-continue"
           onClick={() => onComplete({ passed: true, score: 100 })}
         >
-          {continueLabel || 'Proceed to Certificate 🎓'}
+          {continueLabel || 'Proceed to Certificate'}
         </button>
       </div>
     )
@@ -373,7 +373,7 @@ function AssessmentPanel({
                   whiteSpace: 'nowrap',
                 }}
               >
-                🔄 Refresh Page
+                Refresh Page
               </button>
             </div>
           )}
@@ -445,7 +445,7 @@ async function safeMarkLessonProgress(courseId: string, lessonId: string, status
   }
 }
 
-// ── Main Course Reader ──
+// Main Course Reader
 export function CourseReaderClient({
   courseId,
   courseCode,
@@ -746,7 +746,7 @@ export function CourseReaderClient({
     if (elapsed >= effectiveDur * 0.98) {
       setCanComplete(true)
     }
-  }, [activeLesson?.id, activeLesson?.durationMinutes, courseId])
+  }, [activeLesson, courseId])
 
   // Flush exact playback second to the database whenever tab is closed or user navigates away
   useEffect(() => {
@@ -909,7 +909,7 @@ export function CourseReaderClient({
       zIndex: 500
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-        <span style={{ fontSize: '1.2rem' }}>👁️</span>
+        
         <span>
           <strong>Admin Preview Mode Active:</strong> All modules, lessons, and tests are unlocked for review.
         </span>
@@ -1011,7 +1011,7 @@ export function CourseReaderClient({
                 fontSize: '1.2rem',
                 flexShrink: 0,
               }}>
-                ⏱️
+                
               </div>
               <div>
                 <h4 style={{ margin: '0 0 0.35rem 0', fontSize: '0.98rem', fontWeight: 800, color: '#0f5132', letterSpacing: '0.2px' }}>
@@ -1021,7 +1021,7 @@ export function CourseReaderClient({
                   In compliance with NAFDAC QMS regulatory standards, all modules enforce active attendance matching scheduled lesson durations (e.g., 10 minutes). 
                   <strong> Fast-forwarding, skipping, or scrubbing video playback controls will NOT unlock the completion button early.</strong> 
                   You must spend the complete scheduled time on each lesson before proceeding to the Next Lesson or Post-Test. 
-                  <em> Your progress is automatically recorded every 15 seconds—if you pause or leave midway, you will resume from where you stopped.</em>
+                  <em> Your progress is automatically recorded every 15 seconds. If you pause or leave midway, you will resume from where you stopped.</em>
                 </p>
               </div>
             </div>
@@ -1054,7 +1054,7 @@ export function CourseReaderClient({
                           Module {idx + 1}: {mod.title}
                         </span>
                         <span style={{ fontSize: '0.8rem', color: isModUnlocked ? '#059669' : '#64748b', fontWeight: 600 }}>
-                          {isModUnlocked ? `${mod.lessons.length} lessons` : '🔒 Locked'}
+                          {isModUnlocked ? `${mod.lessons.length} lessons` : 'Locked'}
                         </span>
                       </div>
                       <div style={{ padding: '0.5rem 1rem' }}>
@@ -1063,7 +1063,7 @@ export function CourseReaderClient({
                           return (
                             <div key={les.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.4rem 0', fontSize: '0.85rem', color: '#475569' }}>
                               <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                <span>{isDone ? '✓' : '•'}</span> {les.title}
+                                <span style={{ color: isDone ? '#0f5132' : '#94a3b8' }}>•</span> {les.title}
                               </span>
                               <span>{les.durationMinutes ? `${les.durationMinutes} min` : 'Video'}</span>
                             </div>
@@ -1071,8 +1071,8 @@ export function CourseReaderClient({
                         })}
                         {quiz && (
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.4rem 0', fontSize: '0.85rem', color: isQuizDone ? '#059669' : '#0369a1', fontWeight: 600 }}>
-                            <span>📝 Module Quiz: {quiz.title || `Module ${idx + 1} Quiz`}</span>
-                            <span>{isQuizDone ? '✓ Passed' : 'Quiz'}</span>
+                            <span>Module Quiz: {quiz.title || `Module ${idx + 1} Quiz`}</span>
+                            <span>{isQuizDone ? 'Passed' : 'Quiz'}</span>
                           </div>
                         )}
                       </div>
@@ -1104,7 +1104,7 @@ export function CourseReaderClient({
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span>Pre-Test</span>
                   <span style={{ fontWeight: 600, color: preTest ? (preTest.isCompleted ? '#059669' : '#0f172a') : '#64748b' }}>
-                    {preTest ? (preTest.isCompleted ? '✓ Completed' : 'Required') : 'None'}
+                    {preTest ? (preTest.isCompleted ? 'Completed' : 'Required') : 'None'}
                   </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1112,8 +1112,8 @@ export function CourseReaderClient({
                   <span style={{ fontWeight: 600, color: progress.percent < 100 ? '#b45309' : (postTest?.isPassed ? '#059669' : '#0f172a') }}>
                     {postTest ? (
                       progress.percent < 100 
-                        ? '🔒 Locked (Complete lessons)' 
-                        : (postTest.isPassed ? `✓ Passed (${postTest.bestScore ?? 100}%)` : 'Ready to Take')
+                        ? 'Locked (Complete lessons)' 
+                        : (postTest.isPassed ? `Passed (${postTest.bestScore ?? 100}%)` : 'Ready to Take')
                     ) : 'None'}
                   </span>
                 </div>
@@ -1123,7 +1123,7 @@ export function CourseReaderClient({
                 onClick={() => setViewMode('PLAYER')}
                 style={{ width: '100%', padding: '0.85rem', fontSize: '0.95rem', fontWeight: 800, borderRadius: '8px', background: '#0f5132', border: 'none', color: '#ffffff', cursor: 'pointer', textAlign: 'center', marginBottom: '0.75rem', boxShadow: '0 2px 6px rgba(15,81,50,0.2)' }}
               >
-                {progress.percent > 0 ? 'Resume Training →' : 'Start Course Now ▶'}
+                {progress.percent > 0 ? 'Resume Training' : 'Start Course Now'}
               </button>
 
               <button
@@ -1131,7 +1131,7 @@ export function CourseReaderClient({
                 disabled={isResetting}
                 style={{ width: '100%', padding: '0.6rem', fontSize: '0.82rem', fontWeight: 600, borderRadius: '8px', background: '#f8fafc', border: '1px solid #cbd5e1', color: '#64748b', cursor: isResetting ? 'not-allowed' : 'pointer', textAlign: 'center' }}
               >
-                {isResetting ? 'Resetting…' : '🔄 Reset Progress & Retake Course'}
+                {isResetting ? 'Resetting…' : 'Reset Progress & Retake Course'}
               </button>
             </div>
           </div>
@@ -1225,7 +1225,7 @@ export function CourseReaderClient({
                   className="button-exit"
                   style={{ background: '#f8fafc', color: '#334155', border: '1px solid #cbd5e1' }}
                 >
-                  📋 Overview
+                  Overview
                 </button>
                 <Link href="/dashboard" className="button-exit">Exit course</Link>
               </div>
@@ -1235,7 +1235,7 @@ export function CourseReaderClient({
               courseId={courseId}
               test={postTest}
               label="Final Post-Test"
-              continueLabel="View Certificate 🎓"
+              continueLabel="View Certificate"
               onComplete={(res: any) => {
                 if (res.passed) {
                   if (res.certificate) {
@@ -1269,13 +1269,13 @@ export function CourseReaderClient({
                   className="button-exit"
                   style={{ background: '#f8fafc', color: '#334155', border: '1px solid #cbd5e1' }}
                 >
-                  📋 Overview
+                  Overview
                 </button>
                 <Link href="/dashboard" className="button-exit">Return to Dashboard</Link>
               </div>
             </div>
             <div className="phase-gate-panel completion-panel">
-              <div className="completion-icon">🎓</div>
+              <div className="completion-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></div>
               <h2 className="phase-gate-title">Training Complete!</h2>
               <p className="phase-gate-subtitle">You have completed all curriculum modules for <strong>{courseTitle}</strong>.</p>
               <button
@@ -1286,7 +1286,7 @@ export function CourseReaderClient({
                   try { router.refresh() } catch {}
                 }}
               >
-                Proceed to Certificate 🎓
+                Proceed to Certificate
               </button>
             </div>
           </main>
@@ -1307,7 +1307,7 @@ export function CourseReaderClient({
             </div>
           </div>
           <div className="phase-gate-panel completion-panel">
-            <div className="completion-icon">🎓</div>
+            <div className="completion-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></div>
             <h2 className="phase-gate-title">Course Completed!</h2>
             <p className="phase-gate-subtitle">Congratulations on completing <strong>{courseTitle}</strong></p>
             {activeCert ? (
@@ -1322,7 +1322,7 @@ export function CourseReaderClient({
                     className="button-complete-continue"
                     style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
                   >
-                    📄 Download Official Certificate (PDF) 🎓
+                    Download Official Certificate (PDF)
                   </a>
                   <Link href="/certificates" className="button-exit" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
                     View All Certificates
@@ -1332,7 +1332,7 @@ export function CourseReaderClient({
             ) : (
               <div style={{ marginTop: '1.25rem' }}>
                 <Link href="/certificates" className="button-complete-continue" style={{ textDecoration: 'none' }}>
-                  Go to My Certificates 🎓
+                  Go to My Certificates
                 </Link>
               </div>
             )}
@@ -1379,7 +1379,7 @@ export function CourseReaderClient({
   } else if (postTest && !postTest.isPassed) {
     nextButtonLabel = 'Proceed to Final Post-Test →'
   } else {
-    nextButtonLabel = 'Finish Course 🎓'
+    nextButtonLabel = 'Finish Course'
   }
 
   return (
@@ -1485,7 +1485,7 @@ export function CourseReaderClient({
                             )}
                           </div>
                           <span style={{ fontWeight: 600, color: isQuizPassed ? '#059669' : '#0f172a' }}>
-                            📝 {quiz.title || `Module ${modIdx + 1} Quiz`}
+                            {quiz.title || `Module ${modIdx + 1} Quiz`}
                           </span>
                         </button>
                       )}
@@ -1567,7 +1567,7 @@ export function CourseReaderClient({
                 }}
                 title="Scroll to Discussion & Comments"
               >
-                <span>💬 Discussion</span>
+                <span>Discussion</span>
               </button>
             )}
             <button
@@ -1576,7 +1576,7 @@ export function CourseReaderClient({
               className="button-exit"
               style={{ background: '#f8fafc', color: '#334155', border: '1px solid #cbd5e1' }}
             >
-              📋 Overview
+              Overview
             </button>
             <Link href="/dashboard" className="button-exit">
               Exit course
@@ -1591,7 +1591,7 @@ export function CourseReaderClient({
               courseId={courseId}
               test={activeQuiz}
               label={`Module ${currentModIdx + 1} Quiz`}
-              continueLabel={nextModule ? `Proceed to Module ${currentModIdx + 2}: ${cleanModuleTitle(nextModule.title)} →` : (postTest ? 'Proceed to Final Post-Test →' : 'Finish Course 🎓')}
+              continueLabel={nextModule ? `Proceed to Module ${currentModIdx + 2}: ${cleanModuleTitle(nextModule.title)} →` : (postTest ? 'Proceed to Final Post-Test →' : 'Finish Course')}
               onComplete={() => handleModuleQuizPassed(activeQuiz.id)}
             />
           </div>
@@ -1626,7 +1626,6 @@ export function CourseReaderClient({
                 color: isPreviewMode ? '#1e40af' : '#334155',
                 lineHeight: 1.45,
               }}>
-                <span style={{ fontSize: '1.1rem' }}>{isPreviewMode ? '👁️' : '⏱️'}</span>
                 <span>
                   {isPreviewMode ? (
                     <><strong>Admin Preview Mode:</strong> Playback timers and progression restrictions are bypassed for administrative QA review.</>
@@ -1776,7 +1775,7 @@ export function CourseReaderClient({
                                       cursor: 'pointer',
                                     }}
                                   >
-                                    {isPresentationExpanded ? '↙ Normal View' : '⛶ Full Window'}
+                                    {isPresentationExpanded ? 'Normal View' : 'Full Window'}
                                   </button>
 
                                   <button
@@ -1896,7 +1895,7 @@ export function CourseReaderClient({
                             {!isAlreadyComplete && (
                               <div className="scroll-progress-bar" style={{ marginTop: '0.75rem' }}>
                                 <div className="scroll-progress-fill" style={{ width: `${scrollPercent}%` }} />
-                                <span>{scrollPercent < 95 ? `Scroll to continue (${scrollPercent}%)` : '✓ Ready to continue'}</span>
+                                <span>{scrollPercent < 95 ? `Scroll to continue (${scrollPercent}%)` : 'Ready to continue'}</span>
                               </div>
                             )}
                           </div>
@@ -1922,7 +1921,7 @@ export function CourseReaderClient({
                           {!isAlreadyComplete && (
                             <div className="scroll-progress-bar">
                               <div className="scroll-progress-fill" style={{ width: `${scrollPercent}%` }} />
-                              <span>{scrollPercent < 95 ? `Scroll to continue (${scrollPercent}%)` : '✓ Ready to continue'}</span>
+                              <span>{scrollPercent < 95 ? `Scroll to continue (${scrollPercent}%)` : 'Ready to continue'}</span>
                             </div>
                           )}
                         </div>
@@ -1954,7 +1953,7 @@ export function CourseReaderClient({
                 </>
               )}
 
-              {/* Lesson Discussion & Comments Section — always at the very end after all course material */}
+              {/* Lesson Discussion & Comments Section */}
               <div
                 style={{
                   width: '100%',

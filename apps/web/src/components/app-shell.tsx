@@ -73,7 +73,7 @@ export async function AppShell({ user, children }: { user: SessionUser, children
               }}
               title="Edit your official Name, Email, and Directorate"
             >
-              👤 Profile
+              Profile
             </Link>
             <LogoutForm />
           </div>

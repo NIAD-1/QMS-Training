@@ -660,10 +660,10 @@ export async function autoIssueCertificate(userId: string, courseId: string, for
             verifyUrl,
           )
 
-          // Congratulatory email directly and ONLY to the learner who earned the certificate
+          // Official certificate issuance notification
           await queueEmailNotification({
             recipientEmail: cleanEmail,
-            subject: `🎉 Congratulations on Completing ${course?.title ?? 'QMS Course'}!`,
+            subject: `Certificate Issued: ${course?.title ?? 'QMS Course'}`,
             body: emailBody,
             userId,
             metadata: { certificateId: cert.certificateNumber, courseId },

@@ -1,13 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getCurrentUser } from '@/modules/auth/session'
+import { requireRole } from '@/modules/auth/authorization'
 import { prisma } from '@/lib/prisma'
 import { formatDirectorateName } from '@/lib/constants/directorates'
 
 export async function GET(req: NextRequest) {
-  const currentUser = await getCurrentUser()
-  if (!currentUser || (currentUser.role !== 'ADMIN' && currentUser.role !== 'SUPERVISOR' && currentUser.role !== 'AUDITOR')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  await requireRole(['ADMIN', 'SUPERVISOR', 'AUDITOR'])
 
   try {
     const [assignments, attempts, certificates, lessonProgresses] = await Promise.all([
@@ -207,10 +204,11 @@ export async function GET(req: NextRequest) {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
         'Content-Disposition': `attachment; filename="nafdac-qms-training-records-${today}.csv"`,
-        'Cache-Control': 'no-store',
+        'Cache-Control': 'no-store, private',
       },
     })
-  } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Failed to generate training records CSV' }, { status: 500 })
+  } catch (err) {
+    console.error('Error generating training records CSV:', err)
+    return NextResponse.json({ error: 'Failed to generate training records CSV' }, { status: 500 })
   }
 }

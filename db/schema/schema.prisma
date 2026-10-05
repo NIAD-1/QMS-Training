@@ -108,6 +108,7 @@ model User {
 
   // User Sessions
   sessions           Session[]
+  passwordCredential PasswordCredential?
 
   // Lesson Comments
   lessonComments     LessonComment[]
@@ -133,6 +134,23 @@ model Session {
   @@index([sessionToken])
   @@index([userId])
   @@map("sessions")
+}
+
+model PasswordCredential {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @unique @db.Uuid
+  email         String   @unique
+  passwordHash  String
+  salt          String
+  algorithm     String   @default("pbkdf2-sha512")
+  iterations    Int      @default(100000)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  lastChangedAt DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email])
+  @@map("password_credentials")
 }
 
 // New Model for Magic Links (Passwordless Auth)
@@ -611,4 +629,3 @@ model TrainingSessionInvitation {
   @@index([inviteCode])
   @@map("training_session_invitations")
 }
-

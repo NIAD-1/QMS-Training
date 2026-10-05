@@ -311,7 +311,7 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
             boxShadow: mode === 'LINK' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
           }}
         >
-          🌐 Embed Code / URL
+          Embed Code / URL
         </button>
         <button
           type="button"
@@ -328,7 +328,7 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
             boxShadow: mode === 'SCROLLY' ? '0 1px 3px rgba(15,81,50,0.2)' : 'none',
           }}
         >
-          ✨ Interactive Web Deck (AI)
+          Interactive Web Deck
         </button>
         <button
           type="button"
@@ -345,7 +345,7 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
             boxShadow: mode === 'HTML' ? '0 1px 3px rgba(2,132,199,0.2)' : 'none',
           }}
         >
-          💻 Web Code / HTML
+          Web Code / HTML
         </button>
       </div>
 
@@ -407,7 +407,7 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
                 }}
                 title="Copy ready prompt to paste into ChatGPT or Claude with your PowerPoint"
               >
-                {copySuccess ? '✓ Copied AI Prompt!' : '📋 Copy AI Prompt'}
+                {copySuccess ? 'Copied Prompt' : 'Copy Prompt'}
               </button>
 
               <button
@@ -425,7 +425,7 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
                 }}
                 title="Auto-convert pasted HTML outline into interactive sections"
               >
-                🪄 Auto-Convert HTML
+                Convert HTML
               </button>
 
               <button
@@ -450,7 +450,7 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
           <textarea
             required
             rows={8}
-            placeholder={`Paste JSON sections from ChatGPT/Claude, e.g.:\n[\n  {\n    "order": 0,\n    "title": "1. Scope & Regulations",\n    "badge": "TIMELINE",\n    "body": "<ul><li>Held after 45-day comment period</li></ul>",\n    "takeaway": "45-day window is mandatory."\n  }\n]\n\nTip: You can also paste HTML with <h2> and <p> and click "🪄 Auto-Convert HTML"!`}
+            placeholder={`Paste JSON sections formatted for training modules, e.g.:\n[\n  {\n    "order": 0,\n    "title": "1. Scope & Regulations",\n    "badge": "TIMELINE",\n    "body": "<ul><li>Held after 45-day comment period</li></ul>",\n    "takeaway": "45-day window is mandatory."\n  }\n]\n\nTip: You can also paste HTML with <h2> and <p> and click "Convert HTML"!`}
             value={scrollyJson}
             onChange={e => setScrollyJson(e.target.value)}
             disabled={isPending}
@@ -469,7 +469,7 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.35rem' }}>
             <span style={{ fontSize: '0.75rem', color: parsedSectionCount > 0 ? '#059669' : parsedSectionCount === -1 ? '#ef4444' : '#64748b', fontWeight: 600 }}>
-              {parsedSectionCount > 0 ? `✓ ${parsedSectionCount} interactive slide sections ready` : parsedSectionCount === -1 ? '✗ Invalid JSON syntax (use "Auto-Convert HTML" if you pasted HTML)' : 'Paste JSON array or HTML code'}
+              {parsedSectionCount > 0 ? `${parsedSectionCount} interactive slide sections ready` : parsedSectionCount === -1 ? 'Invalid JSON syntax (use "Auto-Convert HTML" if you pasted HTML)' : 'Paste JSON array or HTML code'}
             </span>
           </div>
 
@@ -524,7 +524,7 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
       {/* Audio Narration / Background Music Field */}
       <div className="premium-input-wrap" style={{ marginTop: '1.25rem', padding: '1rem', background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '10px' }}>
         <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
-          <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>🎙️ Optional Audio Narration / Background Music URL</span>
+          <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>Optional Audio Narration / Background Music URL</span>
           <span style={{ fontSize: '0.7rem', color: '#059669', background: '#ecfdf5', padding: '2px 8px', borderRadius: '12px', fontWeight: 700 }}>Audio Guide</span>
         </label>
         <input 
@@ -548,7 +548,7 @@ export function PPTUploadClient({ courseId, moduleId, modules }: Props) {
         style={{ width: '100%', justifyContent: 'center', marginTop: '1.25rem' }}
         disabled={isPending || !title || (mode === 'LINK' ? !slideDeckUrl : mode === 'SCROLLY' ? parsedSectionCount <= 0 : !htmlCode.trim())}
       >
-        {isPending ? 'Saving Lesson…' : mode === 'LINK' ? 'Add Presentation Embed 🌐' : mode === 'SCROLLY' ? 'Publish Interactive Web Deck ✨' : 'Publish Web Presentation 💻'}
+        {isPending ? 'Saving Lesson…' : mode === 'LINK' ? 'Add Presentation Embed' : mode === 'SCROLLY' ? 'Publish Interactive Web Deck' : 'Publish Web Presentation'}
       </button>
     </form>
   )

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import path from 'path'
-import { getCurrentUser } from '@/modules/auth/session'
+import { requireRole } from '@/modules/auth/authorization'
 
 export const dynamic = 'force-dynamic'
 
@@ -70,12 +70,9 @@ function getV4SignedUploadUrl({
 }
 
 export async function POST(req: NextRequest) {
-  try {
-    const user = await getCurrentUser()
-    if (!user || (user.role !== 'ADMIN' && user.role !== 'SUPERVISOR')) {
-      return NextResponse.json({ error: 'Unauthorized. Admin or Supervisor role required.' }, { status: 401 })
-    }
+  await requireRole(['ADMIN', 'SUPERVISOR'])
 
+  try {
     const body = await req.json()
     const { filename, contentType } = body
 
@@ -122,8 +119,8 @@ export async function POST(req: NextRequest) {
       objectPath,
       contentType: contentType || 'video/mp4',
     })
-  } catch (err: any) {
+  } catch (err) {
     console.error('Error generating signed upload URL:', err)
-    return NextResponse.json({ error: err?.message || 'Failed to initialize direct upload.' }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to initialize direct upload.' }, { status: 500 })
   }
 }

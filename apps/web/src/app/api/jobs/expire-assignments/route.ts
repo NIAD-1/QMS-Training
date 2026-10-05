@@ -1,16 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-
-function isAuthorized(request: NextRequest) {
-  const secret = process.env.JOB_SECRET || process.env.CRON_SECRET
-  if (!secret) return false
-  const provided = request.headers.get('x-job-secret') || request.headers.get('authorization')?.replace('Bearer ', '')
-  return Boolean(provided && provided === secret)
-}
+import { verifyJobAuthorization } from '@/lib/job-auth'
 
 export async function POST(request: NextRequest) {
-  if (!isAuthorized(request)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const authorized = await verifyJobAuthorization(request)
+  if (!authorized) {
+    return NextResponse.json({ error: 'Unauthorized — CRON_SECRET or ADMIN access required' }, { status: 401 })
   }
 
   const now = new Date()

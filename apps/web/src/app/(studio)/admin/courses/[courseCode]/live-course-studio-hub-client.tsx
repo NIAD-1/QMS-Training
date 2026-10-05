@@ -12,29 +12,22 @@ type Props = {
   courseCategory?: string | null
   sessions: TrainingSession[]
   canEdit: boolean
-  childrenCockpit: React.ReactNode
-  childrenSettings: React.ReactNode
-  childrenMaterials: React.ReactNode
 }
 
 export function LiveCourseStudioHubClient({
-  courseId,
   courseCode,
   courseTitle,
   courseCategory,
-  sessions,
+  sessions = [],
   canEdit,
-  childrenCockpit,
-  childrenSettings,
-  childrenMaterials,
 }: Props) {
-  const [activeTab, setActiveTab] = useState<'COCKPIT' | 'SETTINGS' | 'MATERIALS'>('COCKPIT')
   const [isPending, startTransition] = useTransition()
   const [copiedPin, setCopiedPin] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
   const [hostActionMsg, setHostActionMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
-  const primarySession = sessions.length > 0 ? sessions[0] : null
+  const safeSessions = Array.isArray(sessions) ? sessions : []
+  const primarySession = safeSessions.length > 0 ? safeSessions[0] : null
   const isCompleted = primarySession?.status === 'COMPLETED'
 
   function handleCopyPIN() {
@@ -62,7 +55,7 @@ export function LiveCourseStudioHubClient({
         if (res.success) {
           setHostActionMsg({
             type: 'success',
-            text: res.message || 'Meeting started! Registered officers have received notifications.',
+            text: res.message || 'Meeting started. Registered officers have received notifications.',
           })
           if (res.classroomUrl) {
             window.open(res.classroomUrl, '_blank')
@@ -76,35 +69,28 @@ export function LiveCourseStudioHubClient({
     })
   }
 
+  function scrollToSection(sectionId: string) {
+    const el = document.getElementById(sectionId)
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+
   return (
     <div style={{ marginBottom: '2rem' }}>
-      {/* ── INNOVATIVE LIVE MASTERCLASS FLIGHT CONTROL HUD ── */}
+      {/* Live Training Flight Deck Banner */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #022c22 0%, #064e3b 50%, #0f172a 100%)',
+          background: '#064e3b',
           color: '#ffffff',
-          borderRadius: '16px',
+          borderRadius: '12px',
           padding: '1.75rem',
           border: '1px solid #059669',
-          boxShadow: '0 12px 32px rgba(6, 78, 59, 0.35)',
-          marginBottom: '1.5rem',
+          boxShadow: '0 4px 12px rgba(6, 78, 59, 0.15)',
+          marginBottom: '1.25rem',
           position: 'relative',
-          overflow: 'hidden',
         }}
       >
-        {/* Ambient Top Glow */}
-        <div
-          style={{
-            position: 'absolute',
-            top: 0,
-            right: 0,
-            width: '320px',
-            height: '100%',
-            background: 'radial-gradient(circle at top right, rgba(16,185,129,0.18) 0%, transparent 70%)',
-            pointerEvents: 'none',
-          }}
-        />
-
         <div style={{ position: 'relative', zIndex: 1 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
             <div>
@@ -119,8 +105,8 @@ export function LiveCourseStudioHubClient({
                     padding: '0.25rem 0.75rem',
                     borderRadius: '6px',
                     fontSize: '0.78rem',
-                    fontWeight: 900,
-                    letterSpacing: '0.06em',
+                    fontWeight: 800,
+                    letterSpacing: '0.04em',
                     textTransform: 'uppercase',
                   }}
                 >
@@ -131,10 +117,9 @@ export function LiveCourseStudioHubClient({
                       borderRadius: '50%',
                       backgroundColor: '#022c22',
                       display: 'inline-block',
-                      animation: 'pulse 1.5s infinite',
                     }}
                   />
-                  Live Masterclass Cockpit
+                  Live Training Operations
                 </span>
 
                 <span
@@ -144,10 +129,10 @@ export function LiveCourseStudioHubClient({
                     borderRadius: '6px',
                     background: 'rgba(255,255,255,0.15)',
                     color: '#e2e8f0',
-                    fontWeight: 700,
+                    fontWeight: 600,
                   }}
                 >
-                  {sessions.length > 0 ? `${sessions.length} Session(s) Configured` : 'Standby / No Session'}
+                  {safeSessions.length > 0 ? `${safeSessions.length} Session(s) Configured` : 'Standby / No Session'}
                 </span>
 
                 {courseCategory && (
@@ -167,11 +152,11 @@ export function LiveCourseStudioHubClient({
                 )}
               </div>
 
-              <h2 style={{ fontSize: '1.5rem', fontWeight: 900, margin: 0, color: '#ffffff', letterSpacing: '-0.01em' }}>
+              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0, color: '#ffffff', letterSpacing: '-0.01em' }}>
                 {courseTitle}
               </h2>
-              <p style={{ margin: '0.4rem 0 0', color: '#a7f3d0', fontSize: '0.9rem', maxWidth: '680px', lineHeight: 1.5 }}>
-                Masterclass Flight Deck: Real-time virtual classroom controls, encrypted PIN broadcasting, audience enrollment, and attendee check-in telemetry.
+              <p style={{ margin: '0.4rem 0 0', color: '#a7f3d0', fontSize: '0.88rem', maxWidth: '680px', lineHeight: 1.5 }}>
+                Training Flight Deck: Virtual classroom controls, attendance PIN broadcasting, audience enrollment, and attendee verification.
               </p>
             </div>
 
@@ -183,21 +168,21 @@ export function LiveCourseStudioHubClient({
                   onClick={handleStartMeeting}
                   disabled={isPending}
                   style={{
-                    background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+                    background: '#dc2626',
                     color: '#ffffff',
                     border: 'none',
-                    borderRadius: '8px',
+                    borderRadius: '6px',
                     padding: '0.65rem 1.25rem',
-                    fontSize: '0.9rem',
-                    fontWeight: 800,
+                    fontSize: '0.88rem',
+                    fontWeight: 700,
                     cursor: isPending ? 'not-allowed' : 'pointer',
-                    boxShadow: '0 4px 14px rgba(220, 38, 38, 0.4)',
+                    boxShadow: '0 2px 6px rgba(220, 38, 38, 0.3)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.45rem',
                   }}
                 >
-                  {isPending ? '🚀 Pinging Attendees...' : '🎙️ Start Meeting as Host'}
+                  {isPending ? 'Notifying Attendees...' : 'Start Meeting as Host'}
                 </button>
               )}
 
@@ -207,18 +192,18 @@ export function LiveCourseStudioHubClient({
                 style={{
                   backgroundColor: '#ffffff',
                   color: '#064e3b',
-                  fontWeight: 800,
-                  fontSize: '0.9rem',
+                  fontWeight: 700,
+                  fontSize: '0.88rem',
                   padding: '0.65rem 1.25rem',
-                  borderRadius: '8px',
+                  borderRadius: '6px',
                   textDecoration: 'none',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.45rem',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
                 }}
               >
-                👁️ Test Live Player &amp; Stage ↗
+                Preview Live Classroom
               </Link>
             </div>
           </div>
@@ -237,8 +222,8 @@ export function LiveCourseStudioHubClient({
               }}
             >
               <div>
-                <span style={{ color: '#93c5fd', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Scheduled Date &amp; Time
+                <span style={{ color: '#a7f3d0', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Scheduled Date and Time
                 </span>
                 <strong style={{ color: '#ffffff', fontSize: '0.92rem' }}>
                   {new Date(primarySession.startsAt).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} at{' '}
@@ -247,11 +232,11 @@ export function LiveCourseStudioHubClient({
               </div>
 
               <div>
-                <span style={{ color: '#93c5fd', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ color: '#a7f3d0', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Official Attendance Code
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginTop: '0.15rem' }}>
-                  <code style={{ background: '#ecfdf5', color: '#064e3b', fontWeight: 900, padding: '2px 8px', borderRadius: '4px', fontSize: '0.95rem' }}>
+                  <code style={{ background: '#ecfdf5', color: '#064e3b', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', fontSize: '0.92rem' }}>
                     {primarySession.attendanceCode || 'AUTO'}
                   </code>
                   {primarySession.attendanceCode && (
@@ -269,14 +254,14 @@ export function LiveCourseStudioHubClient({
                         cursor: 'pointer',
                       }}
                     >
-                      {copiedPin ? '✓ Copied' : 'Copy'}
+                      {copiedPin ? 'Copied' : 'Copy'}
                     </button>
                   )}
                 </div>
               </div>
 
               <div>
-                <span style={{ color: '#93c5fd', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ color: '#a7f3d0', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Delivery Platform
                 </span>
                 <strong style={{ color: '#ffffff', fontSize: '0.92rem' }}>
@@ -285,7 +270,7 @@ export function LiveCourseStudioHubClient({
               </div>
 
               <div>
-                <span style={{ color: '#93c5fd', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ color: '#a7f3d0', fontSize: '0.75rem', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Trainee Join Link
                 </span>
                 <button
@@ -303,7 +288,7 @@ export function LiveCourseStudioHubClient({
                     cursor: 'pointer',
                   }}
                 >
-                  {copiedLink ? '✓ Join Link Copied' : '🔗 Copy Trainee Link'}
+                  {copiedLink ? 'Join Link Copied' : 'Copy Trainee Link'}
                 </button>
               </div>
             </div>
@@ -316,7 +301,7 @@ export function LiveCourseStudioHubClient({
           style={{
             margin: '1rem 0',
             padding: '0.85rem 1.15rem',
-            borderRadius: '10px',
+            borderRadius: '8px',
             fontSize: '0.88rem',
             fontWeight: 700,
             background: hostActionMsg.type === 'success' ? '#ecfdf5' : '#fef2f2',
@@ -328,131 +313,98 @@ export function LiveCourseStudioHubClient({
         </div>
       )}
 
-      {/* ── COCKPIT WORKSPACE NAVIGATION TABS ── */}
+      {/* Quick Navigation Jump Bar */}
       <div
         style={{
           display: 'flex',
           gap: '0.5rem',
           borderBottom: '2px solid #e2e8f0',
-          marginBottom: '1.75rem',
+          paddingBottom: '0.5rem',
+          marginBottom: '1.5rem',
           flexWrap: 'wrap',
         }}
       >
         <button
           type="button"
-          onClick={() => setActiveTab('COCKPIT')}
+          onClick={() => scrollToSection('live-classes-section')}
           style={{
-            padding: '0.75rem 1.4rem',
-            border: 'none',
-            borderBottom: activeTab === 'COCKPIT' ? '3px solid #059669' : '3px solid transparent',
-            marginBottom: '-2px',
-            backgroundColor: activeTab === 'COCKPIT' ? '#ffffff' : 'transparent',
-            color: activeTab === 'COCKPIT' ? '#064e3b' : '#64748b',
-            fontWeight: activeTab === 'COCKPIT' ? 900 : 600,
-            fontSize: '0.95rem',
+            padding: '0.5rem 1rem',
+            border: '1px solid #cbd5e1',
+            borderRadius: '6px',
+            backgroundColor: '#ffffff',
+            color: '#0f5132',
+            fontWeight: 700,
+            fontSize: '0.85rem',
             cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            borderTopLeftRadius: '8px',
-            borderTopRightRadius: '8px',
-            transition: 'all 0.15s ease',
           }}
         >
-          <span>🎙️</span> Live Stage &amp; Broadcast Operations
-          <span style={{ fontSize: '0.72rem', backgroundColor: activeTab === 'COCKPIT' ? '#10b981' : '#e2e8f0', color: activeTab === 'COCKPIT' ? '#022c22' : '#475569', padding: '1px 7px', borderRadius: '999px', fontWeight: 800 }}>
-            Active
-          </span>
+          Live Classes &amp; Broadcasts
         </button>
-
         <button
           type="button"
-          onClick={() => setActiveTab('SETTINGS')}
+          onClick={() => scrollToSection('course-assignment-section')}
           style={{
-            padding: '0.75rem 1.4rem',
-            border: 'none',
-            borderBottom: activeTab === 'SETTINGS' ? '3px solid #059669' : '3px solid transparent',
-            marginBottom: '-2px',
-            backgroundColor: activeTab === 'SETTINGS' ? '#ffffff' : 'transparent',
-            color: activeTab === 'SETTINGS' ? '#064e3b' : '#64748b',
-            fontWeight: activeTab === 'SETTINGS' ? 900 : 600,
-            fontSize: '0.95rem',
+            padding: '0.5rem 1rem',
+            border: '1px solid #cbd5e1',
+            borderRadius: '6px',
+            backgroundColor: '#ffffff',
+            color: '#334155',
+            fontWeight: 600,
+            fontSize: '0.85rem',
             cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            borderTopLeftRadius: '8px',
-            borderTopRightRadius: '8px',
-            transition: 'all 0.15s ease',
           }}
         >
-          <span>⚙️</span> Metadata &amp; Compliance Rules
+          Audience &amp; Assignments
         </button>
-
         <button
           type="button"
-          onClick={() => setActiveTab('MATERIALS')}
+          onClick={() => scrollToSection('course-settings-section')}
           style={{
-            padding: '0.75rem 1.4rem',
-            border: 'none',
-            borderBottom: activeTab === 'MATERIALS' ? '3px solid #059669' : '3px solid transparent',
-            marginBottom: '-2px',
-            backgroundColor: activeTab === 'MATERIALS' ? '#ffffff' : 'transparent',
-            color: activeTab === 'MATERIALS' ? '#064e3b' : '#64748b',
-            fontWeight: activeTab === 'MATERIALS' ? 900 : 600,
-            fontSize: '0.95rem',
+            padding: '0.5rem 1rem',
+            border: '1px solid #cbd5e1',
+            borderRadius: '6px',
+            backgroundColor: '#ffffff',
+            color: '#334155',
+            fontWeight: 600,
+            fontSize: '0.85rem',
             cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            borderTopLeftRadius: '8px',
-            borderTopRightRadius: '8px',
-            transition: 'all 0.15s ease',
           }}
         >
-          <span>📚</span> Handouts &amp; Certification Post-Test
+          Course Metadata &amp; Policies
+        </button>
+        <button
+          type="button"
+          onClick={() => scrollToSection('assessments-section')}
+          style={{
+            padding: '0.5rem 1rem',
+            border: '1px solid #cbd5e1',
+            borderRadius: '6px',
+            backgroundColor: '#ffffff',
+            color: '#334155',
+            fontWeight: 600,
+            fontSize: '0.85rem',
+            cursor: 'pointer',
+          }}
+        >
+          Assessments &amp; Certification
+        </button>
+        <button
+          type="button"
+          onClick={() => scrollToSection('curriculum-overview-section')}
+          style={{
+            padding: '0.5rem 1rem',
+            border: '1px solid #cbd5e1',
+            borderRadius: '6px',
+            backgroundColor: '#ffffff',
+            color: '#334155',
+            fontWeight: 600,
+            fontSize: '0.85rem',
+            cursor: 'pointer',
+          }}
+        >
+          Curriculum &amp; Handouts
         </button>
       </div>
-
-      {/* ── WORKSPACE CONTENT ── */}
-      {activeTab === 'COCKPIT' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-          {childrenCockpit}
-        </div>
-      )}
-
-      {activeTab === 'SETTINGS' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-          {childrenSettings}
-        </div>
-      )}
-
-      {activeTab === 'MATERIALS' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-          <div
-            style={{
-              padding: '1.25rem 1.5rem',
-              background: '#f8fafc',
-              borderRadius: '12px',
-              border: '1.5px solid #cbd5e1',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '1rem',
-            }}
-          >
-            <span style={{ fontSize: '1.8rem' }}>ℹ️</span>
-            <div>
-              <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.95rem' }}>
-                Supplementary Materials &amp; Certification Post-Tests
-              </div>
-              <p style={{ margin: '0.2rem 0 0', fontSize: '0.84rem', color: '#64748b', lineHeight: 1.45 }}>
-                In Live Masterclasses, primary instruction occurs in the live virtual classroom. The curriculum items below are optional resources (lecture slide decks, policy guidelines, and comprehension post-tests) that trainees can reference after attending the session.
-              </p>
-            </div>
-          </div>
-          {childrenMaterials}
-        </div>
-      )}
     </div>
   )
 }

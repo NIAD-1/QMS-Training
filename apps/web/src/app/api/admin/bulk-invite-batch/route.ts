@@ -1,16 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
-import { getCurrentUser } from '@/modules/auth/session'
+import { requireRole } from '@/modules/auth/authorization'
 import { prisma } from '@/lib/prisma'
 import { queueEmailNotification } from '@/modules/notifications/email-queue'
 import { bulkTrainingInviteTemplate } from '@/lib/email-templates'
 import { createNotification } from '@/modules/notifications/repository'
+import { logAuditAction } from '@/modules/audit/actions'
 
 export async function POST(req: NextRequest) {
-  const adminUser = await getCurrentUser()
-  if (!adminUser || (adminUser.role !== 'ADMIN' && adminUser.role !== 'SUPERVISOR')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const adminUser = await requireRole(['ADMIN', 'SUPERVISOR'])
 
   try {
     const body = await req.json()
@@ -125,10 +123,10 @@ export async function POST(req: NextRequest) {
     }
 
     if (invalidItems.length > 0) {
-      results.errors.push(`Skipped ${invalidItems.length} invalid email format(s): ${invalidItems.slice(0, 3).join(', ')}${invalidItems.length > 3 ? '…' : ''}`)
+      results.errors.push(`Skipped ${invalidItems.length} invalid email format(s)`)
     }
 
-    // Process all recipients concurrently for fast < 500ms execution
+    // Process all recipients concurrently for fast execution
     await Promise.all(
       sanitizedRecipients.map(async (recipient) => {
         const email = recipient.email
@@ -223,11 +221,26 @@ export async function POST(req: NextRequest) {
             tone: 'INFO',
             metadata: { bulkInvite: true, inviteCode: batchInviteCode },
           }).catch(() => null)
-        } catch (itemErr: any) {
-          results.errors.push(`${email}: ${itemErr?.message || 'Processing error'}`)
+        } catch (itemErr) {
+          console.error(`Batch recipient processing error for ${email}:`, itemErr)
+          results.errors.push(`${email}: Failed to process enrollment`)
         }
       })
     )
+
+    await logAuditAction({
+      action: 'STAFF_BATCH_INVITED',
+      entityType: 'USER',
+      entityId: batchInviteCode,
+      actorUserId: adminUser.id,
+      metadata: {
+        totalEmails: emails.length,
+        created: results.created,
+        assigned: results.assigned,
+        batchInviteCode,
+        courseId: primaryCourse?.id,
+      },
+    })
 
     return NextResponse.json({
       success: true,
@@ -236,7 +249,8 @@ export async function POST(req: NextRequest) {
       courseTitle: primaryCourse?.title || coursesToAssign.map((c) => c.title).join(', ') || 'Mandatory QMS Training',
       courseCode: primaryCourse?.code || 'QMS',
     })
-  } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Batch processing failed' }, { status: 500 })
+  } catch (err) {
+    console.error('bulk-invite-batch error:', err)
+    return NextResponse.json({ error: 'Batch processing failed' }, { status: 500 })
   }
 }

@@ -1,17 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import path from 'path'
 import fs from 'fs/promises'
-import { getCurrentUser } from '@/modules/auth/session'
+import { requireRole } from '@/modules/auth/authorization'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(req: NextRequest) {
-  try {
-    const user = await getCurrentUser()
-    if (!user || (user.role !== 'ADMIN' && user.role !== 'SUPERVISOR')) {
-      return NextResponse.json({ error: 'Unauthorized. Admin or Supervisor role required.' }, { status: 401 })
-    }
+  await requireRole(['ADMIN', 'SUPERVISOR'])
 
+  try {
     const formData = await req.formData()
     const file = formData.get('file') as File | null
 
@@ -28,7 +25,7 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Sanitize filename to avoid collisions and invalid characters
+    // Sanitize filename to avoid collisions and directory traversal
     const timestamp = Date.now()
     const baseName = path.basename(file.name, ext).replace(/[^a-zA-Z0-9_-]/g, '_')
     const finalFilename = `${timestamp}_${baseName}${ext}`
@@ -50,8 +47,8 @@ export async function POST(req: NextRequest) {
       filename: finalFilename,
       size: file.size,
     })
-  } catch (error: any) {
+  } catch (error) {
     console.error('Video upload error:', error)
-    return NextResponse.json({ error: error?.message || 'Failed to upload video file.' }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to upload video file.' }, { status: 500 })
   }
 }

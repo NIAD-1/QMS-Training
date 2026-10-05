@@ -136,7 +136,11 @@ export default async function DashboardPage() {
         justifyContent: 'space-between',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <span>ℹ️</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ flexShrink: 0 }}>
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="16" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12.01" y2="8" />
+          </svg>
           <span>
             NAFDAC Quality Management System (QMS) Academy • Ensuring public health safety through continuous quality excellence.
           </span>
@@ -229,7 +233,7 @@ export default async function DashboardPage() {
                   <span className="home-assigned-percent">{item.progressPercent}%</span>
                 </div>
                 <div className="home-assigned-cta">
-                  {item.status === 'COMPLETED' ? 'Review Course 🎓' : item.progressPercent > 0 ? 'Resume Course →' : 'Start Course ▶'}
+                  {item.status === 'COMPLETED' ? 'Review Course' : item.progressPercent > 0 ? 'Resume Course' : 'Start Course'}
                 </div>
               </Link>
             ))}

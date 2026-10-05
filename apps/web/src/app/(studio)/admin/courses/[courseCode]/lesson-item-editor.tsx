@@ -106,7 +106,7 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
 
       setVideoUploadProgress(100)
       setStreamEmbedUrl(result.url)
-      setVideoUploadSuccess(`✓ Uploaded "${file.name}" directly to Firebase Storage! Saved for in-page playback.`)
+      setVideoUploadSuccess(`Uploaded "${file.name}" directly to Firebase Storage! Saved for in-page playback.`)
       if (!title || title.toLowerCase().includes('untitled')) {
         setTitle(file.name.replace(/\.[^/.]+$/, ''))
       }
@@ -138,8 +138,8 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     
-    let finalUrl = slideDeckUrl
-    let finalContentBody = contentBody
+    const finalUrl = slideDeckUrl
+    const finalContentBody = contentBody
 
     const formData = new FormData()
     formData.append('title', title)
@@ -269,7 +269,7 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
               )}
               {newParsedSections && (
                 <p style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 600, margin: '4px 0 0 0' }}>
-                  ✓ Extracted {newParsedSections.length} sections successfully
+                  Extracted {newParsedSections.length} sections successfully
                 </p>
               )}
               {errorMsg && <p style={{ fontSize: '0.75rem', color: '#ef4444', margin: '4px 0 0 0' }}>{errorMsg}</p>}
@@ -317,7 +317,7 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
               gap: '0.4rem'
             }}>
               <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <span>📁</span>
+                
                 <span>Upload Video File (.mp4, .webm, .mov) — Plays All in One Place</span>
               </label>
               <p style={{ fontSize: '0.75rem', color: '#64748b', margin: 0 }}>
@@ -367,7 +367,7 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
                 }}
               />
               <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                {streamEmbedUrl?.startsWith('/uploads/') ? '✓ Local video file ready for in-page HTML5 playback.' : 'Direct .mp4 file URL or Microsoft Stream embed link.'}
+                {streamEmbedUrl?.startsWith('/uploads/') ? 'Local video file ready for in-page HTML5 playback.' : 'Direct .mp4 file URL or Microsoft Stream embed link.'}
               </span>
             </div>
           </div>

@@ -60,16 +60,20 @@ export function CourseAssignmentHubClient({
   // Filtered staff list for individual selection
   const filteredStaff = useMemo(() => {
     const q = staffSearchQuery.trim().toLowerCase()
-    return allStaff.filter((staff) => {
+    return (allStaff || []).filter((staff) => {
+      const name = staff?.name || ''
+      const email = staff?.email || ''
+      const dept = staff?.department || ''
+
       const matchSearch =
         !q ||
-        staff.name.toLowerCase().includes(q) ||
-        staff.email.toLowerCase().includes(q) ||
-        (staff.department && staff.department.toLowerCase().includes(q))
+        name.toLowerCase().includes(q) ||
+        email.toLowerCase().includes(q) ||
+        dept.toLowerCase().includes(q)
 
       const matchDept =
         deptFilter === 'ALL' ||
-        (staff.department && staff.department.toLowerCase() === deptFilter.toLowerCase())
+        (dept && dept.toLowerCase() === deptFilter.toLowerCase())
 
       return matchSearch && matchDept
     })
@@ -78,10 +82,10 @@ export function CourseAssignmentHubClient({
   // Count officers in selected departments
   const groupAudienceCount = useMemo(() => {
     if (selectedDepartments.includes('ALL')) {
-      return allStaff.length
+      return (allStaff || []).length
     }
-    const deptsLower = selectedDepartments.map((d) => d.toLowerCase())
-    return allStaff.filter((s) => s.department && deptsLower.includes(s.department.toLowerCase())).length
+    const deptsLower = selectedDepartments.map((d) => (d || '').toLowerCase())
+    return (allStaff || []).filter((s) => s?.department && deptsLower.includes(s.department.toLowerCase())).length
   }, [allStaff, selectedDepartments])
 
   // Auto-calculated due date
@@ -176,8 +180,7 @@ export function CourseAssignmentHubClient({
       <div className="section-header-block" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-            <span style={{ fontSize: '1.4rem' }}>🎯</span>
-            <h2 style={{ margin: 0 }}>Intelligent Course Assignment Command</h2>
+            <h2 style={{ margin: 0 }}>Course Assignment Management</h2>
           </div>
           <p style={{ margin: '0.35rem 0 0', color: '#64748b', fontSize: '0.88rem' }}>
             Assign <strong>{courseCode}</strong> ({courseTitle}) to individual staff officers, directorate groups, or external colleagues with customizable deadlines and automated email alerts.
@@ -203,7 +206,7 @@ export function CourseAssignmentHubClient({
               gap: '0.4rem',
             }}
           >
-            <span>👤</span> Individual Officers
+            Individual Officers
             {selectedStaffIds.length > 0 && (
               <span style={{ backgroundColor: '#0284c7', color: '#fff', fontSize: '0.72rem', padding: '1px 6px', borderRadius: '999px' }}>
                 {selectedStaffIds.length}
@@ -229,7 +232,7 @@ export function CourseAssignmentHubClient({
               gap: '0.4rem',
             }}
           >
-            <span>🏢</span> Directorate / Groups
+            Directorate / Groups
             {selectedDepartments.length > 0 && (
               <span style={{ backgroundColor: '#059669', color: '#fff', fontSize: '0.72rem', padding: '1px 6px', borderRadius: '999px' }}>
                 {selectedDepartments.length}
@@ -255,7 +258,7 @@ export function CourseAssignmentHubClient({
               gap: '0.4rem',
             }}
           >
-            <span>✉️</span> Direct Emails
+            Direct Emails
           </button>
         </div>
       </div>
@@ -276,13 +279,12 @@ export function CourseAssignmentHubClient({
             border: `1.5px solid ${feedback.type === 'success' ? '#a7f3d0' : '#fecaca'}`,
           }}
         >
-          <span>{feedback.type === 'success' ? '✅' : '⚠️'}</span>
           <span>{feedback.text}</span>
         </div>
       )}
 
       <form onSubmit={handleSubmit} style={{ marginTop: '1.25rem' }}>
-        {/* ── MODE 1: INDIVIDUAL SEARCHABLE COMBOBOX ── */}
+        {/* Mode 1: Individual Searchable Combobox */}
         {mode === 'INDIVIDUAL' && (
           <div style={{ background: '#ffffff', borderRadius: '12px', border: '1.5px solid #cbd5e1', padding: '1.25rem', marginBottom: '1.5rem', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
@@ -310,7 +312,7 @@ export function CourseAssignmentHubClient({
                     cursor: 'pointer',
                   }}
                 >
-                  ✓ Select All ({filteredStaff.length})
+                  Select All ({filteredStaff.length})
                 </button>
                 {selectedStaffIds.length > 0 && (
                   <button
@@ -327,7 +329,7 @@ export function CourseAssignmentHubClient({
                       cursor: 'pointer',
                     }}
                   >
-                    ✕ Clear Selection
+                    Clear Selection
                   </button>
                 )}
               </div>
@@ -369,7 +371,7 @@ export function CourseAssignmentHubClient({
                           padding: '0 2px',
                         }}
                       >
-                        ✕
+                        ×
                       </button>
                     </span>
                   )
@@ -381,7 +383,7 @@ export function CourseAssignmentHubClient({
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.75rem', marginBottom: '0.75rem' }}>
               <div style={{ position: 'relative' }}>
                 <span style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '0.95rem' }}>
-                  🔍
+                  
                 </span>
                 <input
                   type="text"
@@ -444,9 +446,10 @@ export function CourseAssignmentHubClient({
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1px', background: '#e2e8f0' }}>
                   {filteredStaff.map((staff) => {
                     const isSelected = selectedStaffIds.includes(staff.id)
-                    const initials = staff.name
+                    const initials = staff?.name
                       ? staff.name
                           .split(' ')
+                          .filter(Boolean)
                           .map((n) => n[0])
                           .slice(0, 2)
                           .join('')
@@ -556,7 +559,7 @@ export function CourseAssignmentHubClient({
                         style={{ cursor: 'pointer', accentColor: '#059669' }}
                       />
                       <span style={{ fontWeight: isSelected ? 800 : 600, fontSize: '0.85rem', color: '#0f172a' }}>
-                        {dept === 'ALL' ? '🌐 All NAFDAC Personnel' : dept}
+                        {dept === 'ALL' ? 'All NAFDAC Personnel' : dept}
                       </span>
                     </div>
                     <span style={{ fontSize: '0.75rem', fontWeight: 800, color: isSelected ? '#065f46' : '#64748b', background: isSelected ? '#d1fae5' : '#f1f5f9', padding: '2px 8px', borderRadius: '999px' }}>
@@ -569,7 +572,7 @@ export function CourseAssignmentHubClient({
 
             {selectedDepartments.length > 0 && (
               <div style={{ marginTop: '1rem', padding: '0.75rem 1rem', background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '8px', fontSize: '0.85rem', color: '#065f46', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span>👥</span>
+                
                 <span>
                   Estimated Audience: <strong>{groupAudienceCount} active officers</strong> across {selectedDepartments.length} selected group(s).
                 </span>
@@ -633,7 +636,7 @@ export function CourseAssignmentHubClient({
               />
               {calculatedDueDate && (
                 <span style={{ fontSize: '0.82rem', color: '#0369a1', fontWeight: 700, background: '#e0f2fe', padding: '0.35rem 0.65rem', borderRadius: '6px' }}>
-                  📅 Due by {calculatedDueDate}
+                  Due by {calculatedDueDate}
                 </span>
               )}
             </div>
@@ -701,7 +704,7 @@ export function CourseAssignmentHubClient({
             }}
           >
             {isPending ? (
-              <>⏳ Dispatching Assignments &amp; Emails...</>
+              <>Dispatching Assignments &amp; Emails...</>
             ) : (
               <>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 2L11 13"></path><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>

@@ -128,9 +128,8 @@ export function SmartDeckPlayer({ slidesRawJson, onComplete }: SmartDeckPlayerPr
           ))}
         </div>
         <button onClick={toggleAudio} style={{
-          background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white', padding: '0.5rem 1rem',
-          borderRadius: '20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem',
-          backdropFilter: 'blur(10px)'
+          background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', padding: '0.5rem 1rem',
+          borderRadius: '20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem'
         }}>
           {isAudioPlaying ? (
             <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg> Focus Audio On</>
@@ -161,7 +160,7 @@ export function SmartDeckPlayer({ slidesRawJson, onComplete }: SmartDeckPlayerPr
                 </p>
               </div>
             ) : (
-              <div style={{ background: 'rgba(255,255,255,0.05)', padding: '3rem', borderRadius: '24px', backdropFilter: 'blur(20px)', border: '1px solid rgba(255,255,255,0.1)' }}>
+              <div style={{ background: '#0f172a', padding: '3rem', borderRadius: '16px', border: '1px solid #334155' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem', color: '#10b981' }}>
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
                   <span style={{ fontWeight: 600, letterSpacing: '0.05em' }}>KNOWLEDGE CHECK</span>

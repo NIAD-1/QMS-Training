@@ -68,7 +68,6 @@ export function ChangePasswordForm() {
             gap: '0.6rem',
           }}
         >
-          <span style={{ fontSize: '1.3rem' }}>🔐</span>
           <div>
             <strong>Action Required: Register Your New Password</strong>
             <div style={{ marginTop: '0.2rem', fontSize: '0.85rem' }}>
@@ -89,7 +88,7 @@ export function ChangePasswordForm() {
             fontWeight: 600,
           }}
         >
-          ✅ {successMsg}
+          {successMsg}
         </div>
       )}
 
@@ -105,7 +104,7 @@ export function ChangePasswordForm() {
             fontWeight: 600,
           }}
         >
-          ⚠️ {errorMsg}
+          {errorMsg}
         </div>
       )}
 
@@ -184,7 +183,7 @@ export function ChangePasswordForm() {
             boxShadow: '0 2px 4px rgba(15,81,50,0.2)',
           }}
         >
-          {saving ? 'Updating Password…' : 'Update Password 🔒'}
+          {saving ? 'Updating Password…' : 'Update Password'}
         </button>
       </div>
     </form>

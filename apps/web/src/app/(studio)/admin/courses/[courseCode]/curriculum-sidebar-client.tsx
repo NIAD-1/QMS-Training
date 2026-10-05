@@ -47,8 +47,8 @@ export function CurriculumSidebarClient({
   // Track expanded state for each module (all expanded by default)
   const [expandedModuleIds, setExpandedModuleIds] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {}
-    modules.forEach((m) => {
-      initial[m.id] = true
+    ;(modules || []).forEach((m) => {
+      if (m?.id) initial[m.id] = true
     })
     return initial
   })
@@ -71,21 +71,21 @@ export function CurriculumSidebarClient({
 
   const expandAll = () => {
     const next: Record<string, boolean> = {}
-    modules.forEach((m) => {
-      next[m.id] = true
+    ;(modules || []).forEach((m) => {
+      if (m?.id) next[m.id] = true
     })
     setExpandedModuleIds(next)
   }
 
   const collapseAll = () => {
     const next: Record<string, boolean> = {}
-    modules.forEach((m) => {
-      next[m.id] = false
+    ;(modules || []).forEach((m) => {
+      if (m?.id) next[m.id] = false
     })
     setExpandedModuleIds(next)
   }
 
-  const allExpanded = modules.length > 0 && modules.every((m) => expandedModuleIds[m.id])
+  const allExpanded = (modules || []).length > 0 && (modules || []).every((m) => m?.id && expandedModuleIds[m.id])
 
   const handleAddModule = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -217,7 +217,7 @@ export function CurriculumSidebarClient({
             }}
           >
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <span>🎙️</span> Live Masterclass
+              Live Training Session
             </span>
             <span style={{
               fontSize: '0.72rem',
@@ -338,7 +338,7 @@ export function CurriculumSidebarClient({
                           cursor: 'pointer',
                         }}
                       >
-                        ✕
+                        Close
                       </button>
                     </div>
                   ) : (

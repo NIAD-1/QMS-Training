@@ -1,25 +1,25 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { getCurrentUser } from '@/modules/auth/session'
 import { sendEmail } from '@/lib/email-sender'
 import { platformMigrationTemplate } from '@/lib/email-templates'
+import { verifyJobAuthorization } from '@/lib/job-auth'
 
 const NEW_PORTAL_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'
 
-const NOTIFICATION_TITLE = '🔄 Platform Migration — Your Data is Safe'
+const NOTIFICATION_TITLE = 'Platform Update: Institutional Data Retained'
 const NOTIFICATION_BODY =
-  'The NAFDAC QMS Academy has been migrated to a new, faster hosting platform. ' +
-  'All your training records, certificates, assessment scores, and course progress are fully intact. ' +
-  'No action is required — simply continue your learning as usual. ' +
-  'If you experience any issues, please contact qms.office@nafdac.gov.ng.'
+  'The NAFDAC QMS Academy infrastructure has been upgraded. ' +
+  'All training records, certificates, assessment scores, and course progress are fully intact. ' +
+  'No action is required; please continue your training as scheduled. ' +
+  'For technical assistance, contact the ICT Directorate or qms.office@nafdac.gov.ng.'
 
-const EMAIL_SUBJECT = 'Important Update: NAFDAC QMS Academy Has Moved'
+const EMAIL_SUBJECT = 'Important Notice: NAFDAC QMS Academy Platform Update'
 
-export async function POST() {
-  // Only ADMIN users can trigger this
-  const currentUser = await getCurrentUser()
-  if (!currentUser || currentUser.role !== 'ADMIN') {
-    return NextResponse.json({ error: 'Unauthorized — admin access required' }, { status: 401 })
+export async function POST(req: NextRequest) {
+  // Protected by CRON_SECRET or ADMIN role
+  const authorized = await verifyJobAuthorization(req)
+  if (!authorized) {
+    return NextResponse.json({ error: 'Unauthorized: CRON_SECRET or ADMIN access required' }, { status: 401 })
   }
 
   // Prevent duplicate runs — check if migration notifications already sent

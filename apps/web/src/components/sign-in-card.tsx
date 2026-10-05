@@ -250,7 +250,7 @@ export function SignInCard() {
             gap: '0.35rem',
           }}
         >
-          <span>🔑</span> Password Sign-In
+          Password Sign-In
         </button>
 
         <button
@@ -277,11 +277,11 @@ export function SignInCard() {
             gap: '0.35rem',
           }}
         >
-          <span>🏷️</span> Invite Code Activation
+          Invite Code Activation
         </button>
       </div>
 
-      {/* ── Alerts ── */}
+      {/* Alerts */}
       {error && (
         <div
           style={{
@@ -295,7 +295,7 @@ export function SignInCard() {
             lineHeight: 1.5,
           }}
         >
-          ⚠️ {error}
+          {error}
           {error.includes('Invite Code') && tab === 'PASSWORD' && (
             <div style={{ marginTop: '0.5rem' }}>
               <button
@@ -335,13 +335,11 @@ export function SignInCard() {
             lineHeight: 1.5,
           }}
         >
-          ✅ {successMsg}
+          {successMsg}
         </div>
       )}
 
-      {/* ────────────────────────────────────────────────────────── */}
-      {/* TAB 1: INVITE CODE FIRST ACTIVATION                        */}
-      {/* ────────────────────────────────────────────────────────── */}
+      {/* Tab 1: Invite Code Activation */}
       {tab === 'INVITE' && (
         <>
           {/* STEP 1: Enter Invite Code & Email */}
@@ -468,7 +466,7 @@ export function SignInCard() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Invite Code:</span>
                   <span style={{ fontSize: '0.78rem', color: '#0f5132', backgroundColor: '#eaf5ee', padding: '0.15rem 0.5rem', borderRadius: '4px', fontWeight: 800 }}>
-                    ✓ {inviteCode}
+                    {inviteCode}
                   </span>
                 </div>
               </div>
@@ -674,7 +672,7 @@ export function SignInCard() {
                   boxShadow: '0 2px 6px rgba(15, 81, 50, 0.2)',
                 }}
               >
-                {loading ? 'Setting Password & Activating…' : 'Set Password & Activate Account 🔒'}
+                {loading ? 'Setting Password & Activating…' : 'Set Password & Activate Account'}
               </button>
 
               <button
@@ -713,7 +711,9 @@ export function SignInCard() {
                   border: '2px solid #86efac',
                 }}
               >
-                ✓
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
               </div>
 
               <div>
@@ -765,7 +765,7 @@ export function SignInCard() {
                     cursor: 'pointer',
                   }}
                 >
-                  Log In With Your Password 🔑
+                  Log In With Your Password
                 </button>
               </div>
             </div>
@@ -887,7 +887,7 @@ export function SignInCard() {
           </button>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: '#64748b', marginTop: '0.2rem' }}>
-            <span>🔒 Session saved for 30 days</span>
+            <span>Session saved for 30 days</span>
             <button
               type="button"
               onClick={() => {
@@ -911,9 +911,7 @@ export function SignInCard() {
         </form>
       )}
 
-      {/* ────────────────────────────────────────────────────────── */}
-      {/* TAB 3: SELF-SERVICE FORGOT PASSWORD                         */}
-      {/* ────────────────────────────────────────────────────────── */}
+      {/* Tab 3: Self-Service Forgot Password */}
       {tab === 'FORGOT_PASSWORD' && (
         <form onSubmit={handleForgotPassword} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
           <div style={{
@@ -925,7 +923,7 @@ export function SignInCard() {
             color: '#166534',
             lineHeight: 1.5,
           }}>
-            🔐 <strong>Self-Service Password Reset:</strong> Enter your official NAFDAC email address below. We will send a secure one-time login link directly to your inbox so you can access your account and reset your password.
+            <strong>Self-Service Password Reset:</strong> Enter your official NAFDAC email address below. A secure one-time login link will be sent to your inbox to access your account and update your password.
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
@@ -976,7 +974,7 @@ export function SignInCard() {
               boxShadow: '0 2px 6px rgba(15, 81, 50, 0.2)',
             }}
           >
-            {loading ? 'Sending Link…' : '📧 Send Password Reset Link'}
+            {loading ? 'Sending Link…' : 'Send Password Reset Link'}
           </button>
 
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '0.82rem', marginTop: '0.4rem' }}>

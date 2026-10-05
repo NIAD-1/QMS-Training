@@ -81,7 +81,6 @@ export function ProfileForm({ initialUser }: Props) {
             gap: '0.6rem',
           }}
         >
-          <span style={{ fontSize: '1.25rem' }}>✅</span>
           <div>
             <strong>Success: </strong> {successMessage}
           </div>
@@ -103,7 +102,6 @@ export function ProfileForm({ initialUser }: Props) {
             gap: '0.6rem',
           }}
         >
-          <span style={{ fontSize: '1.25rem' }}>⚠️</span>
           <div>
             <strong>Error: </strong> {errorMessage}
           </div>
@@ -123,7 +121,6 @@ export function ProfileForm({ initialUser }: Props) {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <span style={{ fontSize: '1.3rem' }}>🎓</span>
           <h4 style={{ margin: 0, fontSize: '0.95rem', color: '#065f46', fontWeight: 700 }}>
             Live Certificate Endorsement Preview
           </h4>
@@ -292,7 +289,7 @@ export function ProfileForm({ initialUser }: Props) {
             boxShadow: '0 2px 4px rgba(15,108,78,0.2)',
           }}
         >
-          {saving ? '⏳ Saving Changes...' : '💾 Save Profile Changes'}
+          {saving ? 'Saving Changes...' : 'Save Profile Changes'}
         </button>
 
         <button

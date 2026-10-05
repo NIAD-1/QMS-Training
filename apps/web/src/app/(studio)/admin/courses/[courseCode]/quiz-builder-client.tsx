@@ -50,16 +50,17 @@ export function QuizBuilderClient({
   const router = useRouter()
 
   function buildInitialQuestions(): QuestionDraft[] {
-    if (existingQuestions && existingQuestions.length > 0) {
-      return existingQuestions.map(q => {
-        const options = [...q.options]
+    if (existingQuestions && Array.isArray(existingQuestions) && existingQuestions.length > 0) {
+      return existingQuestions.map((q) => {
+        const rawOptions = Array.isArray(q?.options) ? q.options : []
+        const options = [...rawOptions]
         while (options.length < 4) {
           options.push('')
         }
         return {
-          questionText: q.questionText,
+          questionText: q?.questionText || '',
           options,
-          correctAnswer: q.correctAnswer || options[0] || '',
+          correctAnswer: q?.correctAnswer || options[0] || '',
         }
       })
     }
@@ -70,6 +71,13 @@ export function QuizBuilderClient({
   const [questions, setQuestions] = useState<QuestionDraft[]>(buildInitialQuestions)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
+
+  // Smart Parser / Importer states
+  const [importText, setImportText] = useState('')
+  const [importFileName, setImportFileName] = useState('')
+  const [isParsingDoc, setIsParsingDoc] = useState(false)
+  const [parseStatusMsg, setParseStatusMsg] = useState<{ type: 'success' | 'error', text: string } | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const handleToggleOpen = () => {
     if (!isOpen) {
@@ -92,19 +100,12 @@ export function QuizBuilderClient({
           setIsOpen(true)
           setParseStatusMsg({
             type: 'success',
-            text: `✓ Restored ${parsed.questions.length} question${parsed.questions.length > 1 ? 's' : ''} from your draft.`,
+            text: `Restored ${parsed.questions.length} question${parsed.questions.length > 1 ? 's' : ''} from your draft.`,
           })
         }
       }
     } catch (_) {}
   }, [courseId, stage, moduleId])
-
-  // Smart Parser / Importer states
-  const [importText, setImportText] = useState('')
-  const [importFileName, setImportFileName] = useState('')
-  const [isParsingDoc, setIsParsingDoc] = useState(false)
-  const [parseStatusMsg, setParseStatusMsg] = useState<{ type: 'success' | 'error', text: string } | null>(null)
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const label = stage === 'PRE_TEST' 
     ? 'Pre-Test' 
@@ -365,15 +366,17 @@ export function QuizBuilderClient({
     }
 
     // Fill each parsed question with minimum 4 option placeholders if less
-    const finalized = parsed.map(q => {
-      const options = [...q.options]
+    const finalized = parsed.map((q) => {
+      const rawOptions = Array.isArray(q?.options) ? q.options : []
+      const options = [...rawOptions]
       while (options.length < 4) {
         options.push('')
       }
       return {
         ...q,
+        questionText: q?.questionText || '',
         options,
-        correctAnswer: q.correctAnswer || options[0] || ''
+        correctAnswer: q?.correctAnswer || options[0] || '',
       }
     })
 
@@ -381,7 +384,7 @@ export function QuizBuilderClient({
     setFormErrors({})
     setParseStatusMsg({
       type: 'success',
-      text: `✓ Successfully rendered and populated ${parsed.length} question${parsed.length > 1 ? 's' : ''}! Review below and click "Save Quiz".`
+      text: `Successfully populated ${parsed.length} question${parsed.length > 1 ? 's' : ''}! Review below and click "Save Quiz".`
     })
   }
 
@@ -550,7 +553,7 @@ export function QuizBuilderClient({
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ fontSize: '1.25rem' }}>⚡</span>
+                
                 <div>
                   <strong style={{ fontSize: '0.95rem', color: '#064e3b' }}>Smart Question Importer (Word Doc / Paste Text)</strong>
                   <p style={{ margin: 0, fontSize: '0.75rem', color: '#64748b' }}>
@@ -637,7 +640,7 @@ export function QuizBuilderClient({
                   padding: '0.45rem 1rem'
                 }}
               >
-                ⚡ Render &amp; Populate Quiz
+                Render &amp; Populate Quiz
               </button>
             </div>
           </div>
@@ -732,7 +735,7 @@ export function QuizBuilderClient({
                               style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '0.75rem', cursor: 'pointer', padding: '0 0.25rem' }}
                               title={`Remove Option ${letter}`}
                             >
-                              ✕ Remove
+                              Remove
                             </button>
                           )}
                         </div>

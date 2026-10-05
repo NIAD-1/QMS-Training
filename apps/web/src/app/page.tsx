@@ -14,181 +14,238 @@ export default async function HomePage() {
       minHeight: '100vh',
       display: 'flex',
       flexDirection: 'column',
-      fontFamily: 'Inter, system-ui, sans-serif',
-      background: 'linear-gradient(135deg, #f0fdf4 0%, #ffffff 50%, #e6f4ea 100%)',
+      fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      background: '#f8fafc',
+      color: '#0f172a',
     }}>
-      {/* Topbar */}
+      {/* Official Federal Government Top Header */}
       <header style={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '1rem 2rem',
-        borderBottom: '1px solid rgba(15, 108, 78, 0.08)',
-        background: 'rgba(255, 255, 255, 0.9)',
-        backdropFilter: 'blur(12px)',
+        padding: '1rem 2.5rem',
+        borderBottom: '2px solid #0f5132',
+        background: '#ffffff',
         position: 'sticky',
         top: 0,
         zIndex: 10,
+        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <Image src="/nafdac-logo.png" alt="NAFDAC Logo" width={40} height={40} priority />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <Image src="/nafdac-logo.png" alt="NAFDAC Official Insignia" width={48} height={48} priority />
           <div>
-            <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0f5132', letterSpacing: '-0.01em' }}>
-              NAFDAC QMS Academy
+            <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f5132', letterSpacing: '-0.01em' }}>
+              NAFDAC Quality Management System Academy
             </div>
-            <div style={{ fontSize: '0.65rem', fontWeight: 600, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-              Quality Management System
+            <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              National Agency for Food and Drug Administration and Control
             </div>
           </div>
         </div>
-        <Link href="/login" style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          padding: '0.6rem 1.5rem',
-          borderRadius: '8px',
-          background: 'linear-gradient(135deg, #059669, #047857)',
-          color: '#ffffff',
-          fontWeight: 700,
-          fontSize: '0.85rem',
-          textDecoration: 'none',
-          boxShadow: '0 4px 14px rgba(5, 150, 105, 0.25)',
-          transition: 'transform 0.2s, box-shadow 0.2s',
-        }}>
-          Sign In →
-        </Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <Link href="/verify" style={{
+            fontSize: '0.85rem',
+            color: '#475569',
+            fontWeight: 600,
+            padding: '0.5rem 1rem',
+            borderRadius: '6px',
+            border: '1px solid #cbd5e1',
+          }}>
+            Verify Certificate
+          </Link>
+          <Link href="/login" style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            padding: '0.55rem 1.4rem',
+            borderRadius: '6px',
+            background: '#0f5132',
+            color: '#ffffff',
+            fontWeight: 600,
+            fontSize: '0.85rem',
+            textDecoration: 'none',
+          }}>
+            Staff Sign In
+          </Link>
+        </div>
       </header>
 
-      {/* Hero Section */}
+      {/* Main Portal Banner */}
       <section style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flex: 1,
-        padding: 'clamp(3rem, 8vw, 6rem) clamp(1.5rem, 4vw, 4rem)',
-        position: 'relative',
-        overflow: 'hidden',
+        padding: '4rem 2.5rem 3.5rem',
+        background: '#ffffff',
+        borderBottom: '1px solid #e2e8f0',
       }}>
-        {/* Animated background blobs */}
-        <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+        <div style={{ maxWidth: '960px', margin: '0 auto', textAlign: 'center' }}>
           <div style={{
-            position: 'absolute', width: '24rem', height: '24rem',
-            left: '-6rem', top: '-4rem', borderRadius: '50%',
-            background: 'rgba(167, 243, 208, 0.4)',
-            animation: 'floatBlob 18s ease-in-out infinite',
-          }} />
-          <div style={{
-            position: 'absolute', width: '30rem', height: '30rem',
-            right: '-10rem', bottom: '-12rem', borderRadius: '50%',
-            background: 'rgba(5, 150, 105, 0.15)',
-            animation: 'floatBlob 22s ease-in-out infinite reverse',
-          }} />
-          <div style={{
-            position: 'absolute', width: '16rem', height: '16rem',
-            right: '15%', top: '-6rem', borderRadius: '50%',
-            background: 'rgba(254, 243, 199, 0.5)',
-            animation: 'floatBlob 16s ease-in-out infinite 4s',
-          }} />
-        </div>
-
-        <div style={{
-          position: 'relative', zIndex: 1,
-          textAlign: 'center',
-          maxWidth: '720px',
-        }}>
-          <Image src="/nafdac-logo.png" alt="NAFDAC Seal" width={90} height={90} priority style={{ marginBottom: '1.5rem' }} />
-          
-          <p style={{
-            fontSize: '0.8rem', fontWeight: 800,
-            color: '#059669', textTransform: 'uppercase',
-            letterSpacing: '0.16em', marginBottom: '1rem',
+            display: 'inline-block',
+            padding: '0.3rem 0.9rem',
+            background: '#ebf7ee',
+            color: '#0f5132',
+            fontSize: '0.75rem',
+            fontWeight: 700,
+            textTransform: 'uppercase',
+            letterSpacing: '0.08em',
+            borderRadius: '4px',
+            marginBottom: '1.25rem',
+            border: '1px solid #d9efe5',
           }}>
-            NAFDAC Quality Management System
-          </p>
+            Official Institutional Training Portal
+          </div>
 
           <h1 style={{
-            fontSize: 'clamp(2.4rem, 5vw, 4rem)',
-            fontWeight: 900, color: '#0f172a',
-            lineHeight: 1.08, letterSpacing: '-0.04em',
+            fontSize: 'clamp(2rem, 4vw, 2.75rem)',
+            fontWeight: 800,
+            color: '#0f172a',
+            lineHeight: 1.2,
+            letterSpacing: '-0.02em',
             margin: '0 0 1.25rem',
           }}>
-            Learn{' '}
-            <span style={{ color: '#059669', fontStyle: 'italic' }}>More,</span>
-            <br />
-            Deliver Excellence
+            Quality Management System Compliance and Staff Certification
           </h1>
 
           <p style={{
-            fontSize: '1.1rem', color: '#475569',
-            lineHeight: 1.7, maxWidth: '580px',
-            margin: '0 auto 2.5rem',
+            fontSize: '1.05rem',
+            color: '#475569',
+            lineHeight: 1.7,
+            maxWidth: '720px',
+            margin: '0 auto 2.25rem',
           }}>
-            Centralized training delivery, progress tracking, live learning sessions, assessment, and certification across all NAFDAC departments.
+            Statutory training platform for NAFDAC regulatory officers. Complete mandatory Standard Operating Procedures (SOPs), participate in accredited modules, complete pre- and post-test assessments, and maintain continuous institutional quality standards.
           </p>
 
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
             <Link href="/login" style={{
-              display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-              padding: '0.95rem 2.5rem', borderRadius: '12px',
-              background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
-              color: '#ffffff', fontWeight: 700, fontSize: '1.05rem',
+              display: 'inline-flex',
+              alignItems: 'center',
+              padding: '0.85rem 2.25rem',
+              borderRadius: '6px',
+              background: '#0f5132',
+              color: '#ffffff',
+              fontWeight: 700,
+              fontSize: '0.95rem',
               textDecoration: 'none',
-              boxShadow: '0 12px 28px rgba(5, 150, 105, 0.25)',
-              transition: 'transform 0.2s, box-shadow 0.2s',
             }}>
-              Get Started →
+              Access Training Portal
+            </Link>
+            <Link href="/verify" style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              padding: '0.85rem 1.75rem',
+              borderRadius: '6px',
+              border: '1px solid #cbd5e1',
+              color: '#334155',
+              fontWeight: 600,
+              fontSize: '0.95rem',
+              textDecoration: 'none',
+              background: '#ffffff',
+            }}>
+              Public Certificate Registry
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Feature Highlights */}
+      {/* Core Regulatory Pillars */}
       <section style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-        gap: '1.5rem',
-        padding: '3rem clamp(1.5rem, 4vw, 4rem)',
-        borderTop: '1px solid rgba(15, 108, 78, 0.08)',
-        background: 'rgba(255, 255, 255, 0.7)',
+        maxWidth: '1100px',
+        margin: '0 auto',
+        padding: '3.5rem 2rem',
+        width: '100%',
       }}>
-        {[
-          { icon: '📚', title: 'Courses & SOP Training', desc: 'Self-paced modules powered by Microsoft Stream video delivery.' },
-          { icon: '📝', title: 'Assessments & Quizzes', desc: 'Pre-test and post-test knowledge checks tied to every course.' },
-          { icon: '🏅', title: 'Certificates', desc: 'Automated certificate generation on course completion.' },
-          { icon: '📊', title: 'Compliance Reporting', desc: 'Org-wide dashboards for training progress and audit trails.' },
-        ].map((f) => (
-          <div key={f.title} style={{
-            padding: '1.5rem',
-            borderRadius: '14px',
-            border: '1px solid #d9efe5',
-            background: '#ffffff',
-            boxShadow: '0 4px 14px rgba(15, 81, 50, 0.04)',
-          }}>
-            <div style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>{f.icon}</div>
-            <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#0f5132', margin: '0 0 0.4rem' }}>{f.title}</h3>
-            <p style={{ fontSize: '0.85rem', color: '#64748b', lineHeight: 1.6, margin: 0 }}>{f.desc}</p>
-          </div>
-        ))}
+        <div style={{ marginBottom: '2rem' }}>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a', margin: '0 0 0.4rem' }}>
+            System Modules and Regulatory Training Structure
+          </h2>
+          <p style={{ fontSize: '0.9rem', color: '#64748b', margin: 0 }}>
+            Structured in compliance with ISO 9001:2015 institutional quality benchmarks and NAFDAC operational guidelines.
+          </p>
+        </div>
+
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gap: '1.5rem',
+        }}>
+          {[
+            {
+              title: 'Standard Operating Procedures',
+              desc: 'Mandatory instructional modules covering standard operating procedures and technical regulatory documentation.',
+            },
+            {
+              title: 'Pre-Test and Post-Test Evaluation',
+              desc: 'Standardized assessment instruments measuring baseline comprehension and final mastery before qualification.',
+            },
+            {
+              title: 'Institutional Certification',
+              desc: 'Official Certificate of Completion awarded upon satisfying all required syllabus milestones and passing final tests.',
+            },
+            {
+              title: 'Compliance and Audit Governance',
+              desc: 'Centralized registry of training records, attendance verifications, and compliance monitoring across all directorates.',
+            },
+          ].map((pillar) => (
+            <div key={pillar.title} style={{
+              padding: '1.5rem',
+              borderRadius: '6px',
+              border: '1px solid #e2e8f0',
+              background: '#ffffff',
+            }}>
+              <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f5132', margin: '0 0 0.5rem' }}>
+                {pillar.title}
+              </h3>
+              <p style={{ fontSize: '0.85rem', color: '#475569', lineHeight: 1.6, margin: 0 }}>
+                {pillar.desc}
+              </p>
+            </div>
+          ))}
+        </div>
       </section>
 
-      {/* Footer */}
-      <footer style={{
-        textAlign: 'center',
-        padding: '1.5rem 1rem',
-        fontSize: '0.78rem',
-        color: '#94a3b8',
-        borderTop: '1px solid rgba(15, 108, 78, 0.06)',
+      {/* Institutional Notice */}
+      <section style={{
+        maxWidth: '1100px',
+        margin: '0 auto 3rem',
+        padding: '0 2rem',
+        width: '100%',
       }}>
-        © {new Date().getFullYear()} National Agency for Food and Drug Administration and Control. All rights reserved.
-      </footer>
+        <div style={{
+          padding: '1.25rem 1.5rem',
+          borderRadius: '6px',
+          background: '#f8fafc',
+          border: '1px solid #cbd5e1',
+          borderLeft: '4px solid #0f5132',
+        }}>
+          <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f5132', marginBottom: '0.25rem' }}>
+            Notice for Regulatory Officers and Staff
+          </div>
+          <p style={{ fontSize: '0.8rem', color: '#475569', margin: 0, lineHeight: 1.6 }}>
+            Access to this portal is restricted to authorized personnel of the National Agency for Food and Drug Administration and Control. All assessment attempts, training session attendance, and certificate issuances are recorded in the central compliance audit log.
+          </p>
+        </div>
+      </section>
 
-      <style>{`
-        @keyframes floatBlob {
-          0%, 100% { transform: translate(0, 0) scale(1); }
-          33% { transform: translate(6px, -10px) scale(1.04); }
-          66% { transform: translate(-4px, 8px) scale(0.97); }
-        }
-      `}</style>
+      {/* Official Footer */}
+      <footer style={{
+        marginTop: 'auto',
+        background: '#ffffff',
+        borderTop: '1px solid #e2e8f0',
+        padding: '2rem 2.5rem',
+        fontSize: '0.8rem',
+        color: '#64748b',
+        textAlign: 'center',
+      }}>
+        <div style={{ maxWidth: '960px', margin: '0 auto' }}>
+          <p style={{ margin: '0 0 0.5rem', fontWeight: 600, color: '#334155' }}>
+            National Agency for Food and Drug Administration and Control (NAFDAC)
+          </p>
+          <p style={{ margin: '0 0 0.5rem' }}>
+            Directorate of Quality Management Systems | Plot 2032, Olusegun Obasanjo Way, Wuse Zone 7, Abuja, Nigeria
+          </p>
+          <p style={{ margin: 0, fontSize: '0.75rem', color: '#94a3b8' }}>
+            Federal Republic of Nigeria. Official Regulatory Portal. All rights reserved.
+          </p>
+        </div>
+      </footer>
     </main>
   )
 }

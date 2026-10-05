@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react'
 import type { StaffComplianceRecord } from '@/modules/reporting/repository'
 import { formatDirectorateName, NAFDAC_DIRECTORATES } from '@/lib/constants/directorates'
-import { syncAndEmailAllCertificatesAction, resendCertificateEmailAction } from '@/modules/admin/actions'
+import { syncAndEmailAllCertificatesAction, resendCertificateEmailAction, auditAndNotifyIncompleteCertificatesAction } from '@/modules/admin/actions'
 
 interface Props {
   staffRecords: StaffComplianceRecord[]
@@ -16,8 +16,32 @@ export function StaffComplianceTable({ staffRecords }: Props) {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(25)
   const [isSyncing, setIsSyncing] = useState(false)
+  const [isAuditing, setIsAuditing] = useState(false)
   const [resendingKey, setResendingKey] = useState<string | null>(null)
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+
+  async function handleAuditIncompleteCertificates() {
+    if (!confirm('This audit will scan all issued certificates against mandatory course completion criteria. If any officer has not completed all required lessons or passed the final post-test, their certificate will be placed on pending hold, their course assignment updated to in-progress, and a formal email will be sent urging them to complete the course to unlock their certificate. Proceed?')) {
+      return
+    }
+    setIsAuditing(true)
+    setToastMessage(null)
+    try {
+      const res = await auditAndNotifyIncompleteCertificatesAction(false)
+      if (res.success) {
+        setToastMessage({
+          type: 'success',
+          text: res.message,
+        })
+      } else {
+        setToastMessage({ type: 'error', text: 'Failed to audit certificates.' })
+      }
+    } catch (e) {
+      setToastMessage({ type: 'error', text: e instanceof Error ? e.message : 'Error auditing certificates.' })
+    } finally {
+      setIsAuditing(false)
+    }
+  }
 
   async function handleSyncCertificates() {
     setIsSyncing(true)
@@ -27,7 +51,7 @@ export function StaffComplianceTable({ staffRecords }: Props) {
       if (res.success) {
         setToastMessage({
           type: 'success',
-          text: `🎉 ${res.message}`,
+          text: res.message,
         })
       } else {
         setToastMessage({ type: 'error', text: 'Failed to sync certificates.' })
@@ -48,7 +72,7 @@ export function StaffComplianceTable({ staffRecords }: Props) {
       if (res.success) {
         setToastMessage({
           type: 'success',
-          text: `📧 Official certificate email successfully dispatched directly to ${officerName} (${officerEmail})!`,
+          text: `Official certificate email successfully dispatched to ${officerName} (${officerEmail}).`,
         })
       } else {
         setToastMessage({ type: 'error', text: res.error || 'Failed to dispatch email.' })
@@ -191,7 +215,7 @@ export function StaffComplianceTable({ staffRecords }: Props) {
               boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
             }}
           >
-            📊 Download Full Audit Records (CSV)
+            Download Full Audit Records (CSV)
           </a>
           <button
             type="button"
@@ -211,7 +235,7 @@ export function StaffComplianceTable({ staffRecords }: Props) {
               boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
             }}
           >
-            📥 Export Current Filter (CSV)
+            Export Current Filter (CSV)
           </button>
           <button
             type="button"
@@ -233,7 +257,29 @@ export function StaffComplianceTable({ staffRecords }: Props) {
             }}
             title="Scan all completed officers and post-test passers to ensure their official certificate email is dispatched"
           >
-            {isSyncing ? '⏳ Syncing Certificates...' : '🎓 Email All Passed Certificates'}
+            {isSyncing ? 'Syncing Certificates...' : 'Email All Passed Certificates'}
+          </button>
+          <button
+            type="button"
+            disabled={isAuditing}
+            onClick={handleAuditIncompleteCertificates}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.6rem 1.1rem',
+              background: isAuditing ? '#f1f5f9' : '#fffbeb',
+              color: isAuditing ? '#94a3b8' : '#b45309',
+              border: '1px solid #fde68a',
+              borderRadius: '8px',
+              fontWeight: 600,
+              fontSize: '0.85rem',
+              cursor: isAuditing ? 'not-allowed' : 'pointer',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+            }}
+            title="Scan for premature certificates (officers who have not finished all modules or post-test), place them on hold, and notify learners to complete the course"
+          >
+            {isAuditing ? 'Auditing Certificates...' : 'Audit & Reconcile Premature Certificates'}
           </button>
         </div>
       </div>
@@ -277,13 +323,13 @@ export function StaffComplianceTable({ staffRecords }: Props) {
           Total Officers: <strong style={{ color: '#0f172a' }}>{totalCount}</strong>
         </span>
         <span style={{ color: '#059669' }}>
-          ✅ Completed: <strong>{completedCount}</strong>
+          Completed: <strong>{completedCount}</strong>
         </span>
         <span style={{ color: '#d97706' }}>
-          ⏳ In Progress: <strong>{inProgressCount}</strong>
+          In Progress: <strong>{inProgressCount}</strong>
         </span>
         <span style={{ color: '#64748b' }}>
-          📋 Assigned / Pending: <strong>{assignedCount}</strong>
+          Assigned / Pending: <strong>{assignedCount}</strong>
         </span>
       </div>
 
@@ -298,7 +344,7 @@ export function StaffComplianceTable({ staffRecords }: Props) {
               setSearch(e.target.value)
               setPage(1)
             }}
-            placeholder="🔍 Search staff by name, email, or course..."
+            placeholder="Search staff by name, email, or course..."
             style={{
               width: '100%',
               padding: '0.55rem 0.85rem',
@@ -329,7 +375,7 @@ export function StaffComplianceTable({ staffRecords }: Props) {
               background: '#ffffff',
             }}
           >
-            <option value="ALL">🏛️ All Directorates</option>
+            <option value="ALL">All Directorates</option>
             {directorates.map((dept) => (
               <option key={dept} value={dept}>
                 {formatDirectorateName(dept)}
@@ -357,9 +403,9 @@ export function StaffComplianceTable({ staffRecords }: Props) {
             }}
           >
             <option value="ALL">All Statuses</option>
-            <option value="COMPLETED">✅ Completed</option>
-            <option value="IN_PROGRESS">⏳ In Progress</option>
-            <option value="ASSIGNED">⚪ Assigned / Not Started</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="ASSIGNED">Assigned / Not Started</option>
           </select>
         </div>
 
@@ -444,7 +490,7 @@ export function StaffComplianceTable({ staffRecords }: Props) {
                           fontWeight: 600,
                         }}
                       >
-                        🏛️ {formatDirectorateName(rec.department)}
+                        {formatDirectorateName(rec.department)}
                       </span>
                     </td>
 
@@ -473,15 +519,15 @@ export function StaffComplianceTable({ staffRecords }: Props) {
                     <td style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>
                       {isCompleted ? (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.25rem 0.6rem', borderRadius: '999px', background: '#ecfdf5', color: '#059669', fontSize: '0.75rem', fontWeight: 600 }}>
-                          ● Completed
+                          Completed
                         </span>
                       ) : isInProgress ? (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.25rem 0.6rem', borderRadius: '999px', background: '#fffbeb', color: '#d97706', fontSize: '0.75rem', fontWeight: 600 }}>
-                          ● In Progress
+                          In Progress
                         </span>
                       ) : (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.25rem 0.6rem', borderRadius: '999px', background: '#f1f5f9', color: '#64748b', fontSize: '0.75rem', fontWeight: 600 }}>
-                          ○ Assigned
+                          Assigned
                         </span>
                       )}
                     </td>
@@ -506,7 +552,7 @@ export function StaffComplianceTable({ staffRecords }: Props) {
                             color: rec.postTestScore >= 70 ? '#059669' : '#dc2626',
                           }}
                         >
-                          {rec.postTestScore}% {rec.postTestScore >= 70 ? '✓' : '✗'}
+                          {rec.postTestScore}%
                         </span>
                       ) : (
                         <span style={{ color: '#cbd5e1' }}>—</span>
@@ -537,7 +583,7 @@ export function StaffComplianceTable({ staffRecords }: Props) {
                               }}
                               title={`Click to view and download official certificate #${rec.certificateNumber || ''}`}
                             >
-                              🎓 View Certificate
+                              View Certificate
                             </a>
                           ) : rec.certificateNumber ? (
                             <span
@@ -553,7 +599,7 @@ export function StaffComplianceTable({ staffRecords }: Props) {
                               }}
                               title={`Certificate No: ${rec.certificateNumber}`}
                             >
-                              🎓 {rec.certificateNumber}
+                              {rec.certificateNumber}
                             </span>
                           ) : (
                             <span style={{ color: '#059669', fontSize: '0.75rem', fontWeight: 600 }}>Issued</span>
@@ -579,7 +625,7 @@ export function StaffComplianceTable({ staffRecords }: Props) {
                             }}
                             title={`Send official certificate download link directly to ${rec.email}`}
                           >
-                            {resendingKey === `${rec.userId}_${rec.courseId}` ? '⏳ Sending...' : '📧 Send Email'}
+                            {resendingKey === `${rec.userId}_${rec.courseId}` ? 'Sending...' : 'Send Email'}
                           </button>
                         </div>
                       ) : (
