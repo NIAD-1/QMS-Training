@@ -31,7 +31,7 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.ver
 
 function getStaffInstructionsText(code: string, courseCode?: string, courseTitle?: string) {
   const courseHeader = courseTitle
-    ? `${courseCode ? `${courseCode} — ` : ''}${courseTitle}`
+    ? `${courseCode ? `${courseCode}: ` : ''}${courseTitle}`
     : courseCode || 'Mandatory NAFDAC QMS Training'
 
   return `NATIONAL AGENCY FOR FOOD AND DRUG ADMINISTRATION AND CONTROL (NAFDAC)
@@ -437,7 +437,7 @@ export default function BulkInvitePage() {
                     Course Access Code & Direct Link
                   </span>
                   <h4 style={{ margin: '0.4rem 0 0', fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>
-                    {completedCourseCode ? `${completedCourseCode} — ` : ''}{completedCourseTitle || 'Mandatory QMS Training'}
+                    {completedCourseCode ? `${completedCourseCode}: ` : ''}{completedCourseTitle || 'Mandatory QMS Training'}
                   </h4>
                 </div>
                 <button
@@ -647,7 +647,7 @@ export default function BulkInvitePage() {
                 <option value="">All Mandatory Courses</option>
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.code} — {c.title}{c.status === 'DRAFT' ? ' (Draft)' : ''}
+                    {c.code}: {c.title}{c.status === 'DRAFT' ? ' (Draft)' : ''}
                   </option>
                 ))}
               </select>

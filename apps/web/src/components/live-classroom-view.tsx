@@ -857,7 +857,7 @@ export function LiveClassroomView({
                   Course
                 </h4>
                 <p style={{ margin: 0, fontSize: '0.92rem', fontWeight: 700, color: '#0f172a' }}>
-                  {session.courseCode} — {session.courseTitle}
+                  {session.courseCode}: {session.courseTitle}
                 </p>
               </div>
 

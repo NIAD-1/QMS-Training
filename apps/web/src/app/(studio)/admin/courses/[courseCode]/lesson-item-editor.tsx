@@ -318,7 +318,7 @@ export function LessonItemEditor({ courseId, moduleId, lesson }: Props) {
             }}>
               <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                 
-                <span>Upload Video File (.mp4, .webm, .mov) — Plays All in One Place</span>
+                <span>Upload Video File (.mp4, .webm, .mov)</span>
               </label>
               <p style={{ fontSize: '0.75rem', color: '#64748b', margin: 0 }}>
                 Upload your downloaded MP4 file directly so it plays inside the Academy player for all officers without Microsoft login or Firefox iframe errors.

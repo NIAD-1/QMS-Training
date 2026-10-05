@@ -470,7 +470,7 @@ export function QuizBuilderClient({
           </div>
           {hasExisting ? (
             <p className="quiz-existing-info">
-              <strong>{existingTitle}</strong> — {existingQuestionCount} question{existingQuestionCount !== 1 ? 's' : ''}
+              <strong>{existingTitle}</strong> ({existingQuestionCount} question{existingQuestionCount !== 1 ? 's' : ''})
             </p>
           ) : (
             <p className="quiz-empty-info">No {stage === 'MODULE_QUIZ' ? 'quiz' : label.toLowerCase()} configured yet</p>

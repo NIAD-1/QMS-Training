@@ -3495,7 +3495,7 @@ iframe {
   height: 100vh;
   overflow: hidden;
   background-color: #f7f9fa;
-  font-family: var(--font-inter);
+  font-family: inherit;
 }
 
 .modern-player-sidebar {
@@ -3893,7 +3893,7 @@ iframe {
   width: 100vw;
   height: 100vh;
   background-color: #f7f9fa;
-  font-family: var(--font-inter);
+  font-family: inherit;
 }
 
 .studio-navbar {
@@ -4242,7 +4242,7 @@ iframe {
   width: 100vw;
   height: 100vh;
   background-color: #f3f5f8;
-  font-family: var(--font-inter), sans-serif;
+  font-family: inherit;
   overflow: hidden;
   position: relative;
 }
@@ -4996,7 +4996,7 @@ iframe {
 }
 
 /* ==========================================================================
-   TRAINING SETTINGS — TOGGLES, VISIBILITY CARDS, PIPELINE
+   TRAINING SETTINGS: TOGGLES, VISIBILITY CARDS, PIPELINE
    ========================================================================== */
 
 .settings-toggle-row {
@@ -5226,7 +5226,7 @@ iframe {
 }
 
 /* ==========================================================================
-   PHASE GATE PANELS — PRE-TEST, POST-TEST, COMPLETION
+   PHASE GATE PANELS: PRE-TEST, POST-TEST, COMPLETION
    ========================================================================== */
 
 .phase-gate-layout {
@@ -5422,7 +5422,7 @@ iframe {
 .certificate-info strong { color: #0f172a; }
 
 /* ==========================================================================
-   ANTI-SKIP — VIDEO OVERLAY, SCROLL TRACKER & SECURE VIDEO PLAYER
+   ANTI-SKIP: VIDEO OVERLAY, SCROLL TRACKER & SECURE VIDEO PLAYER
    ========================================================================== */
 
 .anti-skip-player-wrapper {
@@ -5720,7 +5720,7 @@ iframe {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Section Viewer — Full-page scroll-snap presentation sections
+   Section Viewer: Full-page scroll-snap presentation sections
    ═══════════════════════════════════════════════════════════════ */
 
 .section-viewer-root {
@@ -5751,7 +5751,7 @@ iframe {
   box-shadow: 0 1px 10px rgba(13, 131, 194, 0.4);
 }
 
-/* Progress dots — right side */
+/* Progress dots: right side */
 .section-dots {
   position: fixed;
   right: 1.5rem;

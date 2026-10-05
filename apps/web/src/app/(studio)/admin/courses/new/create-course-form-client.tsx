@@ -543,7 +543,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                     style={{ accentColor: '#0f5132' }}
                   />
                   <div>
-                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#065f46' }}>Public — All Staff &amp; Learners</div>
+                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#065f46' }}>Public (All Staff &amp; Learners)</div>
                     <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Open to everyone. Announcement emails sent to all officers.</div>
                   </div>
                 </label>
@@ -567,7 +567,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                     style={{ accentColor: '#dc2626' }}
                   />
                   <div>
-                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#991b1b' }}>Private — Invite-Only with Passcode</div>
+                    <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#991b1b' }}>Private (Invite-Only with Passcode)</div>
                     <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Restricted to selected staff with personal invitation passcodes.</div>
                   </div>
                 </label>

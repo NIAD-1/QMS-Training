@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized: CRON_SECRET or ADMIN access required' }, { status: 401 })
   }
 
-  // Prevent duplicate runs — check if migration notifications already sent
+  // Prevent duplicate runs: check if migration notifications already sent
   const existingNotification = await prisma.notification.findFirst({
     where: {
       title: NOTIFICATION_TITLE,

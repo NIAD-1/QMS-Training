@@ -5,7 +5,7 @@ import { verifyJobAuthorization } from '@/lib/job-auth'
 export async function POST(request: NextRequest) {
   const authorized = await verifyJobAuthorization(request)
   if (!authorized) {
-    return NextResponse.json({ error: 'Unauthorized — CRON_SECRET or ADMIN access required' }, { status: 401 })
+    return NextResponse.json({ error: 'Unauthorized: CRON_SECRET or ADMIN access required' }, { status: 401 })
   }
 
   // Job route processes pending notifications

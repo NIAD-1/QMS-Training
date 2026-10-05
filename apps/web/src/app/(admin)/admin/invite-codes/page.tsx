@@ -13,7 +13,7 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.ver
 
 function getStaffInstructionsText(code: string, courseCode?: string, courseTitle?: string) {
   const courseHeader = courseTitle
-    ? `${courseCode ? `${courseCode} — ` : ''}${courseTitle}`
+    ? `${courseCode ? `${courseCode}: ` : ''}${courseTitle}`
     : courseCode || 'Mandatory NAFDAC QMS Training'
 
   return `NATIONAL AGENCY FOR FOOD AND DRUG ADMINISTRATION AND CONTROL (NAFDAC)
@@ -369,10 +369,10 @@ export default function InviteCodesPage() {
               onChange={(e) => setCourseId(e.target.value)}
               style={{ width: '100%', padding: '0.625rem', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '0.95rem' }}
             >
-              <option value="">None (Account access only — assign courses later)</option>
+              <option value="">None (Account access only, assign courses later)</option>
               {publishedCourses.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.code} — {c.title}{c.status === 'DRAFT' ? ' (Draft)' : ''}
+                  {c.code}: {c.title}{c.status === 'DRAFT' ? ' (Draft)' : ''}
                 </option>
               ))}
             </select>

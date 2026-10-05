@@ -111,7 +111,7 @@ export async function getLessonCommentsAction(lessonId: string): Promise<LessonC
   }
 
   const fallbacks = await loadFallbackComments()
-  // Only return comments that exactly match this lessonId — no cross-course leaking
+  // Only return comments that exactly match this lessonId: no cross-course leaking
   return fallbacks.filter((c) => c.lessonId === lessonId)
 }
 
