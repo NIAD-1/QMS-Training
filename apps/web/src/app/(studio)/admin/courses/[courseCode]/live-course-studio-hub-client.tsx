@@ -226,8 +226,11 @@ export function LiveCourseStudioHubClient({
                   Scheduled Date and Time
                 </span>
                 <strong style={{ color: '#ffffff', fontSize: '0.92rem' }}>
-                  {new Date(primarySession.startsAt).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} at{' '}
-                  {new Date(primarySession.startsAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                  {(() => {
+                    const d = new Date(primarySession.startsAt)
+                    if (isNaN(d.getTime())) return 'Date TBA'
+                    return `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' })} at ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' })}`
+                  })()}
                 </strong>
               </div>
 

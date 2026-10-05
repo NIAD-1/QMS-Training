@@ -117,7 +117,7 @@ export type SessionAccessRequest = {
     id: string
     title: string
     startsAt: string
-  }
+  } | null
 }
 
 export type ScheduledSessionWithAccess = TrainingSession & {

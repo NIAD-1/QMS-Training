@@ -444,20 +444,20 @@ export async function getSessionAccessRequestsForCourse(courseId: string): Promi
       courseId: r.courseId,
       userId: r.userId,
       status: r.status,
-      registeredAt: r.registeredAt.toISOString(),
+      registeredAt: safeIsoDate(r.registeredAt),
       user: {
-        id: r.user.id,
-        name: r.user.name,
-        email: r.user.email,
-        department: r.user.department,
+        id: r.user?.id || r.userId,
+        name: r.user?.name || 'Officer',
+        email: r.user?.email || '',
+        department: r.user?.department || null,
       },
       session: r.session
         ? {
             id: r.session.id,
-            title: r.session.title,
-            startsAt: r.session.startsAt.toISOString(),
+            title: r.session.title || 'Live Session',
+            startsAt: safeIsoDate(r.session.startsAt),
           }
-        : undefined,
+        : null,
     }))
   } catch (err) {
     console.error('getSessionAccessRequestsForCourse error:', err)

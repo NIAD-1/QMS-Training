@@ -33,14 +33,15 @@ export function LiveClassesClient({
   courseCode,
   courseTitle,
   canEdit,
-  sessions,
-  accessRequests: initialRequests,
+  sessions = [],
+  accessRequests: initialRequests = [],
   allStaff = [],
 }: Props) {
+  const safeSessions = Array.isArray(sessions) ? sessions : []
   const [showScheduleForm, setShowScheduleForm] = useState(false)
   const [selectedVisibility, setSelectedVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC')
   const [deliveryMode, setDeliveryMode] = useState<'WEBRTC' | 'TEAMS' | 'STREAM'>('WEBRTC')
-  const [accessRequests, setAccessRequests] = useState<SessionAccessRequest[]>(initialRequests)
+  const [accessRequests, setAccessRequests] = useState<SessionAccessRequest[]>(Array.isArray(initialRequests) ? initialRequests : [])
   const [editingRecordingId, setEditingRecordingId] = useState<string | null>(null)
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -209,7 +210,7 @@ export function LiveClassesClient({
                   <button
                     type="button"
                     disabled={isPending}
-                    onClick={() => handleApprove(req.id, req.user.name)}
+                    onClick={() => handleApprove(req.id, req.user?.name || 'Officer')}
                     style={{
                       backgroundColor: '#059669',
                       color: '#ffffff',
@@ -626,10 +627,10 @@ export function LiveClassesClient({
       {/* ── LIST OF SCHEDULED SESSIONS FOR THIS COURSE ── */}
       <div style={{ marginTop: '1.5rem' }}>
         <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.75rem' }}>
-          Configured Live Sessions ({sessions.length})
+          Configured Live Sessions ({safeSessions.length})
         </h3>
 
-        {sessions.length === 0 ? (
+        {safeSessions.length === 0 ? (
           <div style={{
             padding: '2.5rem 2rem',
             background: 'linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%)',
@@ -670,14 +671,14 @@ export function LiveClassesClient({
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            {sessions.map((session) => {
+            {safeSessions.map((session) => {
               const startDate = new Date(session.startsAt)
               const isValidDate = !isNaN(startDate.getTime())
               const dateStr = isValidDate
-                ? startDate.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+                ? startDate.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' })
                 : 'Date TBA'
               const timeStr = isValidDate
-                ? startDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+                ? startDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' })
                 : ''
               const isPrivate = session.visibility === 'PRIVATE'
               const isCompleted = session.status === 'COMPLETED'
