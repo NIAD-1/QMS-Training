@@ -12,7 +12,7 @@ export default async function LiveTrainingPage() {
   const pastSessions = sessions.filter((s) => s.status === 'COMPLETED')
 
   return (
-    <div style={{ maxWidth: '1150px', margin: '0 auto', padding: '2rem 1.5rem', fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div style={{ maxWidth: '1150px', margin: '0 auto', padding: '2rem 1.5rem', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
       {/* Top Breadcrumb Header */}
       <header style={{ marginBottom: '2rem' }}>
         <Link

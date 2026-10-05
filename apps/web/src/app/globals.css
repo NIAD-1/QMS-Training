@@ -2873,7 +2873,6 @@ iframe {
 
 .home-banner-highlight {
   color: #059669;
-  font-style: italic;
 }
 
 .home-banner-tagline {
@@ -2881,7 +2880,6 @@ iframe {
   color: var(--ink-700);
   font-size: 1.15rem;
   font-weight: 500;
-  font-style: italic;
   line-height: 1.5;
 }
 
@@ -5175,7 +5173,7 @@ iframe {
 
 .quiz-existing-info { font-size: 0.9rem; color: #0f172a; margin: 0; }
 .quiz-existing-info strong { font-weight: 600; }
-.quiz-empty-info { font-size: 0.85rem; color: #94a3b8; margin: 0; font-style: italic; }
+.quiz-empty-info { font-size: 0.85rem; color: #94a3b8; margin: 0; }
 
 .quiz-builder-form {
   padding: 1.5rem;

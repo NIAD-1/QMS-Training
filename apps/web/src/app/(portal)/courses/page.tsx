@@ -9,7 +9,7 @@ export default async function CoursesPage() {
   const courses = await getCourseCatalog(user.id)
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '1.5rem 1.25rem', fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '1.5rem 1.25rem', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
       <header style={{ marginBottom: '2rem' }}>
         <Link 
           href="/dashboard" 

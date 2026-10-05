@@ -17,7 +17,7 @@ export default async function LearningRecordPage() {
   const overallPercent = totalLessons > 0 ? Math.round((totalCompleted / totalLessons) * 100) : 0
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '1.5rem 1.25rem', fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '1.5rem 1.25rem', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
       <header style={{ marginBottom: '2rem' }}>
         <Link 
           href="/dashboard" 

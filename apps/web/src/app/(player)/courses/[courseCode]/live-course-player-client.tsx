@@ -66,7 +66,7 @@ export function LiveCoursePlayerClient({
     (activeLiveSession && activeLiveSession.createdById === currentUser.id)
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
       {/* Top Universal Mode & Navigation Bar */}
       <header
         style={{

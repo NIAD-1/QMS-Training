@@ -21,7 +21,7 @@ export default async function LoginPage() {
       width: '100%',
       padding: '2rem 1rem',
       backgroundColor: '#f4f6f8',
-      fontFamily: 'Inter, system-ui, sans-serif'
+      fontFamily: 'system-ui, -apple-system, sans-serif'
     }}>
       <div style={{
         display: 'grid',

@@ -10,7 +10,7 @@ export default function GlobalNotFound() {
       justifyContent: 'center',
       padding: '2rem',
       backgroundColor: '#f4f6f8',
-      fontFamily: 'Inter, system-ui, sans-serif'
+      fontFamily: 'system-ui, -apple-system, sans-serif'
     }}>
       <div style={{
         maxWidth: '520px',
