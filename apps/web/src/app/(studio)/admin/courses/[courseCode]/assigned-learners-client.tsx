@@ -16,7 +16,7 @@ export function AssignedLearnersClient({
   courseId,
   courseCode,
   courseTitle,
-  learners,
+  learners = [],
   canEdit,
 }: Props) {
   const [search, setSearch] = useState('')
@@ -173,7 +173,7 @@ export function AssignedLearnersClient({
               padding: '0.2rem 0.65rem',
               borderRadius: '999px',
             }}>
-              {learners.length} Officer{learners.length !== 1 ? 's' : ''}
+              {(learners || []).length} Officer{(learners || []).length !== 1 ? 's' : ''}
             </span>
           </div>
           <p style={{ margin: '0.35rem 0 0 0', color: '#64748b', fontSize: '0.9rem' }}>

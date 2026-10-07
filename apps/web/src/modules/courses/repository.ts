@@ -91,6 +91,23 @@ function parseJsonArray(raw: any): string[] {
   return []
 }
 
+function safeIsoDate(val: any, fallback?: string): string | null {
+  if (!val) return fallback ?? null
+  if (typeof val === 'string') {
+    const d = new Date(val)
+    return isNaN(d.getTime()) ? (fallback ?? null) : d.toISOString()
+  }
+  if (val instanceof Date) {
+    return isNaN(val.getTime()) ? (fallback ?? null) : val.toISOString()
+  }
+  try {
+    const d = new Date(val)
+    return isNaN(d.getTime()) ? (fallback ?? null) : d.toISOString()
+  } catch {
+    return fallback ?? null
+  }
+}
+
 function mapCourse(c: any): Course {
   return {
     id: c.id,
@@ -105,10 +122,10 @@ function mapCourse(c: any): Course {
     defaultDeadlineDays: c.defaultDeadlineDays || null,
     certificateExpiryDays: c.certificateExpiryDays || null,
     createdById: c.createdById,
-    publishedAt: c.publishedAt ? c.publishedAt.toISOString() : null,
-    archivedAt: c.archivedAt ? c.archivedAt.toISOString() : null,
-    createdAt: c.createdAt ? c.createdAt.toISOString() : new Date().toISOString(),
-    updatedAt: c.updatedAt ? c.updatedAt.toISOString() : new Date().toISOString(),
+    publishedAt: safeIsoDate(c.publishedAt),
+    archivedAt: safeIsoDate(c.archivedAt),
+    createdAt: safeIsoDate(c.createdAt, new Date().toISOString())!,
+    updatedAt: safeIsoDate(c.updatedAt, new Date().toISOString())!,
   }
 }
 
@@ -119,8 +136,8 @@ function mapModule(m: any): CourseModule {
     title: m.title,
     description: m.description || null,
     sortOrder: m.sortOrder || 0,
-    createdAt: m.createdAt ? m.createdAt.toISOString() : new Date().toISOString(),
-    updatedAt: m.updatedAt ? m.updatedAt.toISOString() : new Date().toISOString(),
+    createdAt: safeIsoDate(m.createdAt, new Date().toISOString())!,
+    updatedAt: safeIsoDate(m.updatedAt, new Date().toISOString())!,
   }
 }
 
@@ -142,8 +159,8 @@ function mapLesson(l: any): Lesson {
     durationMinutes: l.durationMinutes || null,
     sortOrder: l.sortOrder || 0,
     isRequired: l.isRequired ?? true,
-    createdAt: l.createdAt ? l.createdAt.toISOString() : new Date().toISOString(),
-    updatedAt: l.updatedAt ? l.updatedAt.toISOString() : new Date().toISOString(),
+    createdAt: safeIsoDate(l.createdAt, new Date().toISOString())!,
+    updatedAt: safeIsoDate(l.updatedAt, new Date().toISOString())!,
   }
 }
 
@@ -154,12 +171,12 @@ function mapAssignment(a: any): CourseAssignment {
     userId: a.userId,
     assignedById: a.assignedById,
     mandatory: a.mandatory ?? true,
-    dueAt: a.dueAt ? a.dueAt.toISOString() : null,
-    assignedAt: a.assignedAt ? a.assignedAt.toISOString() : new Date().toISOString(),
-    completedAt: a.completedAt ? a.completedAt.toISOString() : null,
+    dueAt: safeIsoDate(a.dueAt),
+    assignedAt: safeIsoDate(a.assignedAt, new Date().toISOString())!,
+    completedAt: safeIsoDate(a.completedAt),
     status: a.status as AssignmentStatus,
-    createdAt: a.createdAt ? a.createdAt.toISOString() : new Date().toISOString(),
-    updatedAt: a.updatedAt ? a.updatedAt.toISOString() : new Date().toISOString(),
+    createdAt: safeIsoDate(a.createdAt, new Date().toISOString())!,
+    updatedAt: safeIsoDate(a.updatedAt, new Date().toISOString())!,
   }
 }
 
@@ -170,10 +187,10 @@ function mapProgress(p: any): LessonProgress {
     lessonId: p.lessonId,
     status: p.status as LessonProgressState,
     watchSeconds: p.watchSeconds || null,
-    lastViewedAt: p.lastViewedAt ? p.lastViewedAt.toISOString() : null,
-    completedAt: p.completedAt ? p.completedAt.toISOString() : null,
-    createdAt: p.createdAt ? p.createdAt.toISOString() : new Date().toISOString(),
-    updatedAt: p.updatedAt ? p.updatedAt.toISOString() : new Date().toISOString(),
+    lastViewedAt: safeIsoDate(p.lastViewedAt),
+    completedAt: safeIsoDate(p.completedAt),
+    createdAt: safeIsoDate(p.createdAt, new Date().toISOString())!,
+    updatedAt: safeIsoDate(p.updatedAt, new Date().toISOString())!,
   }
 }
 
@@ -196,8 +213,8 @@ function mapAssessment(a: any): Assessment {
       explanation: q.explanation || null,
       sortOrder: q.sortOrder || 0,
     })),
-    createdAt: a.createdAt ? a.createdAt.toISOString() : new Date().toISOString(),
-    updatedAt: a.updatedAt ? a.updatedAt.toISOString() : new Date().toISOString(),
+    createdAt: safeIsoDate(a.createdAt, new Date().toISOString())!,
+    updatedAt: safeIsoDate(a.updatedAt, new Date().toISOString())!,
   }
 }
 
@@ -223,8 +240,8 @@ function mapAttempt(a: any): AssessmentAttempt {
     score: a.score || 0,
     passed: a.passed ?? false,
     answers: answersList,
-    submittedAt: a.submittedAt ? a.submittedAt.toISOString() : new Date().toISOString(),
-    createdAt: a.createdAt ? a.createdAt.toISOString() : new Date().toISOString(),
+    submittedAt: safeIsoDate(a.submittedAt, new Date().toISOString())!,
+    createdAt: safeIsoDate(a.createdAt, new Date().toISOString())!,
   }
 }
 
@@ -235,12 +252,12 @@ function mapCertificate(c: any): Certificate {
     courseId: c.courseId,
     certificateNumber: c.certificateNumber,
     verificationToken: c.verificationToken,
-    issuedAt: c.issuedAt ? c.issuedAt.toISOString() : new Date().toISOString(),
-    expiresAt: c.expiresAt ? c.expiresAt.toISOString() : null,
-    revokedAt: c.revokedAt ? c.revokedAt.toISOString() : null,
+    issuedAt: safeIsoDate(c.issuedAt, new Date().toISOString())!,
+    expiresAt: safeIsoDate(c.expiresAt),
+    revokedAt: safeIsoDate(c.revokedAt),
     revokedById: c.revokedById || null,
-    createdAt: c.createdAt ? c.createdAt.toISOString() : new Date().toISOString(),
-    updatedAt: c.updatedAt ? c.updatedAt.toISOString() : new Date().toISOString(),
+    createdAt: safeIsoDate(c.createdAt, new Date().toISOString())!,
+    updatedAt: safeIsoDate(c.updatedAt, new Date().toISOString())!,
   }
 }
 
@@ -502,18 +519,28 @@ export async function getCourseById(idOrCode: string): Promise<Course | null> {
 
 export async function getCourseByCode(code: string): Promise<Course | null> {
   if (!code) return null
-  const upperCode = code.toUpperCase().trim()
+  const trimmed = code.trim()
+  const upperCode = trimmed.toUpperCase()
   if (upperCode === 'SOP-101') {
     await ensureSop101CourseExists()
   }
   try {
     let course = await prisma.course.findUnique({ where: { code: upperCode } })
-    if (!course && code !== upperCode) {
-      course = await prisma.course.findUnique({ where: { code } })
+    if (!course && trimmed !== upperCode) {
+      course = await prisma.course.findUnique({ where: { code: trimmed } })
+    }
+    if (!course) {
+      course = await prisma.course.findFirst({
+        where: { code: { equals: trimmed, mode: 'insensitive' } },
+      })
+    }
+    if (!course && UUID_REGEX.test(trimmed)) {
+      course = await prisma.course.findUnique({ where: { id: trimmed } })
     }
     if (!course) return null
     return mapCourse(course)
-  } catch {
+  } catch (err) {
+    console.warn(`[getCourseByCode] Warning looking up course ${code}:`, err)
     return null
   }
 }

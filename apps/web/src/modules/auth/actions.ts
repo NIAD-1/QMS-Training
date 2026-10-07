@@ -353,7 +353,12 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
     }
   } catch (err: any) {
     console.error('activateStaffAccountWithPasswordAction error:', err)
-    return { success: false, error: err?.message || 'Failed to activate account. Please try again.' }
+    const rawMessage = String(err?.message || '')
+    const isSensitive = rawMessage.includes('prisma') || rawMessage.includes('invocation') || rawMessage.includes('database') || rawMessage.includes('table')
+    const userMessage = isSensitive
+      ? 'An unexpected error occurred while activating your account. Please try again or contact your administrator.'
+      : (rawMessage || 'Failed to activate account. Please try again.')
+    return { success: false, error: userMessage }
   }
 }
 

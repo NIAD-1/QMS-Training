@@ -34,6 +34,8 @@ type Props = {
 
 export default async function AdminCourseStudioPage({ params }: Props) {
   const { courseCode } = await params
+  console.log(`[AdminCourseStudio] Request received for course: ${courseCode}`)
+
   const user = await requireRole(['ADMIN', 'SUPERVISOR'])
 
   let decodedCode = courseCode || ''
@@ -47,32 +49,36 @@ export default async function AdminCourseStudioPage({ params }: Props) {
   if (!course && decodedCode !== courseCode) {
     course = await getCourseByCode(courseCode)
   }
-  if (!course) notFound()
+  if (!course) {
+    console.warn(`[AdminCourseStudio] Course not found for code: "${courseCode}" (decoded: "${decodedCode}")`)
+    notFound()
+  }
+  console.log(`[AdminCourseStudio] Successfully resolved course ${course.code} (ID: ${course.id})`)
 
   // Safely fetch all dependencies with error boundaries per promise
   const [allUsers, assignedLearners, modules, assessments, liveSessions, accessRequests] = await Promise.all([
     getAllUsers().catch((err) => {
-      console.error('[AdminStudio] getAllUsers error:', err)
+      console.error(`[AdminCourseStudio] getAllUsers error:`, err)
       return []
     }),
     getAssignedUsersForCourse(course.id).catch((err) => {
-      console.error('[AdminStudio] getAssignedUsersForCourse error:', err)
+      console.error(`[AdminCourseStudio] getAssignedUsersForCourse error:`, err)
       return []
     }),
     getModulesForCourse(course.id).catch((err) => {
-      console.error('[AdminStudio] getModulesForCourse error:', err)
+      console.error(`[AdminCourseStudio] getModulesForCourse error:`, err)
       return []
     }),
     getAssessmentsForCourse(course.id).catch((err) => {
-      console.error('[AdminStudio] getAssessmentsForCourse error:', err)
+      console.error(`[AdminCourseStudio] getAssessmentsForCourse error:`, err)
       return []
     }),
     getTrainingSessionsForCourse(course.id).catch((err) => {
-      console.error('[AdminStudio] getTrainingSessionsForCourse error:', err)
+      console.error(`[AdminCourseStudio] getTrainingSessionsForCourse error:`, err)
       return []
     }),
     getSessionAccessRequestsForCourse(course.id).catch((err) => {
-      console.error('[AdminStudio] getSessionAccessRequestsForCourse error:', err)
+      console.error(`[AdminCourseStudio] getSessionAccessRequestsForCourse error:`, err)
       return []
     }),
   ])
@@ -83,9 +89,9 @@ export default async function AdminCourseStudioPage({ params }: Props) {
     (modules || []).map(async (mod) => {
       try {
         const lessons = await getLessonsForModule(mod.id)
-        return { ...mod, lessons: lessons || [] }
+        return { ...mod, lessons: Array.isArray(lessons) ? lessons : [] }
       } catch (err) {
-        console.error(`[AdminStudio] getLessonsForModule error for ${mod.id}:`, err)
+        console.error(`[AdminCourseStudio] getLessonsForModule error for ${mod.id}:`, err)
         return { ...mod, lessons: [] }
       }
     })

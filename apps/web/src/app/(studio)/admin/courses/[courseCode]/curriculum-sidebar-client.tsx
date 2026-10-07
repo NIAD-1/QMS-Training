@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { createModuleAction, updateModuleAction, deleteModuleAction } from '@/modules/admin/actions'
 import { LessonItemEditor } from './lesson-item-editor'
@@ -28,7 +28,7 @@ type Module = {
 
 type Props = {
   courseId: string
-  modules: Module[]
+  modules?: Module[]
   canEdit?: boolean
   isLiveCourse?: boolean
   liveSessionsCount?: number
@@ -36,7 +36,7 @@ type Props = {
 
 export function CurriculumSidebarClient({
   courseId,
-  modules,
+  modules = [],
   canEdit = true,
   isLiveCourse = false,
   liveSessionsCount = 0,
@@ -44,10 +44,12 @@ export function CurriculumSidebarClient({
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
+  const safeModules = useMemo(() => (Array.isArray(modules) ? modules : []), [modules])
+
   // Track expanded state for each module (all expanded by default)
   const [expandedModuleIds, setExpandedModuleIds] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {}
-    ;(modules || []).forEach((m) => {
+    safeModules.forEach((m) => {
       if (m?.id) initial[m.id] = true
     })
     return initial
@@ -71,7 +73,7 @@ export function CurriculumSidebarClient({
 
   const expandAll = () => {
     const next: Record<string, boolean> = {}
-    ;(modules || []).forEach((m) => {
+    safeModules.forEach((m) => {
       if (m?.id) next[m.id] = true
     })
     setExpandedModuleIds(next)
@@ -79,13 +81,13 @@ export function CurriculumSidebarClient({
 
   const collapseAll = () => {
     const next: Record<string, boolean> = {}
-    ;(modules || []).forEach((m) => {
+    safeModules.forEach((m) => {
       if (m?.id) next[m.id] = false
     })
     setExpandedModuleIds(next)
   }
 
-  const allExpanded = (modules || []).length > 0 && (modules || []).every((m) => m?.id && expandedModuleIds[m.id])
+  const allExpanded = safeModules.length > 0 && safeModules.every((m) => m?.id && expandedModuleIds[m.id])
 
   const handleAddModule = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -97,7 +99,7 @@ export function CurriculumSidebarClient({
     try {
       const formData = new FormData()
       formData.append('title', newModuleTitle.trim())
-      formData.append('sortOrder', modules.length.toString())
+      formData.append('sortOrder', safeModules.length.toString())
 
       await createModuleAction(courseId, formData)
       setNewModuleTitle('')
@@ -159,7 +161,9 @@ export function CurriculumSidebarClient({
     }
   }
 
-  const totalLessons = modules.reduce((acc, m) => acc + m.lessons.length, 0)
+  const totalLessons = useMemo(() => {
+    return safeModules.reduce((acc, m) => acc + (Array.isArray(m?.lessons) ? m.lessons.length : 0), 0)
+  }, [safeModules])
 
   return (
     <aside className="premium-sidebar-outline" style={{ width: '380px', minWidth: '360px', flexShrink: 0 }}>
@@ -169,10 +173,10 @@ export function CurriculumSidebarClient({
           <div>
             <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#0f172a' }}>Curriculum</h3>
             <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: '#64748b' }}>
-              {modules.length} Modules • {totalLessons} Lessons
+              {safeModules.length} Modules • {totalLessons} Lessons
             </p>
           </div>
-          {modules.length > 0 && (
+          {safeModules.length > 0 && (
             <button
               type="button"
               onClick={allExpanded ? collapseAll : expandAll}
@@ -245,9 +249,11 @@ export function CurriculumSidebarClient({
           gap: '1rem',
         }}
       >
-        {modules.map((mod, modIdx) => {
+        {safeModules.map((mod, modIdx) => {
           const isExpanded = !!expandedModuleIds[mod.id]
           const isEditing = editingModuleId === mod.id
+          const modLessons = Array.isArray(mod?.lessons) ? mod.lessons : []
+          const modLessonsCount = modLessons.length
 
           return (
             <div
@@ -371,12 +377,12 @@ export function CurriculumSidebarClient({
                         fontWeight: 700,
                         padding: '0.15rem 0.45rem',
                         borderRadius: '10px',
-                        background: mod.lessons.length > 0 ? '#e0f2fe' : '#f1f5f9',
-                        color: mod.lessons.length > 0 ? '#0369a1' : '#64748b',
+                        background: modLessonsCount > 0 ? '#e0f2fe' : '#f1f5f9',
+                        color: modLessonsCount > 0 ? '#0369a1' : '#64748b',
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      {mod.lessons.length} {mod.lessons.length === 1 ? 'lesson' : 'lessons'}
+                      {modLessonsCount} {modLessonsCount === 1 ? 'lesson' : 'lessons'}
                     </span>
 
                     {canEdit && (
@@ -408,7 +414,7 @@ export function CurriculumSidebarClient({
 
                         <button
                           type="button"
-                          onClick={() => handleDeleteModule(mod.id, mod.title, mod.lessons.length)}
+                          onClick={() => handleDeleteModule(mod.id, mod.title, modLessonsCount)}
                           disabled={isPending}
                           style={{
                             background: 'none',
@@ -453,7 +459,7 @@ export function CurriculumSidebarClient({
               {/* Module Content / Lessons List */}
               {isExpanded && (
                 <div style={{ padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                  {mod.lessons.length === 0 ? (
+                  {modLessonsCount === 0 ? (
                     <div
                       style={{
                         padding: '1rem 0.75rem',
@@ -469,7 +475,7 @@ export function CurriculumSidebarClient({
                       No lessons in this module yet
                     </div>
                   ) : (
-                    mod.lessons.map((lesson) => (
+                    modLessons.map((lesson) => (
                       <LessonItemEditor
                         key={lesson.id}
                         courseId={courseId}

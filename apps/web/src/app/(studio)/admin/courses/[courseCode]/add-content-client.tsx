@@ -16,7 +16,7 @@ type Props = {
   modules: ModuleItem[]
 }
 
-export function AddContentClient({ courseId, modules }: Props) {
+export function AddContentClient({ courseId, modules = [] }: Props) {
   const router = useRouter()
 
   // Form states
@@ -217,7 +217,7 @@ export function AddContentClient({ courseId, modules }: Props) {
         onChange={e => { setSelectedModuleId(e.target.value); setFeedback(null) }}
         style={{ width: '100%', padding: '0.6rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontWeight: 500 }}
       >
-        {modules.map((m, idx) => (
+        {(modules || []).map((m, idx) => (
           <option key={m.id} value={m.id}>
             Module {idx + 1}: {m.title}
           </option>

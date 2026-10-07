@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { LessonItemEditor } from './lesson-item-editor'
 
 type Lesson = {
@@ -26,20 +26,23 @@ type Module = {
 
 type Props = {
   courseId: string
-  modules: Module[]
+  modules?: Module[]
   canEdit?: boolean
 }
 
-export function CurriculumOverviewClient({ courseId, modules, canEdit = true }: Props) {
+export function CurriculumOverviewClient({ courseId, modules = [], canEdit = true }: Props) {
   const [selectedModuleFilter, setSelectedModuleFilter] = useState<string>('ALL')
 
-  const safeModules = Array.isArray(modules) ? modules : []
-  const filteredModules =
-    selectedModuleFilter === 'ALL'
+  const safeModules: Module[] = useMemo(() => (Array.isArray(modules) ? modules : []), [modules])
+  const filteredModules: Module[] = useMemo(() => {
+    return selectedModuleFilter === 'ALL'
       ? safeModules
-      : safeModules.filter((m) => m?.id === selectedModuleFilter)
+      : safeModules.filter((m: Module) => m?.id === selectedModuleFilter)
+  }, [selectedModuleFilter, safeModules])
 
-  const totalLessons = safeModules.reduce((acc, m) => acc + (m?.lessons?.length || 0), 0)
+  const totalLessons = useMemo(() => {
+    return safeModules.reduce((acc: number, m: Module) => acc + (Array.isArray(m?.lessons) ? m.lessons.length : 0), 0)
+  }, [safeModules])
 
   const handleQuickAdd = (moduleId: string) => {
     window.dispatchEvent(
@@ -61,7 +64,7 @@ export function CurriculumOverviewClient({ courseId, modules, canEdit = true }: 
           <p>Inspect and manage all modules and lessons created for this course.</p>
         </div>
         
-        {modules.length > 1 && (
+        {safeModules.length > 1 && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>Filter Module:</span>
             <select
@@ -77,12 +80,15 @@ export function CurriculumOverviewClient({ courseId, modules, canEdit = true }: 
                 background: '#ffffff',
               }}
             >
-              <option value="ALL">All Modules ({modules.length})</option>
-              {modules.map((m, idx) => (
-                <option key={m.id} value={m.id}>
-                  Module {idx + 1}: {m.title} ({m.lessons.length} {m.lessons.length === 1 ? 'lesson' : 'lessons'})
-                </option>
-              ))}
+              <option value="ALL">All Modules ({safeModules.length})</option>
+              {safeModules.map((m, idx) => {
+                const count = Array.isArray(m?.lessons) ? m.lessons.length : 0
+                return (
+                  <option key={m.id} value={m.id}>
+                    Module {idx + 1}: {m.title} ({count} {count === 1 ? 'lesson' : 'lessons'})
+                  </option>
+                )
+              })}
             </select>
           </div>
         )}
@@ -95,7 +101,9 @@ export function CurriculumOverviewClient({ courseId, modules, canEdit = true }: 
           </div>
         ) : (
           filteredModules.map((mod, modIdx) => {
-            const actualIdx = modules.findIndex((m) => m.id === mod.id)
+            const actualIdx = safeModules.findIndex((m) => m?.id === mod?.id)
+            const modLessons = Array.isArray(mod?.lessons) ? mod.lessons : []
+            const modLessonsCount = modLessons.length
             return (
               <div
                 key={mod.id}
@@ -132,7 +140,7 @@ export function CurriculumOverviewClient({ courseId, modules, canEdit = true }: 
                         letterSpacing: '0.02em',
                       }}
                     >
-                      MOD {actualIdx + 1}
+                      MOD {actualIdx >= 0 ? actualIdx + 1 : modIdx + 1}
                     </span>
                     <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
                       {mod.title}
@@ -146,12 +154,12 @@ export function CurriculumOverviewClient({ courseId, modules, canEdit = true }: 
                         fontWeight: 600,
                         padding: '0.2rem 0.6rem',
                         borderRadius: '12px',
-                        background: mod.lessons.length > 0 ? '#ecfdf5' : '#f1f5f9',
-                        color: mod.lessons.length > 0 ? '#059669' : '#64748b',
-                        border: `1px solid ${mod.lessons.length > 0 ? '#a7f3d0' : '#e2e8f0'}`,
+                        background: modLessonsCount > 0 ? '#ecfdf5' : '#f1f5f9',
+                        color: modLessonsCount > 0 ? '#059669' : '#64748b',
+                        border: `1px solid ${modLessonsCount > 0 ? '#a7f3d0' : '#e2e8f0'}`,
                       }}
                     >
-                      {mod.lessons.length} {mod.lessons.length === 1 ? 'Lesson' : 'Lessons'}
+                      {modLessonsCount} {modLessonsCount === 1 ? 'Lesson' : 'Lessons'}
                     </span>
 
                     {canEdit && (
@@ -187,7 +195,7 @@ export function CurriculumOverviewClient({ courseId, modules, canEdit = true }: 
 
                 {/* Lessons in this Module */}
                 <div style={{ padding: '1rem 1.25rem' }}>
-                  {mod.lessons.length === 0 ? (
+                  {modLessonsCount === 0 ? (
                     <div
                       style={{
                         padding: '1.5rem',
@@ -220,7 +228,7 @@ export function CurriculumOverviewClient({ courseId, modules, canEdit = true }: 
                     </div>
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                      {mod.lessons.map((lesson, lesIdx) => (
+                      {modLessons.map((lesson: Lesson) => (
                         <div
                           key={lesson.id}
                           style={{
