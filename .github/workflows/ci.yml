@@ -13,6 +13,7 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nafdac_qms_test
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/nafdac_qms_test
       SESSION_SECRET: test-session-secret-for-ci-build-with-at-least-32-chars
       NEXT_PUBLIC_APP_URL: http://localhost:3000
 
