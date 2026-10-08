@@ -245,6 +245,21 @@ export function LiveCoursePlayerClient({
               />
               LIVE TRAINING
             </span>
+            {isPreviewMode && (
+              <span
+                style={{
+                  backgroundColor: '#fef3c7',
+                  color: '#92400e',
+                  fontSize: '0.7rem',
+                  fontWeight: 800,
+                  padding: '2px 8px',
+                  borderRadius: '4px',
+                  letterSpacing: '0.04em',
+                }}
+              >
+                AUTHOR PREVIEW
+              </span>
+            )}
             <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#f8fafc' }}>
               {courseCode}: {courseTitle}
             </span>
@@ -308,6 +323,39 @@ export function LiveCoursePlayerClient({
           )}
         </div>
       </header>
+
+      {/* Author Preview Notice */}
+      {isPreviewMode && (
+        <div
+          style={{
+            backgroundColor: '#fffbeb',
+            borderBottom: '1px solid #fde68a',
+            padding: '0.65rem 1.5rem',
+            color: '#92400e',
+            fontSize: '0.82rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '0.5rem',
+          }}
+        >
+          <span>
+            <strong>Author Preview Active:</strong> All 4 stages are unlocked for inspection. You can test each stage (Pre-Test, Virtual Classroom, Post-Test, and Attendance PIN) using the tabs below.
+          </span>
+          <Link
+            href={`/admin/courses/${courseCode}`}
+            style={{
+              color: '#78350f',
+              fontWeight: 700,
+              fontSize: '0.8rem',
+              textDecoration: 'underline',
+            }}
+          >
+            Back to Studio Controls →
+          </Link>
+        </div>
+      )}
 
       {/* Main Tab Content */}
       {activeTab === 'LIVE' ? (
