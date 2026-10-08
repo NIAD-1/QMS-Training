@@ -165,6 +165,211 @@ export function CurriculumSidebarClient({
     return safeModules.reduce((acc, m) => acc + (Array.isArray(m?.lessons) ? m.lessons.length : 0), 0)
   }, [safeModules])
 
+  if (isLiveCourse) {
+    return (
+      <aside className="premium-sidebar-outline" style={{ width: '380px', minWidth: '360px', flexShrink: 0 }}>
+        {/* Sidebar Header for Live Training */}
+        <div className="sidebar-outline-header" style={{ padding: '1.25rem 1.25rem 1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981', display: 'inline-block' }} />
+            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>Live Training Pipeline</h3>
+          </div>
+          <p style={{ margin: 0, fontSize: '0.8rem', color: '#64748b' }}>
+            4-Stage Synchronous Architecture
+          </p>
+        </div>
+
+        <div
+          className="sidebar-outline-scroll"
+          style={{
+            flex: 1,
+            overflowY: 'auto',
+            padding: '1.25rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.75rem',
+          }}
+        >
+          {/* Card 1: Stage 1 Pre-Test */}
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById('stage-1-pretest-section')
+              if (el) el.scrollIntoView({ behavior: 'smooth' })
+            }}
+            style={{
+              textAlign: 'left',
+              padding: '0.85rem 1rem',
+              borderRadius: '10px',
+              border: '1px solid #e2e8f0',
+              backgroundColor: '#ffffff',
+              cursor: 'pointer',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f5132', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Stage 1
+              </span>
+              <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', backgroundColor: '#ecfdf5', color: '#065f46' }}>
+                5-Min Timed
+              </span>
+            </div>
+            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>
+              Baseline Pre-Test
+            </div>
+            <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '2px' }}>
+              Diagnostic evaluation before room entry
+            </div>
+          </button>
+
+          {/* Card 2: Stage 2 Live Classroom */}
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById('stage-2-live-classes-section')
+              if (el) el.scrollIntoView({ behavior: 'smooth' })
+            }}
+            style={{
+              textAlign: 'left',
+              padding: '0.85rem 1rem',
+              borderRadius: '10px',
+              border: '1px solid #e2e8f0',
+              backgroundColor: '#ffffff',
+              cursor: 'pointer',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f5132', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Stage 2
+              </span>
+              <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', backgroundColor: '#ecfdf5', color: '#065f46' }}>
+                {liveSessionsCount > 0 ? `${liveSessionsCount} Active` : 'Schedule'}
+              </span>
+            </div>
+            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>
+              Virtual Classroom
+            </div>
+            <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '2px' }}>
+              WebRTC / Teams / Stream meeting room
+            </div>
+          </button>
+
+          {/* Card 3: Stage 3 Post-Test */}
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById('stage-3-posttest-section')
+              if (el) el.scrollIntoView({ behavior: 'smooth' })
+            }}
+            style={{
+              textAlign: 'left',
+              padding: '0.85rem 1rem',
+              borderRadius: '10px',
+              border: '1px solid #e2e8f0',
+              backgroundColor: '#ffffff',
+              cursor: 'pointer',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f5132', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Stage 3
+              </span>
+              <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', backgroundColor: '#ecfdf5', color: '#065f46' }}>
+                5-Min Timed
+              </span>
+            </div>
+            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>
+              Final Post-Test
+            </div>
+            <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '2px' }}>
+              Mastery evaluation auto-submits at 00:00
+            </div>
+          </button>
+
+          {/* Card 4: Stage 4 Attendance & Audience */}
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById('stage-4-attendance-section')
+              if (el) el.scrollIntoView({ behavior: 'smooth' })
+            }}
+            style={{
+              textAlign: 'left',
+              padding: '0.85rem 1rem',
+              borderRadius: '10px',
+              border: '1px solid #e2e8f0',
+              backgroundColor: '#ffffff',
+              cursor: 'pointer',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0f5132', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Stage 4
+              </span>
+              <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', backgroundColor: '#e0e7ff', color: '#3730a3' }}>
+                PIN &amp; Roster
+              </span>
+            </div>
+            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>
+              Attendance &amp; Certification
+            </div>
+            <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '2px' }}>
+              PIN broadcast, attendance log, ISO certificate
+            </div>
+          </button>
+
+          {/* Card 5: Settings */}
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById('course-settings-section')
+              if (el) el.scrollIntoView({ behavior: 'smooth' })
+            }}
+            style={{
+              textAlign: 'left',
+              padding: '0.75rem 1rem',
+              borderRadius: '10px',
+              border: '1px solid #cbd5e1',
+              backgroundColor: '#f8fafc',
+              cursor: 'pointer',
+            }}
+          >
+            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#334155' }}>
+              Course Metadata &amp; Policies
+            </div>
+          </button>
+
+          {/* Optional: Supplementary Reading */}
+          {safeModules.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const el = document.getElementById('supplementary-handouts-section')
+                if (el) el.scrollIntoView({ behavior: 'smooth' })
+              }}
+              style={{
+                textAlign: 'left',
+                padding: '0.75rem 1rem',
+                borderRadius: '10px',
+                border: '1px solid #cbd5e1',
+                backgroundColor: '#f8fafc',
+                cursor: 'pointer',
+              }}
+            >
+              <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#334155' }}>
+                Supplementary Handouts ({safeModules.length} Modules)
+              </div>
+            </button>
+          )}
+        </div>
+      </aside>
+    )
+  }
+
   return (
     <aside className="premium-sidebar-outline" style={{ width: '380px', minWidth: '360px', flexShrink: 0 }}>
       {/* Sidebar Header */}

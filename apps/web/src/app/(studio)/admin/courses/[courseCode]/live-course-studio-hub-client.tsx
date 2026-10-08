@@ -329,7 +329,7 @@ export function LiveCourseStudioHubClient({
       >
         <button
           type="button"
-          onClick={() => scrollToSection('live-classes-section')}
+          onClick={() => scrollToSection('stage-1-pretest-section')}
           style={{
             padding: '0.5rem 1rem',
             border: '1px solid #cbd5e1',
@@ -341,23 +341,55 @@ export function LiveCourseStudioHubClient({
             cursor: 'pointer',
           }}
         >
-          Live Classes &amp; Broadcasts
+          Stage 1: Pre-Test (5 min)
         </button>
         <button
           type="button"
-          onClick={() => scrollToSection('course-assignment-section')}
+          onClick={() => scrollToSection('stage-2-live-classes-section')}
           style={{
             padding: '0.5rem 1rem',
             border: '1px solid #cbd5e1',
             borderRadius: '6px',
             backgroundColor: '#ffffff',
-            color: '#334155',
-            fontWeight: 600,
+            color: '#0f5132',
+            fontWeight: 700,
             fontSize: '0.85rem',
             cursor: 'pointer',
           }}
         >
-          Audience &amp; Assignments
+          Stage 2: Live Classroom
+        </button>
+        <button
+          type="button"
+          onClick={() => scrollToSection('stage-3-posttest-section')}
+          style={{
+            padding: '0.5rem 1rem',
+            border: '1px solid #cbd5e1',
+            borderRadius: '6px',
+            backgroundColor: '#ffffff',
+            color: '#0f5132',
+            fontWeight: 700,
+            fontSize: '0.85rem',
+            cursor: 'pointer',
+          }}
+        >
+          Stage 3: Post-Test (5 min)
+        </button>
+        <button
+          type="button"
+          onClick={() => scrollToSection('stage-4-attendance-section')}
+          style={{
+            padding: '0.5rem 1rem',
+            border: '1px solid #cbd5e1',
+            borderRadius: '6px',
+            backgroundColor: '#ffffff',
+            color: '#0f5132',
+            fontWeight: 700,
+            fontSize: '0.85rem',
+            cursor: 'pointer',
+          }}
+        >
+          Stage 4: Attendance &amp; Audience
         </button>
         <button
           type="button"
@@ -374,38 +406,6 @@ export function LiveCourseStudioHubClient({
           }}
         >
           Course Metadata &amp; Policies
-        </button>
-        <button
-          type="button"
-          onClick={() => scrollToSection('assessments-section')}
-          style={{
-            padding: '0.5rem 1rem',
-            border: '1px solid #cbd5e1',
-            borderRadius: '6px',
-            backgroundColor: '#ffffff',
-            color: '#334155',
-            fontWeight: 600,
-            fontSize: '0.85rem',
-            cursor: 'pointer',
-          }}
-        >
-          Assessments &amp; Certification
-        </button>
-        <button
-          type="button"
-          onClick={() => scrollToSection('curriculum-overview-section')}
-          style={{
-            padding: '0.5rem 1rem',
-            border: '1px solid #cbd5e1',
-            borderRadius: '6px',
-            backgroundColor: '#ffffff',
-            color: '#334155',
-            fontWeight: 600,
-            fontSize: '0.85rem',
-            cursor: 'pointer',
-          }}
-        >
-          Curriculum &amp; Handouts
         </button>
       </div>
     </div>

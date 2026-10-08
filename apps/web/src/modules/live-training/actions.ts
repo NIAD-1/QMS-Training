@@ -474,6 +474,29 @@ export async function submitSessionAttendanceAction(sessionId: string, courseId:
     data: { status: 'ATTENDED' },
   }).catch(() => null)
 
+  // Mark course assignment completed and issue certificate if eligible
+  try {
+    const now = new Date()
+    await prisma.courseAssignment.upsert({
+      where: { courseId_userId: { courseId, userId: user.id } },
+      create: {
+        courseId,
+        userId: user.id,
+        assignedById: session.createdById || user.id,
+        status: 'COMPLETED',
+        completedAt: now,
+      },
+      update: {
+        status: 'COMPLETED',
+        completedAt: now,
+      },
+    })
+    const { checkAndUpdateCourseCompletion } = await import('@/modules/learning/actions')
+    await checkAndUpdateCourseCompletion(user.id, courseId)
+  } catch (compErr) {
+    console.warn('Non-critical: course completion check on attendance:', compErr)
+  }
+
   revalidatePath('/courses')
   revalidatePath('/dashboard')
   revalidatePath('/dashboard/live')

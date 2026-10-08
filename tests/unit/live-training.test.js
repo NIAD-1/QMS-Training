@@ -93,3 +93,134 @@ test('checkCapacity - enforces maximum participant seat limit', () => {
   assert.equal(fullRoom.canRegister, false)
   assert.equal(fullRoom.availableSeats, 0)
 })
+
+// ── 4-Stage Live Training Pipeline Logic ──
+function evaluateLivePipelineStage({ hasPreTest, preTestCompleted, hasPostTest, postTestCompleted, attendanceVerified }) {
+  const canAccessLiveClassroom = !hasPreTest || preTestCompleted
+  const canAccessPostTest = canAccessLiveClassroom
+  const canAccessAttendance = (!hasPostTest || postTestCompleted) && canAccessLiveClassroom
+
+  let currentStage = 'LIVE_CLASSROOM'
+  if (hasPreTest && !preTestCompleted) {
+    currentStage = 'PRE_TEST'
+  } else if (attendanceVerified) {
+    currentStage = 'ATTENDANCE'
+  } else if (hasPostTest && postTestCompleted) {
+    currentStage = 'ATTENDANCE'
+  }
+
+  return {
+    canAccessLiveClassroom,
+    canAccessPostTest,
+    canAccessAttendance,
+    currentStage,
+  }
+}
+
+function calculateTimerState(startTimeMs, timeLimitSeconds = 300, nowMs = Date.now()) {
+  const elapsed = Math.floor((nowMs - startTimeMs) / 1000)
+  const remaining = Math.max(0, timeLimitSeconds - elapsed)
+  const minutes = Math.floor(remaining / 60)
+  const seconds = remaining % 60
+  const formatted = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+  const shouldAutoSubmit = remaining === 0
+
+  return { remaining, formatted, shouldAutoSubmit }
+}
+
+test('evaluateLivePipelineStage - gates Live Classroom until Pre-Test is complete', () => {
+  // Course with Pre-Test, trainee has not taken it yet
+  const stage1 = evaluateLivePipelineStage({
+    hasPreTest: true,
+    preTestCompleted: false,
+    hasPostTest: true,
+    postTestCompleted: false,
+    attendanceVerified: false,
+  })
+  assert.equal(stage1.currentStage, 'PRE_TEST')
+  assert.equal(stage1.canAccessLiveClassroom, false)
+  assert.equal(stage1.canAccessPostTest, false)
+  assert.equal(stage1.canAccessAttendance, false)
+
+  // Trainee completes Pre-Test -> unlocks Live Classroom
+  const stage2 = evaluateLivePipelineStage({
+    hasPreTest: true,
+    preTestCompleted: true,
+    hasPostTest: true,
+    postTestCompleted: false,
+    attendanceVerified: false,
+  })
+  assert.equal(stage2.currentStage, 'LIVE_CLASSROOM')
+  assert.equal(stage2.canAccessLiveClassroom, true)
+  assert.equal(stage2.canAccessPostTest, true)
+  assert.equal(stage2.canAccessAttendance, false) // Still cannot access attendance until Post-Test is done
+})
+
+test('evaluateLivePipelineStage - gates Attendance PIN until Post-Test is complete', () => {
+  // Trainee in Live Classroom wants to skip to attendance without post-test
+  const beforePostTest = evaluateLivePipelineStage({
+    hasPreTest: true,
+    preTestCompleted: true,
+    hasPostTest: true,
+    postTestCompleted: false,
+    attendanceVerified: false,
+  })
+  assert.equal(beforePostTest.canAccessAttendance, false)
+
+  // Trainee finishes Post-Test -> unlocks Stage 4 (Attendance PIN)
+  const afterPostTest = evaluateLivePipelineStage({
+    hasPreTest: true,
+    preTestCompleted: true,
+    hasPostTest: true,
+    postTestCompleted: true,
+    attendanceVerified: false,
+  })
+  assert.equal(afterPostTest.currentStage, 'ATTENDANCE')
+  assert.equal(afterPostTest.canAccessAttendance, true)
+
+  // Trainee verifies attendance PIN -> completes live training
+  const verified = evaluateLivePipelineStage({
+    hasPreTest: true,
+    preTestCompleted: true,
+    hasPostTest: true,
+    postTestCompleted: true,
+    attendanceVerified: true,
+  })
+  assert.equal(verified.currentStage, 'ATTENDANCE')
+  assert.equal(verified.canAccessAttendance, true)
+})
+
+test('calculateTimerState - strictly enforces 5-minute countdown and auto-submit at 00:00', () => {
+  const start = 1000000
+
+  // At start: 300 seconds (05:00)
+  const t0 = calculateTimerState(start, 300, start)
+  assert.equal(t0.remaining, 300)
+  assert.equal(t0.formatted, '05:00')
+  assert.equal(t0.shouldAutoSubmit, false)
+
+  // At 2 minutes elapsed (120s): 180 seconds left (03:00)
+  const t120 = calculateTimerState(start, 300, start + 120 * 1000)
+  assert.equal(t120.remaining, 180)
+  assert.equal(t120.formatted, '03:00')
+  assert.equal(t120.shouldAutoSubmit, false)
+
+  // At 4 minutes 30s elapsed (270s): 30 seconds left (00:30)
+  const t270 = calculateTimerState(start, 300, start + 270 * 1000)
+  assert.equal(t270.remaining, 30)
+  assert.equal(t270.formatted, '00:30')
+  assert.equal(t270.shouldAutoSubmit, false)
+
+  // At 5 minutes elapsed (300s): 0 seconds left (00:00) -> auto-submit triggers!
+  const t300 = calculateTimerState(start, 300, start + 300 * 1000)
+  assert.equal(t300.remaining, 0)
+  assert.equal(t300.formatted, '00:00')
+  assert.equal(t300.shouldAutoSubmit, true)
+
+  // Past 5 minutes: clamps to 0 (00:00) -> auto-submit triggers
+  const t400 = calculateTimerState(start, 300, start + 400 * 1000)
+  assert.equal(t400.remaining, 0)
+  assert.equal(t400.formatted, '00:00')
+  assert.equal(t400.shouldAutoSubmit, true)
+})
+

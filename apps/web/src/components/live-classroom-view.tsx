@@ -18,6 +18,8 @@ type Props = {
   currentUserName: string
   currentUserRole: string
   currentUserDept: string | null
+  postTestPending?: boolean
+  onNavigateToPostTest?: () => void
 }
 
 function formatTime(iso: string) {
@@ -97,6 +99,8 @@ export function LiveClassroomView({
   currentUserName,
   currentUserRole,
   currentUserDept,
+  postTestPending = false,
+  onNavigateToPostTest,
 }: Props) {
   const [comments, setComments] = useState<TrainingSessionComment[]>(session.comments)
   const [hasAttended, setHasAttended] = useState(Boolean(session.attendance))
@@ -591,7 +595,29 @@ export function LiveClassroomView({
               </span>
             </div>
 
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              {onNavigateToPostTest && (
+                <button
+                  type="button"
+                  onClick={onNavigateToPostTest}
+                  style={{
+                    fontSize: '0.82rem',
+                    fontWeight: 800,
+                    color: '#ffffff',
+                    backgroundColor: '#0f5132',
+                    border: 'none',
+                    padding: '0.45rem 0.95rem',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    boxShadow: '0 2px 6px rgba(15,81,50,0.2)',
+                  }}
+                >
+                  Conclude &amp; Take Post-Test (5 min) →
+                </button>
+              )}
               {jitsiUrl && (
                 <a
                   href={jitsiUrl}
@@ -750,7 +776,34 @@ export function LiveClassroomView({
                   Enter the attendance code announced by the trainer during the session (or your private invite code) to record compliance.
                 </p>
 
-                {hasAttended ? (
+                {postTestPending ? (
+                  <div style={{ padding: '1rem', background: '#fefce8', borderRadius: '8px', border: '1px solid #fef08a', textAlign: 'center' }}>
+                    <div style={{ color: '#854d0e', fontWeight: 800, fontSize: '0.9rem', marginBottom: '0.35rem' }}>
+                      Post-Test Required
+                    </div>
+                    <p style={{ color: '#a16207', fontSize: '0.82rem', margin: '0 0 0.85rem', lineHeight: 1.5 }}>
+                      Attendance verification unlocks after you complete the 5-minute Post-Test evaluation.
+                    </p>
+                    {onNavigateToPostTest && (
+                      <button
+                        type="button"
+                        onClick={onNavigateToPostTest}
+                        style={{
+                          backgroundColor: '#0f5132',
+                          color: '#ffffff',
+                          fontWeight: 700,
+                          fontSize: '0.82rem',
+                          padding: '0.55rem 1rem',
+                          borderRadius: '6px',
+                          border: 'none',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Take 5-Minute Post-Test →
+                      </button>
+                    )}
+                  </div>
+                ) : hasAttended ? (
                   <div style={{ padding: '0.75rem', background: '#ecfdf5', borderRadius: '8px', border: '1px solid #a7f3d0', textAlign: 'center' }}>
                     <div style={{ color: '#065f46', fontWeight: 800, fontSize: '0.95rem' }}>Attendance Recorded</div>
                     <div style={{ fontSize: '0.75rem', color: '#047857', marginTop: '0.2rem' }}>

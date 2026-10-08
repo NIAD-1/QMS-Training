@@ -472,44 +472,124 @@ export default async function AdminCourseStudioPage({ params }: Props) {
             )}
 
             {isLiveCourse ? (
-              /* Live Course Layout: Live classes and audience roster first */
+              /* Live Course Layout: 4-Stage Synchronous Architecture */
               <>
-                <LiveClassesClient
-                  courseId={course.id}
-                  courseCode={course.code}
-                  courseTitle={course.title}
-                  canEdit={canEdit}
-                  sessions={liveSessions || []}
-                  accessRequests={accessRequests || []}
-                  allStaff={allUsers || []}
-                />
+                {/* Stage 1: 5-Minute Timed Pre-Test */}
+                <div className="premium-editor-section" id="stage-1-pretest-section" style={{ borderLeft: '4px solid #0f5132' }}>
+                  <div className="section-header-block">
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#065f46', backgroundColor: '#ecfdf5', padding: '2px 8px', borderRadius: '4px', display: 'inline-block', marginBottom: '0.4rem' }}>
+                      Stage 1 Setup
+                    </span>
+                    <h2>Baseline Pre-Test (5-Minute Timed)</h2>
+                    <p>
+                      Configure the baseline diagnostic assessment required before trainees enter the live classroom. The player enforces a strict 5-minute countdown and automatically submits answers at 00:00.
+                    </p>
+                  </div>
 
-                <div id="course-assignment-section">
-                  <CourseAssignmentHubClient
+                  <QuizBuilderClient
                     courseId={course.id}
-                    courseCode={course.code}
-                    courseTitle={course.title}
-                    allStaff={allUsers || []}
-                    defaultDeadlineDays={defaultDeadlineDays}
-                    isMandatoryInitial={isMandatory}
-                    canEdit={canEdit}
-                  />
-
-                  <AssignedLearnersClient
-                    courseId={course.id}
-                    courseCode={course.code}
-                    courseTitle={course.title}
-                    learners={assignedLearners || []}
-                    canEdit={canEdit}
+                    stage="PRE_TEST"
+                    existingTitle={preTest?.title || 'Pre-Test Diagnostic Assessment'}
+                    existingPassScore={preTest?.passScore || 0}
+                    existingInstructions={preTest?.instructions || 'Please complete this 5-minute baseline diagnostic evaluation before joining the live training.'}
+                    existingMaxAttempts={preTest?.maxAttempts}
+                    existingQuestions={preTest?.questions?.map((q) => ({
+                      questionText: q?.questionText || '',
+                      options: Array.isArray(q?.answerOptions) ? (q.answerOptions as string[]) : [],
+                      correctAnswer: q?.correctAnswer || '',
+                    }))}
+                    existingQuestionCount={preTest?.questions?.length}
                   />
                 </div>
 
+                {/* Stage 2: Live Meeting & Virtual Classroom */}
+                <div id="stage-2-live-classes-section">
+                  <LiveClassesClient
+                    courseId={course.id}
+                    courseCode={course.code}
+                    courseTitle={course.title}
+                    canEdit={canEdit}
+                    sessions={liveSessions || []}
+                    accessRequests={accessRequests || []}
+                    allStaff={allUsers || []}
+                  />
+                </div>
+
+                {/* Stage 3: 5-Minute Timed Post-Test */}
+                <div className="premium-editor-section" id="stage-3-posttest-section" style={{ borderLeft: '4px solid #0f5132' }}>
+                  <div className="section-header-block">
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#065f46', backgroundColor: '#ecfdf5', padding: '2px 8px', borderRadius: '4px', display: 'inline-block', marginBottom: '0.4rem' }}>
+                      Stage 3 Setup
+                    </span>
+                    <h2>Final Post-Test (5-Minute Timed)</h2>
+                    <p>
+                      Configure the final evaluation trainees must complete immediately after the live meeting concludes to demonstrate mastery. The player enforces a 5-minute auto-submit countdown.
+                    </p>
+                  </div>
+
+                  <QuizBuilderClient
+                    courseId={course.id}
+                    stage="POST_TEST"
+                    existingTitle={postTest?.title || 'Final Mastery Post-Test'}
+                    existingPassScore={postTest?.passScore || 70}
+                    existingInstructions={postTest?.instructions || 'Complete this 5-minute post-test following the live training to demonstrate subject mastery.'}
+                    existingMaxAttempts={postTest?.maxAttempts}
+                    existingQuestions={postTest?.questions?.map((q) => ({
+                      questionText: q?.questionText || '',
+                      options: Array.isArray(q?.answerOptions) ? (q.answerOptions as string[]) : [],
+                      correctAnswer: q?.correctAnswer || '',
+                    }))}
+                    existingQuestionCount={postTest?.questions?.length}
+                  />
+                </div>
+
+                {/* Stage 4: Attendance PIN & Audience Certification */}
+                <div id="stage-4-attendance-section" className="premium-editor-section" style={{ borderLeft: '4px solid #0f5132' }}>
+                  <div className="section-header-block">
+                    <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#065f46', backgroundColor: '#ecfdf5', padding: '2px 8px', borderRadius: '4px', display: 'inline-block', marginBottom: '0.4rem' }}>
+                      Stage 4 Setup
+                    </span>
+                    <h2>Attendance Verification PIN &amp; Trainee Roster</h2>
+                    <p>
+                      Announce the official 6-digit attendance code during the session. Trainees can only submit this code after completing the 5-minute Post-Test.
+                    </p>
+                  </div>
+
+                  <div id="course-assignment-section">
+                    <CourseAssignmentHubClient
+                      courseId={course.id}
+                      courseCode={course.code}
+                      courseTitle={course.title}
+                      allStaff={allUsers || []}
+                      defaultDeadlineDays={defaultDeadlineDays}
+                      isMandatoryInitial={isMandatory}
+                      canEdit={canEdit}
+                    />
+
+                    <AssignedLearnersClient
+                      courseId={course.id}
+                      courseCode={course.code}
+                      courseTitle={course.title}
+                      learners={assignedLearners || []}
+                      canEdit={canEdit}
+                    />
+                  </div>
+                </div>
+
+                {/* Course Metadata & Operational Policies */}
                 {CourseInfoSection}
                 {TrainingSettingsSection}
 
-                {AssessmentsSection}
-                {CurriculumOverviewSection}
-                {AddContentSection}
+                {/* Optional Supplementary Handouts (If modules exist) */}
+                {modulesWithLessons.length > 0 && (
+                  <div id="supplementary-handouts-section" className="premium-editor-section">
+                    <div className="section-header-block">
+                      <h2>Supplementary Reading Handouts</h2>
+                      <p>Reference syllabus reading notes and documents attached to this live training.</p>
+                    </div>
+                    {CurriculumOverviewSection}
+                  </div>
+                )}
               </>
             ) : (
               /* Standard Asynchronous Course Layout */
