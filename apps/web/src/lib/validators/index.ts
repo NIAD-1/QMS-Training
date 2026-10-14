@@ -91,7 +91,7 @@ export const UpdateAssessmentSchema = CreateAssessmentSchema.partial()
 
 export const AssessmentQuestionSchema = z.object({
   questionText: NonEmptyStringSchema.max(1000, 'Question text must be less than 1000 characters'),
-  questionType: z.string().default('multiple_choice'),
+  questionType: z.enum(['MULTIPLE_CHOICE', 'TRUE_FALSE', 'SHORT_ANSWER']).default('MULTIPLE_CHOICE'),
   answerOptions: z.array(NonEmptyStringSchema).min(2, 'At least 2 answer options required'),
   correctAnswer: NonEmptyStringSchema,
   explanation: z.string().trim().max(500).optional().or(z.literal('')),

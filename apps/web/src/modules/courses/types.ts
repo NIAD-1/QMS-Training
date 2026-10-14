@@ -8,6 +8,8 @@ export type AssignmentStatus = 'ASSIGNED' | 'IN_PROGRESS' | 'COMPLETED' | 'OVERD
 
 export type AssessmentStage = 'PRE_TEST' | 'POST_TEST' | 'MODULE_QUIZ'
 
+export type QuestionType = 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'SHORT_ANSWER'
+
 export type LessonProgressState = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED'
 
 export type Course = {
@@ -105,7 +107,7 @@ export type Assessment = {
 export type AssessmentQuestion = {
   id: string
   questionText: string
-  questionType: string
+  questionType: QuestionType
   answerOptions: string[]
   correctAnswer: string
   explanation: string | null

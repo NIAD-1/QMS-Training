@@ -9,7 +9,7 @@ import { queueEmailNotification } from '@/modules/notifications/email-queue'
 import { courseAssignmentTemplate, bulkTrainingInviteTemplate, incompleteCourseCertificateNoticeTemplate } from '@/lib/email-templates'
 import { requireRole } from '@/modules/auth/authorization'
 import { getCourseById } from '@/modules/courses/repository'
-import type { AssessmentStage, CourseStatus, CourseVisibility, LessonType } from '@/modules/courses/types'
+import type { AssessmentStage, CourseStatus, CourseVisibility, LessonType, QuestionType } from '@/modules/courses/types'
 import { createNotification } from '@/modules/notifications/repository'
 import { validateInput, CreateCourseSchema } from '@/lib/validators'
 import { logAuditAction as logAuditEvent } from '@/modules/audit/actions'
@@ -616,7 +616,7 @@ export async function createAssessmentAction(courseId: string, moduleId: string,
         create: [
           {
             questionText,
-            questionType: 'multiple_choice',
+            questionType: 'MULTIPLE_CHOICE',
             answerOptions: options as any,
             correctAnswer,
             explanation: null,
@@ -708,7 +708,7 @@ export async function createPrePostTestAction(courseId: string, stage: 'PRE_TEST
 
   const questions: {
     questionText: string
-    questionType: string
+    questionType: QuestionType
     answerOptions: any
     correctAnswer: string
     explanation: string | null
@@ -744,9 +744,11 @@ export async function createPrePostTestAction(courseId: string, stage: 'PRE_TEST
     }
 
     if (qText && opts.length >= 2 && corr) {
+      const rawQType = (formData.get(`questionType_${qIdx}`) as string)?.trim()?.toUpperCase()
+      const qType: QuestionType = rawQType === 'TRUE_FALSE' ? 'TRUE_FALSE' : rawQType === 'SHORT_ANSWER' ? 'SHORT_ANSWER' : 'MULTIPLE_CHOICE'
       questions.push({
         questionText: qText,
-        questionType: 'multiple_choice',
+        questionType: qType,
         answerOptions: opts,
         correctAnswer: corr,
         explanation: exp,

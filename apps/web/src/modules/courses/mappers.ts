@@ -209,7 +209,7 @@ export function mapAssessment(a: any): Assessment {
     questions: (a.questions || []).map((q: any) => ({
       id: q.id,
       questionText: q.questionText || '',
-      questionType: q.questionType || 'SINGLE_CHOICE',
+      questionType: (q.questionType === 'TRUE_FALSE' || q.questionType === 'SHORT_ANSWER' ? q.questionType : 'MULTIPLE_CHOICE'),
       answerOptions: parseJsonArray(q.answerOptions),
       correctAnswer: q.correctAnswer || '',
       explanation: q.explanation || null,

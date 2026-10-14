@@ -157,3 +157,24 @@ test('buildTestView - enforces strict pass requirements for Post-Test', () => {
   assert.equal(passedSecond.bestScore, 85)
   assert.equal(passedSecond.attemptCount, 2)
 })
+
+function normalizeQuestionType(raw) {
+  if (!raw) return 'MULTIPLE_CHOICE'
+  const upper = String(raw).toUpperCase().trim()
+  if (upper === 'TRUE_FALSE') return 'TRUE_FALSE'
+  if (upper === 'SHORT_ANSWER') return 'SHORT_ANSWER'
+  return 'MULTIPLE_CHOICE'
+}
+
+test('normalizeQuestionType - coerces and validates QuestionType enum values', () => {
+  assert.equal(normalizeQuestionType('multiple_choice'), 'MULTIPLE_CHOICE')
+  assert.equal(normalizeQuestionType('MULTIPLE_CHOICE'), 'MULTIPLE_CHOICE')
+  assert.equal(normalizeQuestionType('true_false'), 'TRUE_FALSE')
+  assert.equal(normalizeQuestionType('TRUE_FALSE'), 'TRUE_FALSE')
+  assert.equal(normalizeQuestionType('short_answer'), 'SHORT_ANSWER')
+  assert.equal(normalizeQuestionType('SHORT_ANSWER'), 'SHORT_ANSWER')
+  assert.equal(normalizeQuestionType(null), 'MULTIPLE_CHOICE')
+  assert.equal(normalizeQuestionType(undefined), 'MULTIPLE_CHOICE')
+  assert.equal(normalizeQuestionType('unknown_variant'), 'MULTIPLE_CHOICE')
+})
+

@@ -4,10 +4,12 @@ import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import type { CourseDetail, PrePostTestView, Certificate } from '@/modules/courses/types'
 import type { TrainingSessionDetail, TrainingSession } from '@/modules/live-training/types'
-import { LiveClassroomView } from '@/components/live-classroom-view'
-import { TimedLiveAssessment } from '@/components/timed-live-assessment'
 import { CourseReaderClient } from './course-reader-client'
 import { submitSessionAttendanceAction, submitTrainerEvaluationAction } from '@/modules/live-training/actions'
+import { StagePreTest } from './stages/stage-pre-test'
+import { StageClassroom } from './stages/stage-classroom'
+import { StagePostTest } from './stages/stage-post-test'
+import { StageAttendance } from './stages/stage-attendance'
 
 type Props = {
   courseId: string
@@ -560,590 +562,64 @@ export function LiveCoursePlayerClient({
           <div style={{ padding: '1.5rem', maxWidth: '1120px', margin: '0 auto' }}>
             {/* ── STAGE 1: PRE-TEST ── */}
             {currentStage === 'PRE_TEST' && (
-              <div>
-                {preTest && hasPreTestQuestions ? (
-                  <TimedLiveAssessment
-                    courseId={courseId}
-                    assessment={preTest}
-                    stageType="PRE_TEST"
-                    timeLimitSeconds={300}
-                    isAlreadyCompleted={preTestCompleted}
-                    onComplete={() => {
-                      setPreTestCompleted(true)
-                    }}
-                    onProceedNext={() => {
-                      setCurrentStage('LIVE_CLASSROOM')
-                    }}
-                  />
-                ) : (
-                  <div
-                    style={{
-                      maxWidth: '640px',
-                      margin: '3rem auto',
-                      padding: '2.5rem',
-                      backgroundColor: '#ffffff',
-                      borderRadius: '12px',
-                      border: '1px solid #e2e8f0',
-                      textAlign: 'center',
-                    }}
-                  >
-                    <span style={{ backgroundColor: '#ecfdf5', color: '#065f46', fontSize: '0.75rem', fontWeight: 800, padding: '0.25rem 0.75rem', borderRadius: '999px', textTransform: 'uppercase' }}>
-                      Stage 1 Not Required
-                    </span>
-                    <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', margin: '1rem 0 0.5rem' }}>
-                      No Baseline Pre-Test Configured
-                    </h2>
-                    <p style={{ color: '#64748b', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
-                      The training instructor has not set a mandatory pre-test for this course. You can proceed directly to the virtual classroom.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setCurrentStage('LIVE_CLASSROOM')}
-                      style={{
-                        backgroundColor: '#0f5132',
-                        color: '#ffffff',
-                        fontWeight: 800,
-                        fontSize: '0.92rem',
-                        padding: '0.75rem 1.5rem',
-                        borderRadius: '8px',
-                        border: 'none',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Enter Virtual Classroom →
-                    </button>
-                  </div>
-                )}
-              </div>
+              <StagePreTest
+                courseId={courseId}
+                preTest={preTest}
+                hasPreTestQuestions={hasPreTestQuestions}
+                preTestCompleted={preTestCompleted}
+                onComplete={() => setPreTestCompleted(true)}
+                onProceedNext={() => setCurrentStage('LIVE_CLASSROOM')}
+              />
             )}
 
             {/* ── STAGE 2: LIVE CLASSROOM ── */}
             {currentStage === 'LIVE_CLASSROOM' && (
-              <div>
-                {!canAccessLiveClassroom && !isPreviewMode ? (
-                  <div
-                    style={{
-                      maxWidth: '640px',
-                      margin: '3rem auto',
-                      padding: '2.5rem',
-                      backgroundColor: '#ffffff',
-                      borderRadius: '12px',
-                      border: '1px solid #e2e8f0',
-                      textAlign: 'center',
-                    }}
-                  >
-                    <span style={{ backgroundColor: '#fef3c7', color: '#92400e', fontSize: '0.75rem', fontWeight: 800, padding: '0.25rem 0.75rem', borderRadius: '999px', textTransform: 'uppercase' }}>
-                      Stage 1 Incomplete
-                    </span>
-                    <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', margin: '1rem 0 0.5rem' }}>
-                      Please Complete Baseline Pre-Test First
-                    </h2>
-                    <p style={{ color: '#64748b', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
-                      Before accessing the virtual classroom, you must complete the 5-minute timed baseline pre-test. Responses will automatically submit at 00:00.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setCurrentStage('PRE_TEST')}
-                      style={{
-                        backgroundColor: '#0f5132',
-                        color: '#ffffff',
-                        fontWeight: 800,
-                        fontSize: '0.92rem',
-                        padding: '0.75rem 1.5rem',
-                        borderRadius: '8px',
-                        border: 'none',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Go to Stage 1: Pre-Test →
-                    </button>
-                  </div>
-                ) : activeLiveSession ? (
-                  <div>
-                    {/* Live Session Status & Transition Ribbon */}
-                    <div
-                      style={{
-                        marginBottom: '1rem',
-                        padding: '0.75rem 1rem',
-                        backgroundColor: '#ffffff',
-                        borderRadius: '10px',
-                        border: '1px solid #e2e8f0',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: '0.75rem',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981', display: 'inline-block' }} />
-                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>
-                          Live Training in Progress
-                        </span>
-                        <span style={{ color: '#94a3b8' }}>•</span>
-                        <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
-                          Stage 1 Pre-Test complete. Once the trainer concludes, take the 5-minute Post-Test.
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setCurrentStage('POST_TEST')}
-                        style={{
-                          backgroundColor: '#0f5132',
-                          color: '#ffffff',
-                          fontWeight: 800,
-                          fontSize: '0.82rem',
-                          padding: '0.45rem 0.95rem',
-                          borderRadius: '6px',
-                          border: 'none',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.4rem',
-                          boxShadow: '0 2px 6px rgba(15,81,50,0.2)',
-                        }}
-                      >
-                        Conclude &amp; Proceed to Post-Test (5 min) →
-                      </button>
-                    </div>
-
-                    <LiveClassroomView
-                      session={activeLiveSession}
-                      currentUserId={currentUser.id}
-                      currentUserName={currentUser.name}
-                      currentUserRole={currentUser.role}
-                      currentUserDept={currentUser.department || null}
-                      postTestPending={Boolean(hasPostTestQuestions && !postTestCompleted)}
-                      onNavigateToPostTest={() => setCurrentStage('POST_TEST')}
-                    />
-                  </div>
-                ) : (
-                  <div style={{ maxWidth: '720px', margin: '3rem auto', padding: '2.5rem', backgroundColor: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 8px 30px rgba(0,0,0,0.04)', textAlign: 'center' }}>
-                    <span style={{ backgroundColor: '#ecfdf5', color: '#0f5132', fontSize: '0.75rem', fontWeight: 800, padding: '0.25rem 0.75rem', borderRadius: '999px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                      Live Classroom Lobby
-                    </span>
-                    <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', margin: '1rem 0 0.5rem' }}>
-                      {courseTitle}
-                    </h2>
-                    <p style={{ color: '#64748b', fontSize: '0.95rem', lineHeight: 1.6, maxWidth: '520px', margin: '0 auto 2rem' }}>
-                      {courseDescription || 'This training is delivered as an interactive virtual masterclass. The facilitator is currently finalizing the session schedule.'}
-                    </p>
-
-                    {isHost ? (
-                      <div style={{ backgroundColor: '#f0fdf4', border: '1.5px solid #a7f3d0', borderRadius: '12px', padding: '1.5rem', marginBottom: '1.5rem' }}>
-                        <div style={{ fontWeight: 800, color: '#064e3b', fontSize: '1rem', marginBottom: '0.35rem' }}>
-                          Notice: No Live Session Scheduled Yet
-                        </div>
-                        <p style={{ color: '#047857', fontSize: '0.85rem', margin: '0 0 1.25rem 0' }}>
-                          As a Course Organizer, visit the Course Studio to set the date, time, and meeting room platform for this webinar.
-                        </p>
-                        <Link
-                          href={`/admin/courses/${courseCode}`}
-                          style={{
-                            backgroundColor: '#0f5132',
-                            color: '#ffffff',
-                            fontWeight: 800,
-                            fontSize: '0.9rem',
-                            padding: '0.75rem 1.5rem',
-                            borderRadius: '8px',
-                            textDecoration: 'none',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.5rem',
-                            boxShadow: '0 2px 8px rgba(15,81,50,0.2)',
-                          }}
-                        >
-                          Schedule Live Session in Studio →
-                        </Link>
-                      </div>
-                    ) : (
-                      <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.5rem', color: '#475569', fontSize: '0.9rem' }}>
-                        The live session date will be announced shortly. You will receive an official notification and email invite once the classroom opens.
-                      </div>
-                    )}
-
-                    {/* Quick Link to Post-Test if available */}
-                    {hasPostTestQuestions && (
-                      <div style={{ marginTop: '1.5rem' }}>
-                        <button
-                          type="button"
-                          onClick={() => setCurrentStage('POST_TEST')}
-                          style={{
-                            backgroundColor: '#f1f5f9',
-                            color: '#334155',
-                            border: '1px solid #cbd5e1',
-                            borderRadius: '8px',
-                            padding: '0.65rem 1.25rem',
-                            fontSize: '0.88rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          Preview Stage 3: Post-Test →
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+              <StageClassroom
+                courseCode={courseCode}
+                courseTitle={courseTitle}
+                courseDescription={courseDescription}
+                canAccessLiveClassroom={canAccessLiveClassroom}
+                isPreviewMode={isPreviewMode}
+                isHost={Boolean(isHost)}
+                activeLiveSession={activeLiveSession}
+                currentUser={currentUser}
+                hasPostTestQuestions={hasPostTestQuestions}
+                postTestCompleted={postTestCompleted}
+                onNavigateToPreTest={() => setCurrentStage('PRE_TEST')}
+                onNavigateToPostTest={() => setCurrentStage('POST_TEST')}
+              />
             )}
 
             {/* ── STAGE 3: POST-TEST ── */}
             {currentStage === 'POST_TEST' && (
-              <div>
-                {postTest && hasPostTestQuestions ? (
-                  <TimedLiveAssessment
-                    courseId={courseId}
-                    assessment={postTest}
-                    stageType="POST_TEST"
-                    timeLimitSeconds={300}
-                    isAlreadyCompleted={postTestCompleted}
-                    onComplete={() => {
-                      setPostTestCompleted(true)
-                    }}
-                    onProceedNext={() => {
-                      setCurrentStage('ATTENDANCE')
-                    }}
-                  />
-                ) : (
-                  <div
-                    style={{
-                      maxWidth: '640px',
-                      margin: '3rem auto',
-                      padding: '2.5rem',
-                      backgroundColor: '#ffffff',
-                      borderRadius: '12px',
-                      border: '1px solid #e2e8f0',
-                      textAlign: 'center',
-                    }}
-                  >
-                    <span style={{ backgroundColor: '#ecfdf5', color: '#065f46', fontSize: '0.75rem', fontWeight: 800, padding: '0.25rem 0.75rem', borderRadius: '999px', textTransform: 'uppercase' }}>
-                      Stage 3 Not Required
-                    </span>
-                    <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', margin: '1rem 0 0.5rem' }}>
-                      No Final Post-Test Configured
-                    </h2>
-                    <p style={{ color: '#64748b', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
-                      This course does not require a post-test. Please proceed to Stage 4 to verify your attendance PIN.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setCurrentStage('ATTENDANCE')}
-                      style={{
-                        backgroundColor: '#0f5132',
-                        color: '#ffffff',
-                        fontWeight: 800,
-                        fontSize: '0.92rem',
-                        padding: '0.75rem 1.5rem',
-                        borderRadius: '8px',
-                        border: 'none',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Proceed to Attendance Verification →
-                    </button>
-                  </div>
-                )}
-              </div>
+              <StagePostTest
+                courseId={courseId}
+                postTest={postTest}
+                hasPostTestQuestions={hasPostTestQuestions}
+                postTestCompleted={postTestCompleted}
+                onComplete={() => setPostTestCompleted(true)}
+                onProceedNext={() => setCurrentStage('ATTENDANCE')}
+              />
             )}
 
             {/* ── STAGE 4: ATTENDANCE PIN & CERTIFICATION ── */}
             {currentStage === 'ATTENDANCE' && (
-              <div
-                style={{
-                  maxWidth: '680px',
-                  margin: '2rem auto',
-                  padding: '2.5rem',
-                  backgroundColor: '#ffffff',
-                  borderRadius: '14px',
-                  border: '1px solid #e2e8f0',
-                  boxShadow: '0 4px 20px rgba(0,0,0,0.05)',
-                }}
-              >
-                {!canAccessAttendance && !isPreviewMode ? (
-                  <div style={{ textAlign: 'center' }}>
-                    <span style={{ backgroundColor: '#fef3c7', color: '#92400e', fontSize: '0.75rem', fontWeight: 800, padding: '0.25rem 0.75rem', borderRadius: '999px', textTransform: 'uppercase' }}>
-                      Post-Test Incomplete
-                    </span>
-                    <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', margin: '1rem 0 0.5rem' }}>
-                      Complete Post-Test to Unlock Attendance
-                    </h2>
-                    <p style={{ color: '#64748b', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: '1.5rem' }}>
-                      Official ISO 9001 compliance mandates taking the 5-minute post-test before attendance verification is unlocked.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setCurrentStage('POST_TEST')}
-                      style={{
-                        backgroundColor: '#0f5132',
-                        color: '#ffffff',
-                        fontWeight: 800,
-                        fontSize: '0.92rem',
-                        padding: '0.75rem 1.5rem',
-                        borderRadius: '8px',
-                        border: 'none',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Take 5-Minute Post-Test →
-                    </button>
-                  </div>
-                ) : (
-                  <div>
-                    <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
-                      <span
-                        style={{
-                          display: 'inline-block',
-                          padding: '0.3rem 0.85rem',
-                          borderRadius: '999px',
-                          fontSize: '0.76rem',
-                          fontWeight: 800,
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.04em',
-                          backgroundColor: attendanceVerified ? '#ecfdf5' : '#e0e7ff',
-                          color: attendanceVerified ? '#065f46' : '#3730a3',
-                          border: `1px solid ${attendanceVerified ? '#a7f3d0' : '#c7d2fe'}`,
-                          marginBottom: '0.75rem',
-                        }}
-                      >
-                        {attendanceVerified ? 'Attendance Verified' : 'Stage 4: Final Verification'}
-                      </span>
-                      <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.5rem' }}>
-                        ISO 9001 Attendance &amp; Certification
-                      </h2>
-                      <p style={{ color: '#64748b', fontSize: '0.92rem', maxWidth: '520px', margin: '0 auto', lineHeight: 1.5 }}>
-                        Enter the official 6-digit attendance code announced by the trainer during the live training session.
-                      </p>
-                    </div>
-
-                    {attendanceActionMsg && (
-                      <div
-                        style={{
-                          padding: '0.75rem 1rem',
-                          borderRadius: '8px',
-                          marginBottom: '1.5rem',
-                          fontSize: '0.88rem',
-                          fontWeight: 600,
-                          backgroundColor: attendanceActionMsg.type === 'success' ? '#ecfdf5' : '#fef2f2',
-                          color: attendanceActionMsg.type === 'success' ? '#065f46' : '#991b1b',
-                          border: `1px solid ${attendanceActionMsg.type === 'success' ? '#a7f3d0' : '#fecaca'}`,
-                          textAlign: 'center',
-                        }}
-                      >
-                        {attendanceActionMsg.text}
-                      </div>
-                    )}
-
-                    {attendanceVerified ? (
-                      <div
-                        style={{
-                          backgroundColor: '#f0fdf4',
-                          border: '1.5px solid #a7f3d0',
-                          borderRadius: '12px',
-                          padding: '1.75rem',
-                          textAlign: 'center',
-                          marginBottom: '2rem',
-                        }}
-                      >
-                        <div style={{ color: '#064e3b', fontWeight: 900, fontSize: '1.25rem', marginBottom: '0.35rem' }}>
-                          Official Attendance Confirmed
-                        </div>
-                        <p style={{ color: '#047857', fontSize: '0.88rem', margin: '0 0 1.25rem', lineHeight: 1.5 }}>
-                          Your attendance has been verified, recorded, and logged under ISO 9001 compliance standards. You have satisfied all masterclass requirements.
-                        </p>
-                        <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                          <Link
-                            href="/dashboard/certificates"
-                            style={{
-                              backgroundColor: '#0f5132',
-                              color: '#ffffff',
-                              fontWeight: 800,
-                              fontSize: '0.92rem',
-                              padding: '0.75rem 1.5rem',
-                              borderRadius: '8px',
-                              textDecoration: 'none',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.5rem',
-                              boxShadow: '0 2px 8px rgba(15,81,50,0.25)',
-                            }}
-                          >
-                            View Training Certificates →
-                          </Link>
-                          <Link
-                            href="/dashboard"
-                            style={{
-                              backgroundColor: '#ffffff',
-                              color: '#334155',
-                              fontWeight: 700,
-                              fontSize: '0.92rem',
-                              padding: '0.75rem 1.25rem',
-                              borderRadius: '8px',
-                              textDecoration: 'none',
-                              border: '1px solid #cbd5e1',
-                            }}
-                          >
-                            Return to Dashboard
-                          </Link>
-                        </div>
-                      </div>
-                    ) : (
-                      <form onSubmit={handleVerifyAttendance} style={{ maxWidth: '420px', margin: '0 auto 2rem' }}>
-                        <div style={{ marginBottom: '1rem' }}>
-                          <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem', textAlign: 'center' }}>
-                            6-Digit Attendance Code
-                          </label>
-                          <input
-                            type="text"
-                            value={attendanceCodeInput}
-                            onChange={(e) => setAttendanceCodeInput(e.target.value.toUpperCase())}
-                            placeholder="e.g. QMS-2026 or PIN"
-                            required
-                            maxLength={16}
-                            style={{
-                              width: '100%',
-                              padding: '0.85rem',
-                              fontSize: '1.25rem',
-                              fontWeight: 900,
-                              textAlign: 'center',
-                              letterSpacing: '0.1em',
-                              textTransform: 'uppercase',
-                              borderRadius: '8px',
-                              border: '2px solid #0f5132',
-                              boxSizing: 'border-box',
-                            }}
-                          />
-                        </div>
-
-                        <button
-                          type="submit"
-                          disabled={isPending}
-                          style={{
-                            width: '100%',
-                            padding: '0.85rem',
-                            backgroundColor: '#0f5132',
-                            color: '#ffffff',
-                            fontWeight: 800,
-                            fontSize: '0.95rem',
-                            borderRadius: '8px',
-                            border: 'none',
-                            cursor: isPending ? 'not-allowed' : 'pointer',
-                            boxShadow: '0 2px 8px rgba(15,81,50,0.25)',
-                          }}
-                        >
-                          {isPending ? 'Verifying Code...' : 'Submit Attendance Verification'}
-                        </button>
-                      </form>
-                    )}
-
-                    {/* Post-Session Trainer Feedback Form */}
-                    <div
-                      style={{
-                        marginTop: '2rem',
-                        paddingTop: '1.75rem',
-                        borderTop: '1px solid #e2e8f0',
-                      }}
-                    >
-                      <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.4rem' }}>
-                        Trainer Evaluation &amp; Feedback
-                      </h3>
-                      <p style={{ color: '#64748b', fontSize: '0.85rem', margin: '0 0 1rem', lineHeight: 1.5 }}>
-                        Provide confidential feedback on session quality and practical relevance to support ongoing curriculum improvements.
-                      </p>
-
-                      {evaluationActionMsg && (
-                        <div
-                          style={{
-                            padding: '0.65rem 1rem',
-                            borderRadius: '8px',
-                            marginBottom: '1rem',
-                            fontSize: '0.85rem',
-                            fontWeight: 600,
-                            backgroundColor: evaluationActionMsg.type === 'success' ? '#ecfdf5' : '#fef2f2',
-                            color: evaluationActionMsg.type === 'success' ? '#065f46' : '#991b1b',
-                          }}
-                        >
-                          {evaluationActionMsg.text}
-                        </div>
-                      )}
-
-                      <form onSubmit={handleTrainerEvaluation} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
-                          <div>
-                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
-                              Content Quality (1 to 5)
-                            </label>
-                            <select name="contentRating" defaultValue="5" style={{ width: '100%', padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem', backgroundColor: '#ffffff' }}>
-                              <option value="5">5 - Excellent</option>
-                              <option value="4">4 - Good</option>
-                              <option value="3">3 - Satisfactory</option>
-                              <option value="2">2 - Fair</option>
-                              <option value="1">1 - Unsatisfactory</option>
-                            </select>
-                          </div>
-
-                          <div>
-                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
-                              Trainer Delivery (1 to 5)
-                            </label>
-                            <select name="trainerRating" defaultValue="5" style={{ width: '100%', padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem', backgroundColor: '#ffffff' }}>
-                              <option value="5">5 - Highly Engaging</option>
-                              <option value="4">4 - Good</option>
-                              <option value="3">3 - Satisfactory</option>
-                              <option value="2">2 - Needs Improvement</option>
-                              <option value="1">1 - Ineffective</option>
-                            </select>
-                          </div>
-
-                          <div>
-                            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
-                              Job Relevance (1 to 5)
-                            </label>
-                            <select name="usefulnessRating" defaultValue="5" style={{ width: '100%', padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem', backgroundColor: '#ffffff' }}>
-                              <option value="5">5 - Highly Applicable</option>
-                              <option value="4">4 - Helpful</option>
-                              <option value="3">3 - Somewhat Useful</option>
-                              <option value="2">2 - Limited Relevance</option>
-                              <option value="1">1 - Not Applicable</option>
-                            </select>
-                          </div>
-                        </div>
-
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
-                            Optional Feedback / Notes
-                          </label>
-                          <textarea
-                            name="comments"
-                            rows={2}
-                            placeholder="Share suggestions or specific topics you would like covered in follow-up sessions..."
-                            style={{ width: '100%', padding: '0.55rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem', boxSizing: 'border-box' }}
-                          />
-                        </div>
-
-                        <button
-                          type="submit"
-                          disabled={isPending}
-                          style={{
-                            alignSelf: 'flex-start',
-                            padding: '0.65rem 1.25rem',
-                            backgroundColor: '#0f172a',
-                            color: '#ffffff',
-                            fontWeight: 700,
-                            fontSize: '0.85rem',
-                            borderRadius: '6px',
-                            border: 'none',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          Submit Session Feedback
-                        </button>
-                      </form>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <StageAttendance
+                courseId={courseId}
+                canAccessAttendance={canAccessAttendance}
+                isPreviewMode={isPreviewMode}
+                attendanceVerified={attendanceVerified}
+                activeLiveSession={activeLiveSession}
+                currentUser={currentUser}
+                attendanceCodeInput={attendanceCodeInput}
+                setAttendanceCodeInput={setAttendanceCodeInput}
+                attendanceActionMsg={attendanceActionMsg}
+                evaluationActionMsg={evaluationActionMsg}
+                isPending={isPending}
+                handleVerifyAttendance={handleVerifyAttendance}
+                handleTrainerEvaluation={handleTrainerEvaluation}
+                onNavigateToPostTest={() => setCurrentStage('POST_TEST')}
+              />
             )}
           </div>
         </div>

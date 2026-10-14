@@ -45,6 +45,12 @@ enum AssessmentStage {
   MODULE_QUIZ
 }
 
+enum QuestionType {
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  SHORT_ANSWER
+}
+
 enum ResourceType {
   LINK
   DOCUMENT_REFERENCE
@@ -360,7 +366,7 @@ model AssessmentQuestion {
   id            String                    @id @default(uuid()) @db.Uuid
   assessmentId  String                    @db.Uuid
   questionText  String
-  questionType  String                    @default("multiple_choice")
+  questionType  QuestionType              @default(MULTIPLE_CHOICE)
   answerOptions Json
   correctAnswer String
   explanation   String?
