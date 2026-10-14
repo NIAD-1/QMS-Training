@@ -28,9 +28,11 @@ export async function queueEmailNotification({
     targetUserId = user?.id
   }
 
-  if (skipImmediateSend) {
-    if (targetUserId) {
-      await prisma.emailNotification.create({
+  // Create queued record in database immediately (durable, non-blocking)
+  let recordId: string | undefined
+  if (targetUserId) {
+    try {
+      const record = await prisma.emailNotification.create({
         data: {
           userId: targetUserId,
           recipientEmail: cleanEmail,
@@ -41,36 +43,31 @@ export async function queueEmailNotification({
           sentAt: null,
         },
       })
+      recordId = record.id
+    } catch (err) {
+      console.warn('[queueEmailNotification] Non-critical: Failed to insert emailNotification record:', err)
     }
-
-    // Dispatch send in background without awaiting
-    sendEmailViaWebhook(cleanEmail, subject, body).then(async (sent) => {
-      if (sent && targetUserId) {
-        await prisma.emailNotification.updateMany({
-          where: { userId: targetUserId, recipientEmail: cleanEmail, subject, status: 'QUEUED' },
-          data: { status: 'SENT', sentAt: new Date() },
-        }).catch(() => null)
-      }
-    }).catch(() => null)
-
-    return { success: true }
   }
 
-  // Try sending immediately via Webhook if configured
-  const sent = await sendEmailViaWebhook(cleanEmail, subject, body)
-
-  if (targetUserId) {
-    await prisma.emailNotification.create({
-      data: {
-        userId: targetUserId,
-        recipientEmail: cleanEmail,
-        subject,
-        body,
-        status: sent ? 'SENT' : 'QUEUED',
-        metadata: metadata ? (metadata as any) : undefined,
-        sentAt: sent ? new Date() : null,
-      },
+  // Dispatch email sending in the background without blocking the user request
+  const dispatchPromise = sendEmailViaWebhook(cleanEmail, subject, body)
+    .then(async (sent) => {
+      if (sent && recordId) {
+        await prisma.emailNotification
+          .update({
+            where: { id: recordId },
+            data: { status: 'SENT', sentAt: new Date() },
+          })
+          .catch(() => null)
+      }
     })
+    .catch((err) => {
+      console.warn('[queueEmailNotification] Background email dispatch error:', err)
+    })
+
+  // Only block if explicitly mandated via environment configuration
+  if (!skipImmediateSend && process.env.WAIT_FOR_EMAIL_DISPATCH === 'true') {
+    await dispatchPromise
   }
 
   return { success: true }
