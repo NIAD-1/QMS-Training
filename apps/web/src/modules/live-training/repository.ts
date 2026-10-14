@@ -194,12 +194,19 @@ export async function getTrainingSessionViewsForUser(
   const sessions = await getTrainingSessionsForCourse(courseId)
 
   return Promise.all(
-    sessions.map(async (session) => ({
-      ...session,
-      registration: await getSessionRegistration(session.id, userId),
-      attendance: await getSessionAttendance(session.id, userId),
-      evaluation: await getTrainerEvaluation(session.id, userId),
-    })),
+    sessions.map(async (session) => {
+      const [registration, attendance, evaluation] = await Promise.all([
+        getSessionRegistration(session.id, userId),
+        getSessionAttendance(session.id, userId),
+        getTrainerEvaluation(session.id, userId),
+      ])
+      return {
+        ...session,
+        registration,
+        attendance,
+        evaluation,
+      }
+    }),
   )
 }
 

@@ -1030,8 +1030,18 @@ export async function getCourseDetail(courseIdOrCode: string, userId: string): P
   const course = await getCourseById(courseIdOrCode)
   if (!course) return null
 
-  const modules = await getCourseModules(course.id)
-  const assignments = await getAssignmentsForUser(userId)
+  // Execute child queries in parallel to eliminate waterfall latency
+  const [modules, assignments, userProgress, attempts, assessments, initialCertificate] =
+    await Promise.all([
+      getCourseModules(course.id),
+      getAssignmentsForUser(userId),
+      getUserProgressForCourse(userId, course.id),
+      getAttemptsForUser(userId, course.id),
+      getAssessmentsForCourse(course.id),
+      getCertificateForUserCourse(userId, course.id),
+    ])
+
+  let certificate = initialCertificate
   const assignment = assignments.find((a) => a.courseId === course.id) || null
 
   // Private courses can only be viewed by assigned users or administrators/supervisors/auditors
@@ -1045,10 +1055,6 @@ export async function getCourseDetail(courseIdOrCode: string, userId: string): P
       return null
     }
   }
-  const userProgress = await getUserProgressForCourse(userId, course.id)
-  const attempts = await getAttemptsForUser(userId, course.id)
-  const assessments = await getAssessmentsForCourse(course.id)
-  let certificate = await getCertificateForUserCourse(userId, course.id)
 
   const preTestRaw = assessments.find((a) => a.stage === 'PRE_TEST')
   const postTestRaw = assessments.find((a) => a.stage === 'POST_TEST')
