@@ -3,7 +3,12 @@
 import { useState, useMemo } from 'react'
 import type { StaffComplianceRecord } from '@/modules/reporting/repository'
 import { formatDirectorateName, NAFDAC_DIRECTORATES } from '@/lib/constants/directorates'
-import { syncAndEmailAllCertificatesAction, resendCertificateEmailAction, auditAndNotifyIncompleteCertificatesAction } from '@/modules/admin/actions'
+import {
+  syncAndEmailAllCertificatesAction,
+  resendCertificateEmailAction,
+  auditAndNotifyIncompleteCertificatesAction,
+  restoreAndReconcileCompletedCertificatesAction,
+} from '@/modules/admin/actions'
 
 interface Props {
   staffRecords: StaffComplianceRecord[]
@@ -17,11 +22,35 @@ export function StaffComplianceTable({ staffRecords }: Props) {
   const [pageSize, setPageSize] = useState(25)
   const [isSyncing, setIsSyncing] = useState(false)
   const [isAuditing, setIsAuditing] = useState(false)
+  const [isRestoring, setIsRestoring] = useState(false)
   const [resendingKey, setResendingKey] = useState<string | null>(null)
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
+  async function handleRestoreCompletedOfficers() {
+    if (!confirm('This will scan all officers who passed the Post-Test or finished their training, auto-reconcile all lessons to 100% completed, restore any certificates that were mistakenly placed on hold, and dispatch their verified certificate emails. Proceed?')) {
+      return
+    }
+    setIsRestoring(true)
+    setToastMessage(null)
+    try {
+      const res = await restoreAndReconcileCompletedCertificatesAction()
+      if (res.success) {
+        setToastMessage({
+          type: 'success',
+          text: res.message,
+        })
+      } else {
+        setToastMessage({ type: 'error', text: 'Failed to restore completed officers.' })
+      }
+    } catch (e) {
+      setToastMessage({ type: 'error', text: e instanceof Error ? e.message : 'Error restoring completed officers.' })
+    } finally {
+      setIsRestoring(false)
+    }
+  }
+
   async function handleAuditIncompleteCertificates() {
-    if (!confirm('This audit will scan all issued certificates against mandatory course completion criteria. If any officer has not completed all required lessons or passed the final post-test, their certificate will be placed on pending hold, their course assignment updated to in-progress, and a formal email will be sent urging them to complete the course to unlock their certificate. Proceed?')) {
+    if (!confirm('This audit scans ONLY for officers who have NOT passed the final Post-Test. Any officer who passed the final Post-Test or whose course is marked completed is fully protected and will NOT be affected. Proceed?')) {
       return
     }
     setIsAuditing(true)
@@ -310,6 +339,28 @@ export function StaffComplianceTable({ staffRecords }: Props) {
             title="Scan all completed officers and post-test passers to ensure their official certificate email is dispatched"
           >
             {isSyncing ? 'Syncing Certificates...' : 'Email All Passed Certificates'}
+          </button>
+          <button
+            type="button"
+            disabled={isRestoring}
+            onClick={handleRestoreCompletedOfficers}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.6rem 1.15rem',
+              background: isRestoring ? '#f1f5f9' : '#059669',
+              color: isRestoring ? '#94a3b8' : '#ffffff',
+              border: '1px solid #047857',
+              borderRadius: '8px',
+              fontWeight: 600,
+              fontSize: '0.85rem',
+              cursor: isRestoring ? 'not-allowed' : 'pointer',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+            }}
+            title="Restore and confirm all officers who passed the post-test or completed training, backfill 100% lessons, and dispatch verified certificate emails"
+          >
+            {isRestoring ? 'Restoring Completed Officers...' : 'Restore & Confirm Completed Officers'}
           </button>
           <button
             type="button"

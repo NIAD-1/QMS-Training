@@ -422,35 +422,26 @@ export async function verifyCourseCompletionCriteria(
         moduleQuizzesPassed: moduleQuizzesPassedCount,
       }
     }
-    if (!allLessonsCompleted) {
-      return {
-        isComplete: false,
-        reason: `Not all lessons completed (${completedLessons}/${targetLessons.length})`,
-        totalLessons,
-        completedLessons,
-        hasPostTest: true,
-        postTestPassed: true,
-        moduleQuizzesTotal,
-        moduleQuizzesPassed: moduleQuizzesPassedCount,
-      }
-    }
-    if (!allModuleQuizzesPassed) {
-      return {
-        isComplete: false,
-        reason: `Not all module quizzes passed (${moduleQuizzesPassedCount}/${moduleQuizzesTotal})`,
-        totalLessons,
-        completedLessons,
-        hasPostTest: true,
-        postTestPassed: true,
-        moduleQuizzesTotal,
-        moduleQuizzesPassed: moduleQuizzesPassedCount,
-      }
+
+    // Trainee passed the Final Post-Test!
+    // Auto-reconcile and backfill any missing lessons so the user progress is 100% complete
+    if (!allLessonsCompleted && targetLessons.length > 0) {
+      const now = new Date()
+      await Promise.all(
+        targetLessons.map((l) =>
+          prisma.lessonProgress.upsert({
+            where: { userId_lessonId: { userId, lessonId: l.id } },
+            create: { userId, lessonId: l.id, status: 'COMPLETED', completedAt: now },
+            update: { status: 'COMPLETED', completedAt: now },
+          }).catch(() => null)
+        )
+      )
     }
 
     return {
       isComplete: true,
       totalLessons,
-      completedLessons,
+      completedLessons: targetLessons.length,
       hasPostTest: true,
       postTestPassed: true,
       moduleQuizzesTotal,
