@@ -1,1 +1,2 @@
-export { GET, dynamic } from '@/app/api/courses/published/route'
+export const dynamic = 'force-dynamic'
+export { GET } from '@/app/api/courses/published/route'
