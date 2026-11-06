@@ -8,8 +8,9 @@ export default async function LiveTrainingPage() {
   const isAdminOrSupervisor = user.role === 'ADMIN' || user.role === 'SUPERVISOR'
   const sessions = await getAllScheduledTrainingSessionsWithAccess(user.id)
 
+  const liveSessions = sessions.filter((s) => s.status === 'LIVE')
   const upcomingSessions = sessions.filter((s) => s.status === 'SCHEDULED')
-  const pastSessions = sessions.filter((s) => s.status === 'COMPLETED')
+  const pastSessions = sessions.filter((s) => s.status === 'COMPLETED' || s.status === 'CANCELLED')
 
   return (
     <div style={{ maxWidth: '1150px', margin: '0 auto', padding: '2rem 1.5rem', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
@@ -28,16 +29,16 @@ export default async function LiveTrainingPage() {
               Interactive Live Learning &amp; Webinars
             </p>
             <h1 style={{ fontSize: '2rem', fontWeight: 800, color: '#0f172a', margin: '0.3rem 0 0.5rem', letterSpacing: '-0.02em' }}>
-              NAFDAC Virtual Classroom and Live Training
+              Live training
             </h1>
             <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0, maxWidth: '750px', lineHeight: 1.6 }}>
-              Scheduled live webinars, interactive Q&amp;A sessions, and workshops conducted by NAFDAC Quality Management System facilitators.
+              Instructor-led sessions, attendance evidence, and recordings for assigned NAFDAC training.
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#f8fafc', padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
             <div>
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Delivery Platform</div>
-              <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a' }}>NAFDAC Classroom (WebRTC)</div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Session queue</div>
+              <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a' }}>{liveSessions.length} live · {upcomingSessions.length} scheduled</div>
             </div>
           </div>
         </div>
@@ -75,6 +76,19 @@ export default async function LiveTrainingPage() {
       )}
 
       {/* Upcoming Sessions List */}
+      {liveSessions.length > 0 && (
+        <section style={{ marginBottom: '2rem' }}>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', marginBottom: '1rem' }}>
+            In progress ({liveSessions.length})
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            {liveSessions.map((session) => (
+              <ScheduledLiveCard key={session.id} session={session} isAdminOrSupervisor={isAdminOrSupervisor} />
+            ))}
+          </div>
+        </section>
+      )}
+
       <section style={{ marginBottom: '3rem' }}>
         <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', marginBottom: '1rem' }}>
           Upcoming Live Sessions ({upcomingSessions.length})

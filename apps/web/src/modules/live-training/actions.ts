@@ -1,5 +1,6 @@
 'use server'
 
+import crypto from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 
 import { prisma } from '@/lib/prisma'
@@ -7,6 +8,8 @@ import { queueEmailNotification } from '@/modules/notifications/email-queue'
 import { requireRole, requireUser } from '@/modules/auth/authorization'
 import { getCourseById } from '@/modules/courses/repository'
 import { createNotification } from '@/modules/notifications/repository'
+import { logAuditAction } from '@/modules/audit/actions'
+import { createJitsiRoomName, getJitsiConfiguration } from './jitsi'
 
 import { getTrainingSessionById, verifySessionAccess } from './repository'
 import type { TrainingSessionStatus } from './types'
@@ -20,12 +23,47 @@ import {
   publicSessionScheduledAnnouncementTemplate,
 } from '@/lib/email-templates'
 
-function parseDateTime(value: FormDataEntryValue | null) {
+function parseDateTime(value: FormDataEntryValue | null, timeZone: string) {
   const raw = typeof value === 'string' ? value.trim() : ''
   if (!raw) return null
-  const parsed = new Date(raw)
-  if (Number.isNaN(parsed.getTime())) return null
-  return parsed
+
+  if (/[zZ]|[+-]\d{2}:?\d{2}$/.test(raw)) {
+    const parsed = new Date(raw)
+    return Number.isNaN(parsed.getTime()) ? null : parsed
+  }
+
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/)
+  if (!match) return null
+
+  try {
+    const parts = match.slice(1).map((part) => Number(part || 0))
+    const [year, month, day, hour, minute, second] = parts
+    const desiredAsUtc = Date.UTC(year, month - 1, day, hour, minute, second)
+    const calendarCheck = new Date(desiredAsUtc)
+    if (calendarCheck.getUTCFullYear() !== year || calendarCheck.getUTCMonth() !== month - 1 || calendarCheck.getUTCDate() !== day || hour > 23 || minute > 59 || second > 59) {
+      return null
+    }
+    const formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+    })
+
+    let instant = desiredAsUtc
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const zonedParts = Object.fromEntries(formatter.formatToParts(new Date(instant)).map((part) => [part.type, part.value]))
+      const zonedAsUtc = Date.UTC(
+        Number(zonedParts.year), Number(zonedParts.month) - 1, Number(zonedParts.day),
+        Number(zonedParts.hour), Number(zonedParts.minute), Number(zonedParts.second),
+      )
+      const correction = desiredAsUtc - zonedAsUtc
+      instant += correction
+      if (correction === 0) return new Date(instant)
+    }
+  } catch {
+    return null
+  }
+  return null
 }
 
 function parseRating(value: FormDataEntryValue | null) {
@@ -36,46 +74,122 @@ function parseRating(value: FormDataEntryValue | null) {
 
 function generateInviteCode(prefix = 'NAF-LIVE'): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const random = crypto.randomBytes(6)
   let code = ''
-  for (let i = 0; i < 6; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length))
+  for (const byte of random) {
+    code += chars.charAt(byte % chars.length)
   }
   return `${prefix}-${code}`
 }
 
-function generateJitsiUrl(title: string): string {
-  const domain = (process.env.JITSI_DOMAIN || process.env.NEXT_PUBLIC_JITSI_DOMAIN || 'meet.jit.si').trim()
-  const cleanTitle = title.replace(/[^a-zA-Z0-9]/g, '-').replace(/-+/g, '-').slice(0, 30)
-  const randomSuffix = Math.random().toString(36).substring(2, 7).toUpperCase()
-  return `https://${domain}/NAFDAC-QMS-${cleanTitle}-${randomSuffix}`
+function parseHttpsUrl(value: string, label: string, allowedHosts: string[]) {
+  try {
+    const url = new URL(value)
+    if (url.protocol !== 'https:' || !allowedHosts.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`))) {
+      return { url: null, error: `${label} must be a valid HTTPS URL from an approved provider.` }
+    }
+    return { url: url.toString(), error: null }
+  } catch {
+    return { url: null, error: `${label} must be a valid HTTPS URL.` }
+  }
 }
 
-export async function createTrainingSessionAction(courseId: string, formData: FormData): Promise<void> {
+export async function createTrainingSessionAction(courseId: string, formData: FormData) {
   const user = await requireRole(['ADMIN', 'SUPERVISOR'])
 
   const title = (formData.get('title') as string)?.trim()
   const summary = (formData.get('summary') as string)?.trim() || null
-  const startsAt = parseDateTime(formData.get('startsAt'))
-  const endsAt = parseDateTime(formData.get('endsAt'))
   const timezone = (formData.get('timezone') as string)?.trim() || 'Africa/Lagos'
+  const startsAt = parseDateTime(formData.get('startsAt'), timezone)
+  const endsAt = parseDateTime(formData.get('endsAt'), timezone)
   const organizerName = (formData.get('organizerName') as string)?.trim() || null
+  const requestedProvider = (formData.get('deliveryMode') as string)?.trim().toUpperCase() || 'JITSI'
+  const deliveryProvider = (requestedProvider === 'WEBRTC' ? 'JITSI' : requestedProvider) as 'JITSI' | 'TEAMS' | 'STREAM'
   const rawJoinUrl = (formData.get('joinUrl') as string)?.trim() || (formData.get('teamsJoinUrl') as string)?.trim() || null
   const liveStreamUrl = (formData.get('liveStreamUrl') as string)?.trim() || null
   const teamsMeetingId = (formData.get('teamsMeetingId') as string)?.trim() || null
-  const attendanceCode = (formData.get('attendanceCode') as string)?.trim().toUpperCase() || null
+  const attendanceCodeInput = (formData.get('attendanceCode') as string)?.trim().toUpperCase() || ''
   const visibility = ((formData.get('visibility') as string)?.trim() || 'PUBLIC') as CourseVisibility
   const maxParticipantsRaw = (formData.get('maxParticipants') as string)?.trim()
-  const maxParticipants = maxParticipantsRaw ? Number.parseInt(maxParticipantsRaw, 10) : null
+  const maxParticipants = maxParticipantsRaw ? Number(maxParticipantsRaw) : null
   const invitedUserIdsRaw = (formData.get('invitedUserIds') as string)?.trim() || ''
   const manualInviteEmailsRaw = (formData.get('manualInviteEmails') as string)?.trim() || ''
 
-  if (!title || !startsAt) {
-    return
+  if (!title || !startsAt || !endsAt) {
+    return { success: false, message: 'A session title, start time, and expected end time are required.' }
   }
 
-  // If no joinUrl or liveStreamUrl is given, auto-generate a secure Jitsi Meet room
-  const joinUrl = rawJoinUrl || (!liveStreamUrl ? generateJitsiUrl(title) : null)
-  const inviteCode = visibility === 'PRIVATE' ? generateInviteCode('NAF-PRIV') : (attendanceCode || generateInviteCode('NAF-QMS'))
+  if (!['JITSI', 'TEAMS', 'STREAM'].includes(deliveryProvider)) {
+    return { success: false, message: 'Select a supported delivery platform.' }
+  }
+  if (maxParticipants !== null && (!Number.isSafeInteger(maxParticipants) || maxParticipants < 1 || maxParticipants > 10000)) {
+    return { success: false, message: 'Participant limit must be a whole number between 1 and 10,000.' }
+  }
+  if (attendanceCodeInput && !/^[A-Z0-9-]{4,32}$/.test(attendanceCodeInput)) {
+    return { success: false, message: 'Attendance code must be 4–32 letters, numbers, or hyphens.' }
+  }
+  if (visibility !== 'PUBLIC' && visibility !== 'PRIVATE') {
+    return { success: false, message: 'Select a valid audience access policy.' }
+  }
+  if (endsAt && endsAt <= startsAt) {
+    return { success: false, message: 'The expected end time must be after the start time.' }
+  }
+  if (startsAt <= new Date()) {
+    return { success: false, message: 'The scheduled start time must be in the future.' }
+  }
+
+  const courseRecord = await prisma.course.findUnique({ where: { id: courseId }, select: { id: true, createdById: true } })
+  if (!courseRecord || (user.role !== 'ADMIN' && courseRecord.createdById !== user.id)) {
+    return { success: false, message: 'You do not have permission to schedule sessions for this course.' }
+  }
+
+  const invitedUserIds = [...new Set(invitedUserIdsRaw.split(',').map((id) => id.trim()).filter(Boolean))]
+  const manualEmails = [...new Set(manualInviteEmailsRaw.split(/[\n,;]+/).map((email) => email.trim().toLowerCase()).filter(Boolean))]
+  if (invitedUserIds.length > 500 || manualEmails.length > 500) {
+    return { success: false, message: 'A session can have at most 500 direct invitees.' }
+  }
+  if (manualEmails.some((email) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+    return { success: false, message: 'One or more invitation email addresses are invalid.' }
+  }
+  if (visibility === 'PRIVATE' && invitedUserIds.length + manualEmails.length === 0) {
+    return { success: false, message: 'Add at least one staff member or email address for a private session.' }
+  }
+  if (invitedUserIds.length > 0) {
+    const selectedUsers = await prisma.user.findMany({ where: { id: { in: invitedUserIds }, status: 'ACTIVE' }, select: { id: true } })
+    if (selectedUsers.length !== invitedUserIds.length) {
+      return { success: false, message: 'One or more selected staff accounts are unavailable. Refresh the directory and try again.' }
+    }
+  }
+
+  let jitsi: ReturnType<typeof getJitsiConfiguration> | null = null
+  if (deliveryProvider === 'JITSI') {
+    try {
+      jitsi = getJitsiConfiguration()
+    } catch (error) {
+      return { success: false, message: error instanceof Error ? error.message : 'Jitsi configuration is invalid.' }
+    }
+    if (visibility === 'PRIVATE' && !jitsi.tokenAuthenticationEnabled) {
+      return { success: false, message: 'Private Jitsi sessions require JWT authentication. Configure the Jitsi JWT settings before scheduling.' }
+    }
+  }
+
+  let joinUrl: string | null = null
+  let safeStreamUrl: string | null = null
+  let safeTeamsUrl: string | null = null
+  if (deliveryProvider === 'JITSI') {
+    joinUrl = `https://${jitsi!.domain}/${createJitsiRoomName()}`
+  } else if (deliveryProvider === 'TEAMS') {
+    const validated = parseHttpsUrl(rawJoinUrl || '', 'Teams meeting URL', ['teams.microsoft.com', 'teams.live.com'])
+    if (validated.error || !validated.url) return { success: false, message: validated.error }
+    safeTeamsUrl = validated.url
+    joinUrl = validated.url
+  } else {
+    const validated = parseHttpsUrl(liveStreamUrl || '', 'Live stream URL', ['youtube.com', 'youtu.be', 'vimeo.com', 'sharepoint.com', '1drv.ms', 'microsoftstream.com'])
+    if (validated.error || !validated.url) return { success: false, message: validated.error }
+    safeStreamUrl = validated.url
+  }
+
+  const attendanceCode = attendanceCodeInput || generateInviteCode('NAF-ATT')
 
   const session = await prisma.trainingSession.create({
     data: {
@@ -85,15 +199,16 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
       startsAt,
       endsAt,
       timezone,
+      deliveryProvider,
       trainerName: organizerName,
       joinUrl,
-      teamsJoinUrl: joinUrl, // preserve backward compatibility
+      teamsJoinUrl: safeTeamsUrl,
       teamsMeetingId,
-      liveStreamUrl,
-      attendanceCode: visibility === 'PUBLIC' ? attendanceCode : inviteCode,
+      liveStreamUrl: safeStreamUrl,
+      attendanceCode,
       visibility,
-      inviteCode,
-      maxParticipants: maxParticipants && maxParticipants > 0 ? maxParticipants : null,
+      inviteCode: null,
+      maxParticipants,
       status: 'SCHEDULED' satisfies TrainingSessionStatus,
       createdById: user.id,
     },
@@ -108,11 +223,6 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
     const usersToInvite: { id: string; email: string; name: string }[] = []
 
     // 1. Process selected staff from directory
-    const invitedUserIds = invitedUserIdsRaw
-      .split(',')
-      .map((id) => id.trim())
-      .filter(Boolean)
-
     if (invitedUserIds.length > 0) {
       const selectedUsers = await prisma.user.findMany({
         where: { id: { in: invitedUserIds } },
@@ -123,11 +233,6 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
 
     // 2. Process manual email addresses (for new staff / staff yet to log in)
     if (manualInviteEmailsRaw) {
-      const manualEmails = manualInviteEmailsRaw
-        .split(/[\n,;]+/)
-        .map((e) => e.trim().toLowerCase())
-        .filter((e) => e.includes('@'))
-
       for (const email of manualEmails) {
         if (usersToInvite.some((u) => u.email.toLowerCase() === email)) continue
 
@@ -156,6 +261,7 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
 
     // 3. Dispatch targeted invites based on whether user has logged in / has credentials
     for (const invitedUser of usersToInvite) {
+      const personalInviteCode = generateInviteCode('NAF-PRIV')
       // Upsert invitation record
       await prisma.trainingSessionInvitation.upsert({
         where: { sessionId_userId: { sessionId: session.id, userId: invitedUser.id } },
@@ -163,11 +269,11 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
           sessionId: session.id,
           userId: invitedUser.id,
           email: invitedUser.email,
-          inviteCode,
+          inviteCode: personalInviteCode,
           status: 'INVITED',
         },
         update: {
-          inviteCode,
+          inviteCode: personalInviteCode,
         },
       })
 
@@ -183,7 +289,7 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
           courseTitle: course?.title || 'QMS Training',
           startsAt,
           timezone,
-          inviteCode,
+          inviteCode: personalInviteCode,
           classroomUrl: `${appUrl}${classroomHref}`,
           trainerName: organizerName,
         })
@@ -193,7 +299,7 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
           subject: `Private Training Invitation: ${title}`,
           body: emailHtml,
           userId: invitedUser.id,
-          metadata: { type: 'private_training_invitation_active', sessionId: session.id, inviteCode },
+          metadata: { type: 'private_training_invitation_active', sessionId: session.id, inviteCode: personalInviteCode },
         })
       } else {
         // ── EMAIL TYPE B: FOR PEOPLE YET TO LOG IN / FIRST-TIME ONBOARDING ──
@@ -204,7 +310,7 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
           courseTitle: course?.title || 'QMS Training',
           startsAt,
           timezone,
-          inviteCode,
+          inviteCode: personalInviteCode,
           loginUrl: `${appUrl}/login?email=${encodeURIComponent(invitedUser.email)}`,
           trainerName: organizerName,
         })
@@ -214,7 +320,7 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
           subject: `Welcome & Private Training Invitation: ${title}`,
           body: emailHtml,
           userId: invitedUser.id,
-          metadata: { type: 'private_training_invitation_onboarding', sessionId: session.id, inviteCode },
+          metadata: { type: 'private_training_invitation_onboarding', sessionId: session.id, inviteCode: personalInviteCode },
         })
       }
 
@@ -222,14 +328,14 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
       await createNotification({
         userId: invitedUser.id,
         title: 'Private Training Invitation',
-        body: `You were privately invited to "${title}". Your access code is ${inviteCode}.`,
+        body: `You were privately invited to "${title}". Your access code is ${personalInviteCode}.`,
         href: classroomHref,
         tone: 'INFO',
         metadata: {
           type: 'private_training_invitation',
           courseId,
           sessionId: session.id,
-          inviteCode,
+          inviteCode: personalInviteCode,
         },
         idempotencyKey: `private_session_${session.id}_${invitedUser.id}`,
       })
@@ -242,7 +348,9 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
       take: 200, // safe batch
     })
 
-    const formattedStartsAt = startsAt && !isNaN(startsAt.getTime()) ? startsAt.toLocaleString('en-GB') : 'Upcoming'
+    const formattedStartsAt = startsAt && !isNaN(startsAt.getTime())
+      ? startsAt.toLocaleString('en-GB', { timeZone: timezone })
+      : 'Upcoming'
 
     // Process in batches of 20 to prevent serverless function timeouts
     const BATCH_SIZE = 20
@@ -298,28 +406,144 @@ export async function createTrainingSessionAction(courseId: string, formData: Fo
   revalidatePath('/dashboard')
   revalidatePath('/dashboard/live')
   revalidatePath('/notifications')
+  return { success: true, sessionId: session.id }
 }
 
 export async function attachSessionRecordingAction(sessionId: string, formData: FormData): Promise<void> {
-  await requireRole(['ADMIN', 'SUPERVISOR'])
+  const user = await requireRole(['ADMIN', 'SUPERVISOR'])
 
   const recordingUrl = (formData.get('recordingUrl') as string)?.trim() || null
   const recordingEmbedUrl = (formData.get('recordingEmbedUrl') as string)?.trim() || null
-  const status = ((formData.get('status') as string)?.trim() || 'COMPLETED') as TrainingSessionStatus
+  for (const value of [recordingUrl, recordingEmbedUrl]) {
+    if (!value) continue
+    try {
+      if (new URL(value).protocol !== 'https:') throw new Error('Recording links must use HTTPS.')
+    } catch {
+      throw new Error('Recording links must be valid HTTPS URLs.')
+    }
+  }
+
+  const previous = await prisma.trainingSession.findUnique({
+    where: { id: sessionId },
+    select: { recordingUrl: true, title: true, course: { select: { code: true } } },
+  })
+  if (!previous) throw new Error('Live session not found.')
 
   await prisma.trainingSession.update({
     where: { id: sessionId },
     data: {
       recordingUrl,
       recordingEmbedUrl,
-      status,
     },
   })
+
+  if (recordingUrl && recordingUrl !== previous.recordingUrl) {
+    const attendees = await prisma.trainingRegistration.findMany({
+      where: { sessionId, status: { in: ['REGISTERED', 'ATTENDED'] } },
+      select: { userId: true },
+    })
+    await Promise.all(attendees.map((attendee) => createNotification({
+      userId: attendee.userId,
+      title: 'Live training replay available',
+      body: `The recording for "${previous.title}" is now available in the course session page.`,
+      href: `/dashboard/live/${sessionId}`,
+      tone: 'INFO',
+      metadata: { type: 'live_session_replay', sessionId },
+      idempotencyKey: `live_replay_${sessionId}_${crypto.createHash('sha256').update(recordingUrl).digest('hex')}_${attendee.userId}`,
+    })))
+  }
+
+  await logAuditAction({
+    action: 'LIVE_SESSION_RECORDING_ATTACHED',
+    entityType: 'TRAINING_SESSION',
+    entityId: sessionId,
+    actorUserId: user.id,
+    metadata: { recordingAttached: Boolean(recordingUrl) },
+  }).catch(() => null)
 
   revalidatePath('/admin/courses')
   revalidatePath('/courses')
   revalidatePath('/dashboard/live')
   revalidatePath(`/dashboard/live/${sessionId}`)
+  if (previous.course?.code) revalidatePath(`/admin/courses/${previous.course.code}`)
+}
+
+export async function completeTrainingSessionAction(sessionId: string) {
+  const user = await requireRole(['ADMIN', 'SUPERVISOR'])
+  const session = await prisma.trainingSession.findUnique({ where: { id: sessionId }, select: { course: { select: { code: true } } } })
+  const result = await prisma.trainingSession.updateMany({
+    where: { id: sessionId, status: 'LIVE' },
+    data: { status: 'COMPLETED', completedAt: new Date() },
+  })
+
+  if (result.count === 0) {
+    const session = await prisma.trainingSession.findUnique({ where: { id: sessionId }, select: { status: true } })
+    return { success: false, message: session ? `This session is ${session.status.toLowerCase()} and cannot be completed.` : 'Live session not found.' }
+  }
+
+  await logAuditAction({
+    action: 'LIVE_SESSION_COMPLETED',
+    entityType: 'TRAINING_SESSION',
+    entityId: sessionId,
+    actorUserId: user.id,
+    metadata: {},
+  }).catch(() => null)
+
+  revalidatePath('/dashboard/live')
+  revalidatePath(`/dashboard/live/${sessionId}`)
+  revalidatePath('/admin/courses')
+  revalidatePath('/courses')
+  if (session?.course.code) revalidatePath(`/admin/courses/${session.course.code}`)
+  return { success: true, message: 'Session marked complete.' }
+}
+
+export async function cancelTrainingSessionAction(sessionId: string) {
+  const user = await requireRole(['ADMIN', 'SUPERVISOR'])
+  const session = await prisma.trainingSession.findUnique({
+    where: { id: sessionId },
+    include: {
+      course: { select: { code: true } },
+      registrations: { where: { status: { in: ['REGISTERED', 'ATTENDED'] } }, select: { userId: true } },
+      invitations: { select: { userId: true } },
+    },
+  })
+  if (!session) return { success: false, message: 'Live session not found.' }
+  if (session.status !== 'SCHEDULED') {
+    return { success: false, message: `A ${session.status.toLowerCase()} session cannot be cancelled.` }
+  }
+
+  const result = await prisma.trainingSession.updateMany({
+    where: { id: sessionId, status: 'SCHEDULED' },
+    data: { status: 'CANCELLED' },
+  })
+  if (result.count === 0) return { success: false, message: 'Another organizer changed this session. Refresh and try again.' }
+
+  const userIds = new Set([
+    ...session.registrations.map((registration) => registration.userId),
+    ...session.invitations.map((invitation) => invitation.userId),
+  ])
+  await Promise.all([...userIds].map((userId) => createNotification({
+    userId,
+    title: 'Live training session cancelled',
+    body: `"${session.title}" has been cancelled by the training organizer.`,
+    href: `/dashboard/live/${sessionId}`,
+    tone: 'WARNING',
+    metadata: { type: 'live_session_cancelled', sessionId },
+    idempotencyKey: `live_session_cancelled_${sessionId}_${userId}`,
+  })))
+
+  await logAuditAction({
+    action: 'LIVE_SESSION_CANCELLED',
+    entityType: 'TRAINING_SESSION',
+    entityId: sessionId,
+    actorUserId: user.id,
+    metadata: {},
+  }).catch(() => null)
+
+  revalidatePath('/dashboard/live')
+  revalidatePath(`/dashboard/live/${sessionId}`)
+  if (session.course?.code) revalidatePath(`/admin/courses/${session.course.code}`)
+  return { success: true, message: 'Session cancelled and attendees notified.' }
 }
 
 export async function registerForTrainingSessionAction(sessionId: string, courseId: string) {
@@ -330,12 +554,25 @@ export async function registerForTrainingSessionAction(sessionId: string, course
     return { success: false, message: 'Training session was not found.' }
   }
 
-  if (session.status === 'CANCELLED') {
-    return { success: false, message: 'This training session has been cancelled.' }
+  if (session.status !== 'SCHEDULED' && session.status !== 'LIVE') {
+    return { success: false, message: 'Registration is closed for this session.' }
+  }
+
+  const access = await verifySessionAccess(sessionId, user.id)
+  if (!access.hasAccess) {
+    return { success: false, message: access.reason || 'You do not have access to this session.' }
+  }
+
+  const existingRegistration = await prisma.trainingRegistration.findUnique({
+    where: { sessionId_userId: { sessionId, userId: user.id } },
+    select: { status: true },
+  })
+  if (existingRegistration?.status === 'ATTENDED') {
+    return { success: true, message: 'Your attendance is already recorded for this session.' }
   }
 
   // Capacity check
-  if (session.maxParticipants && session.maxParticipants > 0) {
+  if (!existingRegistration && session.maxParticipants && session.maxParticipants > 0) {
     const registrationCount = await prisma.trainingRegistration.count({
       where: { sessionId, status: { in: ['REGISTERED', 'ATTENDED'] } },
     })
@@ -344,14 +581,6 @@ export async function registerForTrainingSessionAction(sessionId: string, course
         success: false,
         message: `This live session has reached its full capacity (${session.maxParticipants} participants). The recording will be available after the broadcast.`,
       }
-    }
-  }
-
-  // Access check for private sessions
-  if (session.visibility === 'PRIVATE') {
-    const access = await verifySessionAccess(sessionId, user.id)
-    if (!access.hasAccess) {
-      return { success: false, message: 'This is a private session. An invitation code is required.' }
     }
   }
 
@@ -373,7 +602,7 @@ export async function registerForTrainingSessionAction(sessionId: string, course
   await queueEmailNotification({
     recipientEmail: user.email,
     subject: `Training registration confirmed: ${session.title}`,
-    body: `Hello ${user.name},\n\nYour registration for "${session.title}" is confirmed.\nStart time: ${new Date(session.startsAt).toLocaleString('en-GB')}.\nClassroom: ${process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'}/dashboard/live/${sessionId}\nPlease sign attendance from the portal during the session.`,
+    body: `Hello ${user.name},\n\nYour registration for "${session.title}" is confirmed.\nStart time: ${new Date(session.startsAt).toLocaleString('en-GB', { timeZone: session.timezone || 'Africa/Lagos' })}.\nClassroom: ${process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'}/dashboard/live/${sessionId}\nPlease sign attendance from the portal during the session.`,
     userId: user.id,
     metadata: { type: 'live_training_registration', sessionId, courseId },
   })
@@ -405,36 +634,22 @@ export async function submitSessionAttendanceAction(sessionId: string, courseId:
     return { success: false, message: 'Training session was not found.' }
   }
 
+  if (session.status !== 'LIVE' && session.status !== 'COMPLETED') {
+    return { success: false, message: 'Attendance can only be recorded for a live or completed session.' }
+  }
+
+  const access = await verifySessionAccess(sessionId, user.id)
+  if (!access.hasAccess) {
+    return { success: false, message: access.reason || 'You are not invited to this session.' }
+  }
+
   const submittedCode = (formData.get('attendanceCode') as string)?.trim().toUpperCase()
 
   if (!submittedCode) {
     return { success: false, message: 'Please enter the attendance code provided by the trainer.' }
   }
 
-  // Validate code:
-  // 1. Matches session attendance code
-  // 2. Matches session inviteCode (for private sessions)
-  // 3. Matches user's specific invitation code
-  let codeIsValid = false
-
-  if (session.attendanceCode && submittedCode === session.attendanceCode.toUpperCase()) {
-    codeIsValid = true
-  }
-
-  if (session.inviteCode && submittedCode === session.inviteCode.toUpperCase()) {
-    codeIsValid = true
-  }
-
-  if (!codeIsValid) {
-    const userInvitation = await prisma.trainingSessionInvitation.findFirst({
-      where: { sessionId, userId: user.id, inviteCode: submittedCode },
-    })
-    if (userInvitation) {
-      codeIsValid = true
-    }
-  }
-
-  if (!codeIsValid) {
+  if (!session.attendanceCode || submittedCode !== session.attendanceCode.toUpperCase()) {
     return { success: false, message: 'Attendance code is incorrect. Please verify with your trainer.' }
   }
 
@@ -474,23 +689,9 @@ export async function submitSessionAttendanceAction(sessionId: string, courseId:
     data: { status: 'ATTENDED' },
   }).catch(() => null)
 
-  // Mark course assignment completed and issue certificate if eligible
+  // Attendance is evidence for this session, not proof that the full course is complete.
+  // Let the course completion rules decide whether an assignment or certificate is earned.
   try {
-    const now = new Date()
-    await prisma.courseAssignment.upsert({
-      where: { courseId_userId: { courseId, userId: user.id } },
-      create: {
-        courseId,
-        userId: user.id,
-        assignedById: session.createdById || user.id,
-        status: 'COMPLETED',
-        completedAt: now,
-      },
-      update: {
-        status: 'COMPLETED',
-        completedAt: now,
-      },
-    })
     const { checkAndUpdateCourseCompletion } = await import('@/modules/learning/actions')
     await checkAndUpdateCourseCompletion(user.id, courseId)
   } catch (compErr) {
@@ -598,14 +799,14 @@ export async function unlockPrivateSessionAction(sessionId: string, formData: Fo
   }
 
   // Check if session invite code matches
-  const isMatch = session.inviteCode && session.inviteCode.toUpperCase() === inviteCode
+  const isLegacySessionCode = session.inviteCode && session.inviteCode.toUpperCase() === inviteCode
 
-  // Or check if user has a specific invitation with that code
+  // Invitation codes are tied to the recipient account.
   const userInv = await prisma.trainingSessionInvitation.findFirst({
-    where: { sessionId, inviteCode },
+    where: { sessionId, userId: user.id, inviteCode },
   })
 
-  if (!isMatch && !userInv) {
+  if (!isLegacySessionCode && !userInv) {
     return { success: false, message: 'Invalid invite code. Please check your invitation email.' }
   }
 
@@ -814,6 +1015,34 @@ export async function startLiveSessionAndNotifyAction(sessionId: string) {
     return { success: false, message: 'Live session not found.' }
   }
 
+  if (session.status === 'LIVE') {
+    return {
+      success: true,
+      classroomUrl: `/dashboard/live/${session.id}`,
+      notifiedCount: 0,
+      message: 'This session is already live. No duplicate notifications were sent.',
+    }
+  }
+  if (session.status !== 'SCHEDULED') {
+    return { success: false, message: `A ${session.status.toLowerCase()} session cannot be started.` }
+  }
+
+  const transition = await prisma.trainingSession.updateMany({
+    where: { id: session.id, status: 'SCHEDULED' },
+    data: { status: 'LIVE', startedAt: new Date() },
+  })
+  if (transition.count === 0) {
+    return { success: false, message: 'Another organizer changed this session. Refresh the page and try again.' }
+  }
+
+  await logAuditAction({
+    action: 'LIVE_SESSION_STARTED',
+    entityType: 'TRAINING_SESSION',
+    entityId: session.id,
+    actorUserId: user.id,
+    metadata: { deliveryProvider: session.deliveryProvider },
+  }).catch(() => null)
+
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://qms-training-web.vercel.app'
   const classroomHref = `/dashboard/live/${session.id}`
   const classroomUrl = `${appUrl}${classroomHref}`
@@ -924,11 +1153,10 @@ export async function startLiveSessionAndNotifyAction(sessionId: string) {
   return {
     success: true,
     classroomUrl: classroomHref,
-    jitsiUrl: session.joinUrl || session.teamsJoinUrl,
     notifiedCount,
     message: session.visibility === 'PRIVATE'
-      ? `Meeting started! Dispatched live alerts to ${notifiedCount} invited attendees.`
-      : `Public meeting started! Broadcast notifications dispatched to all ${notifiedCount} officers.`,
+      ? `Session is live. Dispatched alerts to ${notifiedCount} invited attendees.`
+      : `Session is live. Dispatched alerts to ${notifiedCount} officers.`,
   }
 }
 

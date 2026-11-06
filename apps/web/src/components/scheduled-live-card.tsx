@@ -167,8 +167,12 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
             </span>
           )}
 
-          <span style={{ backgroundColor: '#f8fafc', color: '#64748b', fontSize: '0.75rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
-            Scheduled
+          <span style={{
+            backgroundColor: session.status === 'LIVE' ? '#fff0ee' : session.status === 'COMPLETED' ? '#eaf5ee' : '#f8fafc',
+            color: session.status === 'LIVE' ? '#a32c20' : session.status === 'COMPLETED' ? '#176341' : '#64748b',
+            fontSize: '0.75rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '6px', border: '1px solid #e2e8f0'
+          }}>
+            {session.status === 'LIVE' ? 'Live now' : session.status === 'COMPLETED' ? 'Completed' : session.status === 'CANCELLED' ? 'Cancelled' : 'Scheduled'}
           </span>
         </div>
 
@@ -251,7 +255,7 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
                 boxShadow: '0 4px 12px rgba(15, 81, 50, 0.25)',
               }}
             >
-              Enter Live Classroom
+              {session.status === 'LIVE' ? 'Join live room' : 'Open session page'}
             </Link>
 
             <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
@@ -419,7 +423,7 @@ export function ScheduledLiveCard({ session, isAdminOrSupervisor }: Props) {
                     boxShadow: '0 2px 8px rgba(220,38,38,0.25)',
                   }}
                 >
-                  {isStarting ? 'Starting Session...' : 'Start Session & Notify Trainees'}
+                  {isStarting ? 'Opening session…' : 'Start session'}
                 </button>
               )}
             </div>

@@ -28,12 +28,10 @@ function getSafeEmbedUrl(url) {
   return trimmed
 }
 
-function verifyAttendanceCode(session, submittedCode, userInvitationCode) {
+function verifyAttendanceCode(session, submittedCode) {
   if (!submittedCode) return false
   const clean = submittedCode.trim().toUpperCase()
   if (session.attendanceCode && clean === session.attendanceCode.toUpperCase()) return true
-  if (session.inviteCode && clean === session.inviteCode.toUpperCase()) return true
-  if (userInvitationCode && clean === userInvitationCode.toUpperCase()) return true
   return false
 }
 
@@ -66,19 +64,17 @@ test('getSafeEmbedUrl - transforms YouTube watch and short URLs into embed URLs'
   assert.equal(getSafeEmbedUrl(null), null)
 })
 
-test('verifyAttendanceCode - accepts attendance code, session invite code, and user invitation code', () => {
+test('verifyAttendanceCode - accepts only the dedicated attendance code', () => {
   const publicSession = { attendanceCode: 'QMS-2026', inviteCode: null }
   assert.equal(verifyAttendanceCode(publicSession, 'QMS-2026', null), true)
   assert.equal(verifyAttendanceCode(publicSession, 'qms-2026', null), true) // case-insensitive
   assert.equal(verifyAttendanceCode(publicSession, 'WRONG-CODE', null), false)
 
-  const privateSession = { attendanceCode: null, inviteCode: 'NAF-PRIV-8X2F1A' }
-  assert.equal(verifyAttendanceCode(privateSession, 'NAF-PRIV-8X2F1A', null), true)
-  assert.equal(verifyAttendanceCode(privateSession, 'naf-priv-8x2f1a', null), true)
-  assert.equal(verifyAttendanceCode(privateSession, 'WRONG', null), false)
-
-  // Specific user invitation code
-  assert.equal(verifyAttendanceCode(privateSession, 'USER-SPECIFIC-CODE', 'USER-SPECIFIC-CODE'), true)
+  const privateSession = { attendanceCode: 'NAF-ATT-8X2F1A', inviteCode: 'NAF-PRIV-8X2F1A' }
+  assert.equal(verifyAttendanceCode(privateSession, 'NAF-ATT-8X2F1A'), true)
+  assert.equal(verifyAttendanceCode(privateSession, 'naf-att-8x2f1a'), true)
+  assert.equal(verifyAttendanceCode(privateSession, 'NAF-PRIV-8X2F1A'), false)
+  assert.equal(verifyAttendanceCode(privateSession, 'WRONG'), false)
 })
 
 test('checkCapacity - enforces maximum participant seat limit', () => {

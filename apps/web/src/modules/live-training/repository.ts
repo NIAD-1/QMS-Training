@@ -42,13 +42,18 @@ function mapSession(s: any): TrainingSession {
     startsAt: safeIsoDate(s.startsAt),
     endsAt: s.endsAt ? safeIsoDate(s.endsAt) : null,
     timezone: s.timezone || 'Africa/Lagos',
+    deliveryProvider: s.deliveryProvider || (s.teamsJoinUrl?.includes('teams.microsoft.com') ? 'TEAMS' : s.liveStreamUrl ? 'STREAM' : 'JITSI'),
     organizerName: s.trainerName || null,
-    teamsJoinUrl: s.teamsJoinUrl || null,
+    teamsJoinUrl: s.deliveryProvider === 'JITSI' ? null : s.teamsJoinUrl || null,
     teamsMeetingId: s.teamsMeetingId || null,
-    joinUrl: s.joinUrl || s.teamsJoinUrl || null,
+    // Jitsi rooms are joined through the Academy embed. Keep the raw room URL
+    // on the server so it is not serialized into course/session page props.
+    joinUrl: s.deliveryProvider === 'JITSI' ? null : s.joinUrl || s.teamsJoinUrl || null,
     liveStreamUrl: s.liveStreamUrl || null,
     attendanceCode: s.attendanceCode || null,
     status: (s.status as TrainingSessionStatus) || 'SCHEDULED',
+    startedAt: s.startedAt ? safeIsoDate(s.startedAt) : null,
+    completedAt: s.completedAt ? safeIsoDate(s.completedAt) : null,
     visibility: s.visibility || 'PUBLIC',
     inviteCode: s.inviteCode || null,
     maxParticipants: s.maxParticipants ?? null,
@@ -336,7 +341,11 @@ export async function verifySessionAccess(
     }
 
     // Check if an invite code was provided that matches the session's inviteCode
-    if (inviteCode && session.inviteCode && inviteCode.trim().toUpperCase() === session.inviteCode.toUpperCase()) {
+    const normalizedInviteCode = inviteCode?.trim().toUpperCase()
+    if (normalizedInviteCode && (
+      session.inviteCode?.toUpperCase() === normalizedInviteCode ||
+      session.invitations.some((invitation) => invitation.inviteCode.toUpperCase() === normalizedInviteCode)
+    )) {
       return { hasAccess: true }
     }
 

@@ -328,7 +328,11 @@ export async function verifyCourseCompletionCriteria(
         },
       },
       assessments: {
-        select: { id: true, stage: true, moduleId: true, passScore: true },
+        select: { id: true, stage: true, moduleId: true, passScore: true, _count: { select: { questions: true } } },
+      },
+      trainingSessions: {
+        where: { status: { not: 'CANCELLED' } },
+        select: { id: true },
       },
     },
   })
@@ -383,8 +387,8 @@ export async function verifyCourseCompletionCriteria(
 
   // Categorize assessments
   const assessments = course.assessments || []
-  const postTestAssessment = assessments.find((a) => a.stage === 'POST_TEST')
-  const moduleQuizAssessments = assessments.filter((a) => a.stage === 'MODULE_QUIZ')
+  const postTestAssessment = assessments.find((a) => a.stage === 'POST_TEST' && a._count.questions > 0)
+  const moduleQuizAssessments = assessments.filter((a) => a.stage === 'MODULE_QUIZ' && a._count.questions > 0)
 
   const hasPostTest = !!postTestAssessment
   const moduleQuizzesTotal = moduleQuizAssessments.length
@@ -405,6 +409,27 @@ export async function verifyCourseCompletionCriteria(
   const postTestPassed = hasPostTest ? passedSet.has(postTestAssessment.id) : false
   const moduleQuizzesPassedCount = moduleQuizAssessments.filter((q) => passedSet.has(q.id)).length
   const allModuleQuizzesPassed = moduleQuizAssessments.every((q) => passedSet.has(q.id))
+
+  // A live course is not complete until the learner has verified attendance
+  // for at least one non-cancelled session attached to it.
+  if (course.trainingSessions.length > 0) {
+    const attendance = await prisma.trainingAttendance.findFirst({
+      where: { userId, sessionId: { in: course.trainingSessions.map((session) => session.id) } },
+      select: { id: true },
+    })
+    if (!attendance) {
+      return {
+        isComplete: false,
+        reason: 'Live session attendance has not been verified',
+        totalLessons,
+        completedLessons,
+        hasPostTest,
+        postTestPassed,
+        moduleQuizzesTotal,
+        moduleQuizzesPassed: moduleQuizzesPassedCount,
+      }
+    }
+  }
 
   // CRITICAL VALIDATION:
   // Rule 1: If course has a POST_TEST, passing the post-test is STRICTLY MANDATORY!

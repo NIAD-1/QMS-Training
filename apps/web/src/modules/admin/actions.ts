@@ -31,8 +31,30 @@ async function requireCourseEditPermission(courseId: string, userId: string, rol
 
 export async function createCourseAction(formData: FormData) {
   const user = await requireRole(['ADMIN', 'SUPERVISOR'])
+  let createdCourseId: string | null = null
 
   try {
+    const courseFormat = ((formData.get('courseFormat') as string)?.trim().toUpperCase() || 'STANDARD')
+    if (courseFormat !== 'STANDARD' && courseFormat !== 'LIVE') {
+      throw new Error('Select a supported course format.')
+    }
+    if (courseFormat === 'LIVE') {
+      const startsAt = (formData.get('liveStartsAt') as string)?.trim() || ''
+      const endsAt = (formData.get('liveEndsAt') as string)?.trim() || ''
+      const sessionVisibility = (formData.get('liveSessionVisibility') as string)?.trim().toUpperCase()
+      if (!startsAt || !endsAt || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(startsAt) || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(endsAt)) {
+        throw new Error('A valid session start and end time are required for a live course.')
+      }
+      if (endsAt <= startsAt) throw new Error('The session end time must be after its start time.')
+      if (sessionVisibility !== 'PUBLIC' && sessionVisibility !== 'PRIVATE') {
+        throw new Error('Choose a valid session audience policy.')
+      }
+      const deliveryMode = ((formData.get('liveDeliveryMode') as string)?.trim().toUpperCase() || 'WEBRTC')
+      if (!['WEBRTC', 'JITSI', 'TEAMS', 'STREAM'].includes(deliveryMode)) {
+        throw new Error('Select a supported live delivery platform.')
+      }
+    }
+
     const rawVisibility = (formData.get('visibility') as string)?.trim().toUpperCase()
     const input = validateInput(CreateCourseSchema, {
       code: (formData.get('code') as string)?.trim().toUpperCase(),
@@ -73,6 +95,7 @@ export async function createCourseAction(formData: FormData) {
         createdById: user.id,
       },
     })
+    createdCourseId = course.id
 
     // Process multi-module setup
     const moduleTitles: string[] = []
@@ -134,10 +157,8 @@ export async function createCourseAction(formData: FormData) {
     }
 
     // If this course is created as a Live Interactive Course, schedule the linked virtual training session
-    const courseFormat = formData.get('courseFormat') as string
     const liveStartsAt = (formData.get('liveStartsAt') as string)?.trim()
-    if (courseFormat === 'LIVE' && liveStartsAt) {
-      try {
+    if (courseFormat === 'LIVE') {
         const liveFormData = new FormData()
         liveFormData.append(
           'title',
@@ -155,6 +176,7 @@ export async function createCourseAction(formData: FormData) {
         if (liveOrganizerName) liveFormData.append('organizerName', liveOrganizerName)
 
         const liveDeliveryMode = (formData.get('liveDeliveryMode') as string)?.trim() || 'WEBRTC'
+        liveFormData.append('deliveryMode', liveDeliveryMode)
         if (liveDeliveryMode === 'TEAMS') {
           const teamsUrl = (formData.get('liveTeamsJoinUrl') as string)?.trim()
           if (teamsUrl) liveFormData.append('teamsJoinUrl', teamsUrl)
@@ -163,8 +185,8 @@ export async function createCourseAction(formData: FormData) {
           if (streamUrl) liveFormData.append('liveStreamUrl', streamUrl)
         }
 
-        const visibility = (formData.get('visibility') as string)?.trim() || 'PUBLIC'
-        liveFormData.append('visibility', visibility)
+        const sessionVisibility = (formData.get('liveSessionVisibility') as string)?.trim() || 'PUBLIC'
+        liveFormData.append('visibility', sessionVisibility)
 
         const attendanceCode = (formData.get('liveAttendanceCode') as string)?.trim()
         if (attendanceCode) liveFormData.append('attendanceCode', attendanceCode)
@@ -178,10 +200,10 @@ export async function createCourseAction(formData: FormData) {
         const manualInviteEmails = (formData.get('liveManualInviteEmails') as string)?.trim()
         if (manualInviteEmails) liveFormData.append('manualInviteEmails', manualInviteEmails)
 
-        await createTrainingSessionAction(course.id, liveFormData)
-      } catch (liveErr) {
-        console.error('[createCourseAction] Live session creation warning:', liveErr)
-      }
+        const sessionResult = await createTrainingSessionAction(course.id, liveFormData)
+        if (!sessionResult?.success) {
+          throw new Error(sessionResult?.message || 'The live session could not be scheduled. The course draft was not created.')
+        }
     }
 
     await logAuditEvent({
@@ -195,8 +217,14 @@ export async function createCourseAction(formData: FormData) {
     revalidatePath('/admin/courses')
     revalidatePath('/courses')
     revalidatePath('/dashboard/live')
+    createdCourseId = null
     return { success: true, redirectUrl: `/admin/courses/${encodeURIComponent(input.code)}` }
   } catch (error: any) {
+    if (createdCourseId) {
+      await prisma.course.delete({ where: { id: createdCourseId } }).catch((cleanupError) => {
+        console.error('[createCourseAction] Failed to clean up incomplete course draft:', cleanupError)
+      })
+    }
     console.error('[createCourseAction] Error:', error)
     return { success: false, error: error?.message || 'Failed to create course' }
   }

@@ -508,8 +508,15 @@ model AuditLog {
 
 enum TrainingSessionStatus {
   SCHEDULED
+  LIVE
   COMPLETED
   CANCELLED
+}
+
+enum SessionDeliveryProvider {
+  JITSI
+  TEAMS
+  STREAM
 }
 
 enum AttendanceSource {
@@ -525,11 +532,14 @@ model TrainingSession {
   startsAt          DateTime
   endsAt            DateTime?
   timezone          String                 @default("Africa/Lagos")
+  deliveryProvider  SessionDeliveryProvider @default(JITSI)
   trainerName       String?
   teamsJoinUrl      String?
   teamsMeetingId    String?
   attendanceCode    String?
   status            TrainingSessionStatus  @default(SCHEDULED)
+  startedAt         DateTime?
+  completedAt       DateTime?
   recordingUrl      String?
   recordingEmbedUrl String?
   visibility        CourseVisibility       @default(PUBLIC)

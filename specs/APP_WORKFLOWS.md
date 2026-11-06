@@ -40,17 +40,18 @@
 5. Admin can reassign the course or extend the due date based on policy.
 
 ## Live Training Flow
-1. Admin or training officer schedules an instructor-led session for a course.
-2. The session stores the Teams join link, schedule, trainer, and optional attendance code.
-3. Learners see the live session and Teams link on the dashboard feed when they sign in.
-4. Learners receive an in-app notification for the scheduled live session.
-5. Learners register from the dashboard feed or course page.
-6. The system queues registration email and in-app notifications.
-7. Learners join the session through Teams from the LMS dashboard or course page.
-8. Learners sign attendance in the LMS using the trainer-shared attendance code.
-9. Learners submit trainer evaluation after attending.
-10. Admin attaches the OneDrive/Stream recording URL and embed URL after the session.
-11. The system queues a broadcast job so registered learners can be notified that the replay is available.
+1. Admin or training officer schedules a session for a course and selects Jitsi, Teams, or a live stream.
+2. The session stores its provider, schedule, trainer, audience policy, and attendance code. Jitsi room names are generated using a cryptographically secure random value.
+3. Learners see scheduled sessions in the live-training queue and receive notifications.
+4. Learners register or, for private sessions, request or redeem access.
+5. The organizer starts the session from Course Studio. The session transitions to `LIVE`; start alerts are sent once.
+6. Participants enter through the Academy session page. Jitsi access tokens are issued only after server-side session authorization.
+7. Learners sign attendance in the LMS using the trainer-shared attendance code and submit trainer evaluation after attending.
+8. The organizer completes the session, recording the actual completion time.
+9. Admin attaches the approved recording URL after the provider finishes processing it.
+10. Learners are notified when the replay is available.
+
+See `docs/jitsi-operations.md` for Jitsi authentication, deployment configuration, and operating procedures.
 
 ## Notification Flow
 1. Course assignments create in-app notifications for assigned learners.

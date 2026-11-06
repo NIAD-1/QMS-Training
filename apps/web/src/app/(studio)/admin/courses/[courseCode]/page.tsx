@@ -459,20 +459,19 @@ export default async function AdminCourseStudioPage({ params }: Props) {
               </div>
             )}
 
-            {/* Live Operations Flight Deck when Live Course */}
             {isLiveCourse && (
               <LiveCourseStudioHubClient
-                courseId={course.id}
                 courseCode={course.code}
                 courseTitle={course.title}
-                courseCategory={course.category}
                 sessions={liveSessions || []}
-                canEdit={canEdit}
+                hasPreTest={Boolean(preTest?.questions?.length)}
+                hasPostTest={Boolean(postTest?.questions?.length)}
+                hasAudience={assignedLearners.length > 0 || visibility === 'PUBLIC'}
               />
             )}
 
             {isLiveCourse ? (
-              /* Live Course Layout: 4-Stage Synchronous Architecture */
+              /* Live course operations */
               <>
                 {/* Stage 1: 5-Minute Timed Pre-Test */}
                 <div className="premium-editor-section" id="stage-1-pretest-section" style={{ borderLeft: '4px solid #0f5132' }}>
@@ -480,9 +479,9 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                     <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#065f46', backgroundColor: '#ecfdf5', padding: '2px 8px', borderRadius: '4px', display: 'inline-block', marginBottom: '0.4rem' }}>
                       Stage 1 Setup
                     </span>
-                    <h2>Baseline Pre-Test (5-Minute Timed)</h2>
+                    <h2>Baseline pre-test</h2>
                     <p>
-                      Configure the baseline diagnostic assessment required before trainees enter the live classroom. The player enforces a strict 5-minute countdown and automatically submits answers at 00:00.
+                      Optional diagnostic assessment before trainees enter the live classroom.
                     </p>
                   </div>
 
@@ -521,9 +520,9 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                     <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#065f46', backgroundColor: '#ecfdf5', padding: '2px 8px', borderRadius: '4px', display: 'inline-block', marginBottom: '0.4rem' }}>
                       Stage 3 Setup
                     </span>
-                    <h2>Final Post-Test (5-Minute Timed)</h2>
+                    <h2>Final post-test</h2>
                     <p>
-                      Configure the final evaluation trainees must complete immediately after the live meeting concludes to demonstrate mastery. The player enforces a 5-minute auto-submit countdown.
+                      Optional final evaluation after the live meeting.
                     </p>
                   </div>
 
@@ -549,9 +548,9 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                     <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#065f46', backgroundColor: '#ecfdf5', padding: '2px 8px', borderRadius: '4px', display: 'inline-block', marginBottom: '0.4rem' }}>
                       Stage 4 Setup
                     </span>
-                    <h2>Attendance Verification PIN &amp; Trainee Roster</h2>
+                    <h2>Audience and attendance</h2>
                     <p>
-                      Announce the official 6-digit attendance code during the session. Trainees can only submit this code after completing the 5-minute Post-Test.
+                      Assign learners and review attendance evidence for this course.
                     </p>
                   </div>
 

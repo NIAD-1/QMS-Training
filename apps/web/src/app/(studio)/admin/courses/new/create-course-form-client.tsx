@@ -39,6 +39,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
 
   // First & Primary Decision: Course Format
   const [courseFormat, setCourseFormat] = useState<'STANDARD' | 'LIVE'>('STANDARD')
+  const [liveStep, setLiveStep] = useState(0)
 
   // Shared Course Form states
   const [code, setCode] = useState('')
@@ -47,6 +48,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
   const [description, setDescription] = useState('')
   const [objectivesText, setObjectivesText] = useState('')
   const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC')
+  const [sessionVisibility, setSessionVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC')
 
   // Live Course Specific States
   const [liveOrganizerName, setLiveOrganizerName] = useState('')
@@ -163,6 +165,12 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (courseFormat === 'LIVE' && liveStep < 2) {
+      advanceLiveStep()
+      return
+    }
+
     if (!code.trim() || !title.trim() || !description.trim()) {
       alert('Please fill out all required course fields (Course Code, Title, and Description).')
       return
@@ -171,6 +179,14 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
     if (courseFormat === 'LIVE') {
       if (!liveStartsAt) {
         alert('Please select a Start Date & Time for this Live Interactive Course.')
+        return
+      }
+      if (!liveEndsAt) {
+        alert('Please select an expected End Time for this Live Interactive Course.')
+        return
+      }
+      if (new Date(liveEndsAt) <= new Date(liveStartsAt)) {
+        alert('The expected End Time must be after the Start Time.')
         return
       }
       if (liveDeliveryMode === 'TEAMS' && !liveTeamsJoinUrl.trim()) {
@@ -191,7 +207,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
         formData.append('title', title.trim())
         formData.append('description', description.trim())
         formData.append('objectives', objectivesText.trim())
-        formData.append('visibility', visibility)
+        formData.append('visibility', courseFormat === 'LIVE' ? 'PUBLIC' : visibility)
         formData.append('courseFormat', courseFormat)
 
         if (courseFormat === 'LIVE') {
@@ -213,8 +229,9 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
           formData.append('liveSummary', description.slice(0, 300))
           formData.append('liveOrganizerName', liveOrganizerName.trim())
           formData.append('liveStartsAt', liveStartsAt)
-          if (liveEndsAt) formData.append('liveEndsAt', liveEndsAt)
+          formData.append('liveEndsAt', liveEndsAt)
           formData.append('liveTimezone', 'Africa/Lagos')
+          formData.append('liveSessionVisibility', sessionVisibility)
           formData.append('liveDeliveryMode', liveDeliveryMode)
           if (liveDeliveryMode === 'TEAMS') {
             formData.append('liveTeamsJoinUrl', liveTeamsJoinUrl.trim())
@@ -267,6 +284,34 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
         console.error(err)
       }
     })
+  }
+
+  const advanceLiveStep = () => {
+    setErrorMsg(null)
+    if (liveStep === 0 && (!code.trim() || !title.trim() || !description.trim())) {
+      setErrorMsg('Enter the course code, title, and summary before continuing.')
+      return
+    }
+    if (liveStep === 1) {
+      if (!liveStartsAt || !liveEndsAt) {
+        setErrorMsg('Choose a start time and expected end time.')
+        return
+      }
+      if (new Date(liveEndsAt) <= new Date(liveStartsAt)) {
+        setErrorMsg('The expected end time must be after the start time.')
+        return
+      }
+      if (liveDeliveryMode === 'TEAMS' && !liveTeamsJoinUrl.trim()) {
+        setErrorMsg('Add the Microsoft Teams meeting URL to continue.')
+        return
+      }
+      if (liveDeliveryMode === 'STREAM' && !liveStreamUrl.trim()) {
+        setErrorMsg('Add the live stream URL to continue.')
+        return
+      }
+    }
+    setLiveStep((step) => Math.min(step + 1, 2))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   return (
@@ -413,7 +458,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                 Live Interactive Course (Live Training Session)
               </div>
               <p style={{ fontSize: '0.82rem', color: '#64748b', margin: '0.35rem 0 0', lineHeight: 1.45 }}>
-                Scheduled live webinar with in-browser WebRTC rooms, live attendance verification, targeted invitations, and instant start controls.
+                Schedule a course session with a defined delivery provider, access policy, roster, attendance record, and replay workflow.
               </p>
             </div>
           </div>
@@ -424,9 +469,30 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
       {/* ── BRANCH A: DEDICATED LIVE INTERACTIVE COURSE FORM ──────────────────────── */}
       {/* ════════════════════════════════════════════════════════════════════════════ */}
       {courseFormat === 'LIVE' ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+        <div className="live-course-wizard">
+          <div className="live-course-wizard-head">
+            <div className="live-course-wizard-heading">
+              <span>LIVE COURSE SETUP · STEP {liveStep + 1} OF 3</span>
+              <h3>{['Course details', 'Schedule and platform', 'Audience and review'][liveStep]}</h3>
+              <p>{['Start with the information learners need to identify this course.', 'Set when the session runs and which meeting service it uses.', 'Choose who can access it, then review the setup before creating the draft.'][liveStep]}</p>
+            </div>
+            <div className="live-course-wizard-steps" aria-label="Live course setup progress">
+              {['Details', 'Schedule', 'Audience'].map((label, index) => (
+                <button
+                  key={label}
+                  type="button"
+                  className={index === liveStep ? 'is-current' : index < liveStep ? 'is-complete' : ''}
+                  onClick={() => index < liveStep && setLiveStep(index)}
+                  disabled={index >= liveStep}
+                  aria-current={index === liveStep ? 'step' : undefined}
+                >
+                  <span>{index < liveStep ? '✓' : index + 1}</span>{label}
+                </button>
+              ))}
+            </div>
+          </div>
           {/* Section 1: Course & Session Identity */}
-          <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.75rem', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
+          {liveStep === 0 && <div className="live-course-wizard-card">
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #f1f5f9' }}>
               
               <div>
@@ -502,24 +568,24 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                 onChange={(e) => setObjectivesText(e.target.value)}
               />
             </div>
-          </div>
+          </div>}
 
           {/* Section 2: Virtual Classroom & Scheduling Setup */}
-          <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '2px solid #0f5132', padding: '1.75rem', boxShadow: '0 4px 16px rgba(15,81,50,0.06)' }}>
+          {liveStep > 0 && <div className="live-course-wizard-card">
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem', paddingBottom: '0.85rem', borderBottom: '1px solid #f1f5f9' }}>
               
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
-                  Virtual Classroom &amp; Live Scheduling
+                  {liveStep === 1 ? 'Schedule and platform' : 'Audience and access'}
                 </h3>
                 <p style={{ margin: '0.15rem 0 0', fontSize: '0.82rem', color: '#64748b' }}>
-                  Configure meeting timings, video platform, visibility permissions, and invitees.
+                  {liveStep === 1 ? 'Set the session time, organizer, and delivery platform.' : 'Choose who can access the course and manage invitations.'}
                 </p>
               </div>
             </div>
 
             {/* Visibility Selector */}
-            <div style={{ marginBottom: '1.5rem' }}>
+            {liveStep === 2 && <div style={{ marginBottom: '1.5rem' }}>
               <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.5rem' }}>
                 Session Visibility *
               </label>
@@ -527,8 +593,8 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                 <label style={{
                   padding: '0.9rem 1.1rem',
                   borderRadius: '8px',
-                  border: `1.5px solid ${visibility === 'PUBLIC' ? '#0f5132' : '#cbd5e1'}`,
-                  backgroundColor: visibility === 'PUBLIC' ? '#f0fdf4' : '#ffffff',
+                    border: `1.5px solid ${sessionVisibility === 'PUBLIC' ? '#0f5132' : '#cbd5e1'}`,
+                    backgroundColor: sessionVisibility === 'PUBLIC' ? '#f0fdf4' : '#ffffff',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
@@ -538,8 +604,8 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                     type="radio"
                     name="liveVisibilityRadio"
                     value="PUBLIC"
-                    checked={visibility === 'PUBLIC'}
-                    onChange={() => setVisibility('PUBLIC')}
+                    checked={sessionVisibility === 'PUBLIC'}
+                    onChange={() => setSessionVisibility('PUBLIC')}
                     style={{ accentColor: '#0f5132' }}
                   />
                   <div>
@@ -551,8 +617,8 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                 <label style={{
                   padding: '0.9rem 1.1rem',
                   borderRadius: '8px',
-                  border: `1.5px solid ${visibility === 'PRIVATE' ? '#dc2626' : '#cbd5e1'}`,
-                  backgroundColor: visibility === 'PRIVATE' ? '#fef2f2' : '#ffffff',
+                    border: `1.5px solid ${sessionVisibility === 'PRIVATE' ? '#dc2626' : '#cbd5e1'}`,
+                    backgroundColor: sessionVisibility === 'PRIVATE' ? '#fef2f2' : '#ffffff',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
@@ -562,8 +628,8 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                     type="radio"
                     name="liveVisibilityRadio"
                     value="PRIVATE"
-                    checked={visibility === 'PRIVATE'}
-                    onChange={() => setVisibility('PRIVATE')}
+                    checked={sessionVisibility === 'PRIVATE'}
+                    onChange={() => setSessionVisibility('PRIVATE')}
                     style={{ accentColor: '#dc2626' }}
                   />
                   <div>
@@ -572,9 +638,10 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                   </div>
                 </label>
               </div>
-            </div>
+            </div>}
 
             {/* Timings & Facilitator */}
+            {liveStep === 1 && <>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
               <div className="premium-input-wrap">
                 <label htmlFor="live-starts">Date &amp; Start Time *</label>
@@ -589,10 +656,11 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
               </div>
 
               <div className="premium-input-wrap">
-                <label htmlFor="live-ends">End Time (optional)</label>
+                <label htmlFor="live-ends">Expected End Time *</label>
                 <input
                   id="live-ends"
                   type="datetime-local"
+                  required
                   value={liveEndsAt}
                   onChange={(e) => setLiveEndsAt(e.target.value)}
                 />
@@ -648,7 +716,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                     onChange={() => setLiveDeliveryMode('WEBRTC')}
                     style={{ accentColor: '#0f5132' }}
                   />
-                  In-Browser WebRTC (Recommended)
+                  Jitsi Meet
                 </label>
 
                 <label style={{
@@ -702,7 +770,7 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
 
               {liveDeliveryMode === 'WEBRTC' && (
                 <div style={{ marginTop: '0.75rem', padding: '0.65rem 0.85rem', background: '#ecfdf5', borderRadius: '6px', border: '1px solid #a7f3d0', fontSize: '0.82rem', color: '#065f46' }}>
-                  A secure dedicated virtual classroom room on <code>meet.jit.si</code> will be created automatically. Works directly in browser with camera, microphone, and screen share.
+                  Hosted meet.jit.si rooms use the public service and do not accept Academy JWTs. Use Jitsi for public sessions only; use Teams for restricted sessions. The first person to open a room may need to authenticate with Jitsi.
                 </div>
               )}
 
@@ -730,9 +798,10 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                 </div>
               )}
             </div>
+            </>}
 
             {/* Attendance Code */}
-            <div className="premium-input-wrap" style={{ marginBottom: '1.25rem' }}>
+            {liveStep === 2 && <div className="premium-input-wrap" style={{ marginBottom: '1.25rem' }}>
               <label htmlFor="live-attendance">Attendance Verification Code (Optional)</label>
               <input
                 id="live-attendance"
@@ -744,10 +813,15 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
               <span style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem', display: 'block' }}>
                 Shared verbally by the instructor during the webinar to record confirmed participant presence in ISO audit records.
               </span>
-            </div>
+            </div>}
 
             {/* Private Course Invitee Directory Picker */}
-            {visibility === 'PRIVATE' && (
+            {liveStep === 2 && sessionVisibility === 'PUBLIC' && (
+              <div className="live-course-audience-note">
+                This course will be visible to all staff. A Jitsi room link can be shared outside the Academy, so use Teams for restricted training.
+              </div>
+            )}
+            {liveStep === 2 && sessionVisibility === 'PRIVATE' && (
               <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <label style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
@@ -840,10 +914,21 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
                 </div>
               </div>
             )}
-          </div>
+            {liveStep === 2 && <div className="live-course-review" aria-label="Course setup review">
+              <strong>Review</strong>
+              <span>{code || 'Course code'} · {title || 'Course title'}</span>
+              <span>{liveStartsAt ? new Date(liveStartsAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'Session time'} · {liveDeliveryMode === 'WEBRTC' ? 'Jitsi Meet' : liveDeliveryMode === 'TEAMS' ? 'Microsoft Teams' : 'Live stream'}</span>
+              <span>{sessionVisibility === 'PUBLIC' ? 'Open session' : `${selectedStaffIds.length} invited staff`} · {liveAttendanceCode ? 'Custom attendance code' : 'Attendance code generated automatically'}</span>
+            </div>}
+            {liveStep === 2 && sessionVisibility === 'PRIVATE' && liveDeliveryMode === 'WEBRTC' && (
+              <div className="live-course-audience-warning" role="alert">
+                Private Jitsi access requires JWT authentication to be enabled on the configured Jitsi server. The server will confirm whether this session can be created.
+              </div>
+            )}
+          </div>}
 
           {/* Submit Action for Live Course */}
-          <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem', alignItems: 'center' }}>
+          <div className="live-course-wizard-actions">
             <button
               type="button"
               onClick={() => window.history.back()}
@@ -853,24 +938,16 @@ export function CreateCourseFormClient({ allStaff = [] }: Props) {
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="premium-btn-primary"
-              style={{
-                padding: '0.85rem 2.5rem',
-                fontSize: '1.05rem',
-                backgroundColor: '#0f5132',
-                color: '#ffffff',
-                fontWeight: 800,
-                borderRadius: '8px',
-                border: 'none',
-                cursor: isPending ? 'not-allowed' : 'pointer',
-                boxShadow: '0 4px 14px rgba(15,81,50,0.25)',
-              }}
-            >
-              {isPending ? 'Scheduling Live Course...' : 'Create & Schedule Live Course'}
-            </button>
+            <div className="live-course-wizard-action-group">
+              {liveStep > 0 && <button type="button" onClick={() => setLiveStep((step) => step - 1)} disabled={isPending} className="premium-btn-secondary">Back</button>}
+              {liveStep < 2 ? (
+                <button type="button" onClick={advanceLiveStep} disabled={isPending} className="premium-btn-primary">Continue</button>
+              ) : (
+                <button type="submit" disabled={isPending} className="premium-btn-primary">
+                  {isPending ? 'Creating draft...' : 'Create course draft'}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       ) : (

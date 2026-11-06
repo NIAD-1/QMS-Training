@@ -167,29 +167,19 @@ export function CurriculumSidebarClient({
 
   if (isLiveCourse) {
     return (
-      <aside className="premium-sidebar-outline" style={{ width: '380px', minWidth: '360px', flexShrink: 0 }}>
+      <aside className="premium-sidebar-outline live-course-sidebar">
         {/* Sidebar Header for Live Training */}
         <div className="sidebar-outline-header" style={{ padding: '1.25rem 1.25rem 1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981', display: 'inline-block' }} />
-            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>Live Training Pipeline</h3>
+            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>Course setup</h3>
           </div>
           <p style={{ margin: 0, fontSize: '0.8rem', color: '#64748b' }}>
-            4-Stage Synchronous Architecture
+            Live delivery and course materials
           </p>
         </div>
 
-        <div
-          className="sidebar-outline-scroll"
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            padding: '1.25rem',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.75rem',
-          }}
-        >
+        <div className="sidebar-outline-scroll live-course-sidebar-scroll">
           {/* Card 1: Stage 1 Pre-Test */}
           <button
             type="button"
@@ -252,7 +242,7 @@ export function CurriculumSidebarClient({
               Virtual Classroom
             </div>
             <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '2px' }}>
-              WebRTC / Teams / Stream meeting room
+              Session provider, access, attendance, replay
             </div>
           </button>
 

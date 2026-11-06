@@ -1,6 +1,7 @@
 import type { CourseVisibility } from '@/modules/courses/types'
 
-export type TrainingSessionStatus = 'SCHEDULED' | 'COMPLETED' | 'CANCELLED'
+export type TrainingSessionStatus = 'SCHEDULED' | 'LIVE' | 'COMPLETED' | 'CANCELLED'
+export type SessionDeliveryProvider = 'JITSI' | 'TEAMS' | 'STREAM'
 
 export type TrainingSession = {
   id: string
@@ -10,6 +11,7 @@ export type TrainingSession = {
   startsAt: string
   endsAt: string | null
   timezone: string
+  deliveryProvider: SessionDeliveryProvider
   organizerName: string | null
   teamsJoinUrl: string | null
   teamsMeetingId: string | null
@@ -17,6 +19,8 @@ export type TrainingSession = {
   liveStreamUrl: string | null
   attendanceCode: string | null
   status: TrainingSessionStatus
+  startedAt: string | null
+  completedAt: string | null
   visibility: CourseVisibility
   inviteCode: string | null
   maxParticipants: number | null

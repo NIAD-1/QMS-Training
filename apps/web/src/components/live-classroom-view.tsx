@@ -2,6 +2,8 @@
 
 import { useState, useTransition, useRef } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { JitsiMeeting } from './jitsi-meeting'
 import type { TrainingSessionDetail, TrainingSessionComment } from '@/modules/live-training/types'
 import {
   postSessionCommentAction,
@@ -10,6 +12,7 @@ import {
   unlockPrivateSessionAction,
   registerForTrainingSessionAction,
   startLiveSessionAndNotifyAction,
+  completeTrainingSessionAction,
 } from '@/modules/live-training/actions'
 
 type Props = {
@@ -22,15 +25,15 @@ type Props = {
   onNavigateToPostTest?: () => void
 }
 
-function formatTime(iso: string) {
+function formatTime(iso: string, timeZone = 'Africa/Lagos') {
   try {
-    return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone })
   } catch {
     return ''
   }
 }
 
-function formatDate(iso: string) {
+function formatDate(iso: string, timeZone = 'Africa/Lagos') {
   try {
     return new Date(iso).toLocaleDateString('en-GB', {
       weekday: 'short',
@@ -39,6 +42,7 @@ function formatDate(iso: string) {
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
+      timeZone,
     })
   } catch {
     return iso
@@ -66,33 +70,6 @@ function getSafeEmbedUrl(url: string | null): string | null {
   return trimmed
 }
 
-// Configures and optimizes embedded Jitsi Meet (NAFDAC RTC) rooms
-function buildJitsiEmbedUrl(rawUrl: string, displayName: string): string {
-  if (!rawUrl) return ''
-  const [base, hash] = rawUrl.split('#')
-  const existingParams = hash ? hash.split('&') : []
-
-  const defaultParams = [
-    `userInfo.displayName="${encodeURIComponent(displayName || 'NAFDAC Officer')}"`,
-    'config.prejoinPageEnabled=false',
-    'config.startWithAudioMuted=true',
-    'config.startWithVideoMuted=false',
-    'config.disableDeepLinking=true',
-    'config.requireDisplayName=false',
-    'interfaceConfig.SHOW_JITSI_WATERMARK=false',
-    'interfaceConfig.SHOW_WATERMARK_FOR_GUESTS=false',
-    'interfaceConfig.APP_NAME="NAFDAC QMS Live Classroom"',
-  ]
-
-  const existingKeys = new Set(existingParams.map((p) => p.split('=')[0]))
-  const finalParams = [
-    ...defaultParams.filter((p) => !existingKeys.has(p.split('=')[0])),
-    ...existingParams,
-  ]
-
-  return `${base}#${finalParams.join('&')}`
-}
-
 export function LiveClassroomView({
   session,
   currentUserId,
@@ -102,6 +79,7 @@ export function LiveClassroomView({
   postTestPending = false,
   onNavigateToPostTest,
 }: Props) {
+  const router = useRouter()
   const [comments, setComments] = useState<TrainingSessionComment[]>(session.comments)
   const [hasAttended, setHasAttended] = useState(Boolean(session.attendance))
   const [isRegistered, setIsRegistered] = useState(Boolean(session.registration))
@@ -251,8 +229,9 @@ export function LiveClassroomView({
         if (res.success) {
           setActionMessage({
             type: 'success',
-            text: res.message || 'Meeting started! Live alert notifications dispatched to registered officers.',
+            text: res.message || 'Session is live.',
           })
+          router.refresh()
         } else {
           setActionMessage({ type: 'error', text: res.message || 'Failed to start live session.' })
         }
@@ -261,6 +240,15 @@ export function LiveClassroomView({
       } finally {
         setIsStartingLive(false)
       }
+    })
+  }
+
+  function handleCompleteSession() {
+    setActionMessage(null)
+    startTransition(async () => {
+      const result = await completeTrainingSessionAction(session.id)
+      setActionMessage({ type: result.success ? 'success' : 'error', text: result.message })
+      if (result.success) router.refresh()
     })
   }
 
@@ -284,11 +272,7 @@ export function LiveClassroomView({
   // Video embed determination
   const liveStreamEmbed = getSafeEmbedUrl(session.liveStreamUrl)
   const recordingEmbed = getSafeEmbedUrl(session.recordingEmbedUrl || session.recordingUrl)
-  const isTeamsUrl = Boolean(
-    (session.teamsJoinUrl && session.teamsJoinUrl.includes('teams.microsoft.com')) ||
-    (session.joinUrl && session.joinUrl.includes('teams.microsoft.com'))
-  )
-  const jitsiUrl = !isTeamsUrl ? (session.joinUrl || session.teamsJoinUrl) : null
+  const isTeamsUrl = session.deliveryProvider === 'TEAMS'
 
   return (
     <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '1.5rem', fontFamily: 'inherit' }}>
@@ -389,7 +373,7 @@ export function LiveClassroomView({
               {copiedLink ? 'Link Copied' : 'Copy Join Link'}
             </button>
 
-            {!isCompleted && (
+            {session.status === 'SCHEDULED' && (
               <button
                 type="button"
                 onClick={handleStartMeeting}
@@ -409,9 +393,19 @@ export function LiveClassroomView({
                   gap: '0.45rem',
                 }}
               >
-                {isStartingLive ? 'Notifying Attendees...' : 'Start Session as Host'}
+              {isStartingLive ? 'Opening session…' : 'Start session'}
               </button>
             )}
+          {session.status === 'LIVE' && isHost && (
+            <button
+              type="button"
+              onClick={handleCompleteSession}
+              disabled={isPending}
+              style={{ padding: '0.55rem 1rem', background: '#ffffff', color: '#7f1d1d', border: '1px solid #fecaca', borderRadius: '8px', fontWeight: 700, fontSize: '0.85rem', cursor: isPending ? 'wait' : 'pointer' }}
+            >
+              Complete session
+            </button>
+          )}
           </div>
         </div>
       )}
@@ -434,14 +428,14 @@ export function LiveClassroomView({
               </span>
             )}
             <span style={{
-              background: isCompleted ? '#ecfdf5' : isCancelled ? '#fef2f2' : '#eff6ff',
-              color: isCompleted ? '#065f46' : isCancelled ? '#991b1b' : '#1e40af',
+              background: isCompleted ? '#ecfdf5' : isCancelled ? '#fef2f2' : session.status === 'LIVE' ? '#fee2e2' : '#f1f5f9',
+              color: isCompleted ? '#065f46' : isCancelled ? '#991b1b' : session.status === 'LIVE' ? '#991b1b' : '#475569',
               fontSize: '0.72rem',
               fontWeight: 800,
               padding: '0.2rem 0.55rem',
               borderRadius: '6px',
             }}>
-              {isCompleted ? 'Replay Available' : isCancelled ? 'Cancelled' : 'Live Classroom'}
+              {isCompleted ? 'Completed' : isCancelled ? 'Cancelled' : session.status === 'LIVE' ? 'Live now' : 'Scheduled'}
             </span>
           </div>
         </div>
@@ -467,7 +461,7 @@ export function LiveClassroomView({
       </header>
 
       {/* Main Grid: Video Stage (70%) + Interactive Drawer (30%) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 380px', gap: '1.5rem', alignItems: 'start' }}>
+      <div className="live-classroom-layout">
         {/* LEFT COLUMN: THE VIDEO STAGE */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div style={{
@@ -494,6 +488,13 @@ export function LiveClassroomView({
                 <h3 style={{ margin: '0 0 0.5rem 0', fontWeight: 700 }}>Session Completed</h3>
                 <p style={{ color: '#94a3b8', fontSize: '0.9rem', maxWidth: '420px', margin: 0 }}>
                   The live session has ended. The verified recording will be available here once processed by the instructor.
+                </p>
+              </div>
+            ) : session.status !== 'LIVE' ? (
+              <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#fff', padding: '2rem', textAlign: 'center' }}>
+                <h3 style={{ margin: '0 0 0.5rem', fontWeight: 700 }}>{isCancelled ? 'Session cancelled' : 'Classroom not open yet'}</h3>
+                <p style={{ color: '#cbd5e1', fontSize: '0.9rem', maxWidth: '420px', margin: 0 }}>
+                  {isCancelled ? 'The organizer cancelled this session.' : `Scheduled for ${formatDate(session.startsAt, session.timezone)}. The organizer will open the room when the session begins.`}
                 </p>
               </div>
             ) : liveStreamEmbed ? (
@@ -565,19 +566,13 @@ export function LiveClassroomView({
                   Launch Microsoft Teams Meeting
                 </a>
               </div>
-            ) : jitsiUrl ? (
-              /* Interactive NAFDAC RTC / Jitsi Meet Room */
-              <iframe
-                src={buildJitsiEmbedUrl(jitsiUrl, currentUserName)}
-                title="NAFDAC RTC Virtual Classroom"
-                allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write"
-                style={{ width: '100%', height: '100%', border: 'none' }}
-              />
+            ) : session.deliveryProvider === 'JITSI' ? (
+              <JitsiMeeting sessionId={session.id} displayName={currentUserName} title={session.title} />
             ) : (
               <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#fff', padding: '2rem', textAlign: 'center' }}>
                 <h3 style={{ margin: '0 0 0.5rem 0', fontWeight: 700 }}>Classroom Scheduled</h3>
                 <p style={{ color: '#94a3b8', fontSize: '0.9rem', maxWidth: '420px', margin: 0 }}>
-                  Starts on {formatDate(session.startsAt)}. Join link will activate automatically.
+                  Starts on {formatDate(session.startsAt, session.timezone)}.
                 </p>
               </div>
             )}
@@ -591,7 +586,7 @@ export function LiveClassroomView({
               </span>
               <span style={{ color: '#cbd5e1' }}>•</span>
               <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
-                Date: <strong style={{ color: '#0f172a' }}>{formatDate(session.startsAt)}</strong>
+                Date: <strong style={{ color: '#0f172a' }}>{formatDate(session.startsAt, session.timezone)}</strong>
               </span>
             </div>
 
@@ -617,16 +612,6 @@ export function LiveClassroomView({
                 >
                   Conclude &amp; Take Post-Test (5 min) →
                 </button>
-              )}
-              {jitsiUrl && (
-                <a
-                  href={jitsiUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f5132', textDecoration: 'none', background: '#ecfdf5', padding: '0.4rem 0.75rem', borderRadius: '6px', border: '1px solid #a7f3d0' }}
-                >
-                  Open in Full Tab
-                </a>
               )}
               {isTeamsUrl && (
                 <a
@@ -723,7 +708,7 @@ export function LiveClassroomView({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.72rem', color: '#64748b' }}>
                           <strong style={{ color: isMe ? '#0f5132' : '#0f172a' }}>{c.authorName}</strong>
                           {c.authorDept && <span>({c.authorDept})</span>}
-                          <span>{formatTime(c.createdAt)}</span>
+                          <span>{formatTime(c.createdAt, session.timezone)}</span>
                         </div>
                         <div style={{
                           padding: '0.6rem 0.85rem',
@@ -930,7 +915,7 @@ export function LiveClassroomView({
                   Session Schedule
                 </h4>
                 <p style={{ margin: 0, fontSize: '0.88rem', color: '#0f172a' }}>
-                  Starts: <strong>{formatDate(session.startsAt)}</strong> ({session.timezone})
+                  Starts: <strong>{formatDate(session.startsAt, session.timezone)}</strong> ({session.timezone})
                 </p>
               </div>
 

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import type { TrainingSession, SessionAccessRequest } from '@/modules/live-training/types'
 import {
   createTrainingSessionAction,
@@ -9,6 +10,8 @@ import {
   approveSessionAccessAction,
   rejectSessionAccessAction,
   startLiveSessionAndNotifyAction,
+  completeTrainingSessionAction,
+  cancelTrainingSessionAction,
 } from '@/modules/live-training/actions'
 
 type StaffMember = {
@@ -37,6 +40,7 @@ export function LiveClassesClient({
   accessRequests: initialRequests = [],
   allStaff = [],
 }: Props) {
+  const router = useRouter()
   const safeSessions = Array.isArray(sessions) ? sessions : []
   const [showScheduleForm, setShowScheduleForm] = useState(false)
   const [selectedVisibility, setSelectedVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC')
@@ -47,7 +51,6 @@ export function LiveClassesClient({
   const [isPending, startTransition] = useTransition()
 
   const [startingSessionId, setStartingSessionId] = useState<string | null>(null)
-  const [previewSessionId, setPreviewSessionId] = useState<string | null>(null)
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null)
   const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null)
 
@@ -98,10 +101,8 @@ export function LiveClassesClient({
       try {
         const res = await startLiveSessionAndNotifyAction(sessionId)
         if (res.success) {
-          setStatusMessage({ type: 'success', text: res.message || 'Meeting started! Participants pinged.' })
-          if (res.classroomUrl) {
-            window.open(res.classroomUrl, '_blank')
-          }
+          setStatusMessage({ type: 'success', text: res.message || 'Session is live.' })
+          router.refresh()
         } else {
           setStatusMessage({ type: 'error', text: res.message || 'Failed to start meeting.' })
         }
@@ -110,6 +111,25 @@ export function LiveClassesClient({
       } finally {
         setStartingSessionId(null)
       }
+    })
+  }
+
+  function handleCompleteSession(sessionId: string) {
+    setStatusMessage(null)
+    startTransition(async () => {
+      const result = await completeTrainingSessionAction(sessionId)
+      setStatusMessage({ type: result.success ? 'success' : 'error', text: result.message })
+      if (result.success) router.refresh()
+    })
+  }
+
+  function handleCancelSession(sessionId: string, title: string) {
+    if (!window.confirm(`Cancel "${title}" and notify its registered or invited learners?`)) return
+    setStatusMessage(null)
+    startTransition(async () => {
+      const result = await cancelTrainingSessionAction(sessionId)
+      setStatusMessage({ type: result.success ? 'success' : 'error', text: result.message })
+      if (result.success) router.refresh()
     })
   }
 
@@ -268,8 +288,14 @@ export function LiveClassesClient({
 
           <form
             action={async (formData: FormData) => {
-              await createTrainingSessionAction(courseId, formData)
-              setShowScheduleForm(false)
+              const result = await createTrainingSessionAction(courseId, formData)
+              if (result?.success) {
+                setShowScheduleForm(false)
+                setStatusMessage({ type: 'success', text: 'Session scheduled and invitations queued.' })
+                router.refresh()
+              } else {
+                setStatusMessage({ type: 'error', text: result?.message || 'The session could not be scheduled.' })
+              }
             }}
             style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}
           >
@@ -322,11 +348,12 @@ export function LiveClassesClient({
 
             <div>
               <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}>
-                Expected End Time
+                Expected End Time *
               </label>
               <input
                 name="endsAt"
                 type="datetime-local"
+                required
                 style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }}
               />
             </div>
@@ -357,8 +384,8 @@ export function LiveClassesClient({
                     onChange={() => setDeliveryMode('WEBRTC')}
                   />
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a' }}>NAFDAC WebRTC Room</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Instant in-browser encrypted room</div>
+                    <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a' }}>Jitsi Meet</div>
+                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Uses the configured Jitsi service</div>
                   </div>
                 </label>
 
@@ -413,6 +440,12 @@ export function LiveClassesClient({
                 </label>
               </div>
             </div>
+
+            {deliveryMode === 'WEBRTC' && (
+              <div style={{ gridColumn: '1 / -1', padding: '0.75rem 0.9rem', borderRadius: '6px', border: '1px solid #cbd8d1', background: '#f5f8f6', color: '#43574b', fontSize: '0.82rem', lineHeight: 1.5 }}>
+                Hosted meet.jit.si rooms use the public service and do not accept Academy JWTs. Use Jitsi for public sessions only; use Teams for restricted sessions. The first person to open a room may need to authenticate with Jitsi.
+              </div>
+            )}
 
             {deliveryMode === 'TEAMS' && (
               <div style={{ gridColumn: '1 / -1' }}>
@@ -644,7 +677,7 @@ export function LiveClassesClient({
               Live Masterclass &amp; Virtual Classroom Setup
             </div>
             <p style={{ color: '#047857', fontSize: '0.92rem', maxWidth: '520px', margin: '0.4rem auto 1.5rem', lineHeight: 1.5 }}>
-              This course is configured for Live Interactive Training. Schedule your live virtual classroom session below to generate the encrypted meeting room, attendance code, and trainee calendar invitations.
+              Schedule the delivery provider, trainer, audience, attendance code, and learner notices for this course.
             </p>
             {canEdit && (
               <button
@@ -681,7 +714,13 @@ export function LiveClassesClient({
                 ? startDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' })
                 : ''
               const isPrivate = session.visibility === 'PRIVATE'
-              const isCompleted = session.status === 'COMPLETED'
+              const statusTone = session.status === 'LIVE'
+                ? { backgroundColor: '#fff0ee', color: '#a32c20' }
+                : session.status === 'COMPLETED'
+                  ? { backgroundColor: '#eaf5ee', color: '#176341' }
+                  : session.status === 'CANCELLED'
+                    ? { backgroundColor: '#f1f2f1', color: '#56635c' }
+                    : { backgroundColor: '#f1f5f9', color: '#475569' }
 
               return (
                 <div
@@ -699,15 +738,14 @@ export function LiveClassesClient({
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                       <span
                         style={{
-                          backgroundColor: isCompleted ? '#f1f5f9' : '#0f5132',
-                          color: isCompleted ? '#475569' : '#ffffff',
+                          ...statusTone,
                           fontSize: '0.72rem',
                           fontWeight: 800,
                           padding: '0.2rem 0.55rem',
                           borderRadius: '4px',
                         }}
                       >
-                        {isCompleted ? 'COMPLETED' : 'SCHEDULED'}
+                        {session.status.replace('_', ' ')}
                       </span>
                       {isPrivate ? (
                         <span style={{ backgroundColor: '#fef2f2', color: '#991b1b', fontSize: '0.72rem', fontWeight: 800, padding: '0.2rem 0.55rem', borderRadius: '4px' }}>
@@ -724,7 +762,7 @@ export function LiveClassesClient({
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      {!isCompleted && canEdit && (
+                      {session.status === 'SCHEDULED' && canEdit && (
                         <button
                           type="button"
                           disabled={isPending && startingSessionId === session.id}
@@ -744,29 +782,31 @@ export function LiveClassesClient({
                             boxShadow: '0 2px 6px rgba(220,38,38,0.25)',
                           }}
                         >
-                          {startingSessionId === session.id ? 'Starting Session...' : 'Start Meeting as Host'}
+                          {startingSessionId === session.id ? 'Opening session…' : 'Start session'}
                         </button>
                       )}
 
-                      <button
-                        type="button"
-                        onClick={() => setPreviewSessionId(previewSessionId === session.id ? null : session.id)}
-                        style={{
-                          fontSize: '0.8rem',
-                          fontWeight: 700,
-                          color: '#0f5132',
-                          backgroundColor: previewSessionId === session.id ? '#dcfce7' : '#ecfdf5',
-                          border: '1px solid #a7f3d0',
-                          padding: '0.4rem 0.85rem',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.35rem',
-                        }}
-                      >
-                        {previewSessionId === session.id ? 'Close In-Page Preview' : 'Preview Embedded Classroom'}
-                      </button>
+                      {session.status === 'SCHEDULED' && canEdit && (
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => handleCancelSession(session.id, session.title)}
+                          className="premium-btn-secondary"
+                        >
+                          Cancel session
+                        </button>
+                      )}
+
+                      {session.status === 'LIVE' && canEdit && (
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => handleCompleteSession(session.id)}
+                          className="premium-btn-secondary"
+                        >
+                          Complete session
+                        </button>
+                      )}
 
                       <Link
                         href={`/dashboard/live/${session.id}`}
@@ -782,7 +822,7 @@ export function LiveClassesClient({
                           border: '1px solid #cbd5e1',
                         }}
                       >
-                        Open Classroom ↗
+                        {session.status === 'LIVE' ? 'Join live room ↗' : 'Open session page ↗'}
                       </Link>
                     </div>
                   </div>
@@ -858,32 +898,6 @@ export function LiveClassesClient({
                     )}
                   </div>
 
-                  {/* ── IN-STUDIO EMBEDDED CLASSROOM PREVIEW ── */}
-                  {previewSessionId === session.id && (
-                    <div style={{ marginTop: '1rem', borderRadius: '12px', overflow: 'hidden', border: '2px solid #0f5132', background: '#0f172a' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#0f5132', color: '#fff', padding: '0.55rem 1rem', fontSize: '0.85rem', fontWeight: 700 }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          In-Studio Classroom Preview (Organizer View)
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setPreviewSessionId(null)}
-                          style={{ background: 'none', border: 'none', color: '#fff', fontSize: '0.9rem', cursor: 'pointer', fontWeight: 700 }}
-                        >
-                          Close Preview
-                        </button>
-                      </div>
-                      <div style={{ width: '100%', aspectRatio: '16 / 9' }}>
-                        <iframe
-                          src={session.joinUrl || session.teamsJoinUrl || `https://meet.jit.si/NAFDAC-QMS-Preview-${session.id}`}
-                          title="NAFDAC Live Classroom In-Studio Preview"
-                          allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write"
-                          style={{ width: '100%', height: '100%', border: 'none' }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
                   {/* Recording Embed / Replay Form */}
                   {canEdit && (
                     <div style={{ marginTop: '0.85rem', paddingTop: '0.85rem', borderTop: '1px solid #f1f5f9' }}>
@@ -901,14 +915,6 @@ export function LiveClassesClient({
                             placeholder="Replay URL (e.g. YouTube, Vimeo, or MP4 link)"
                             style={{ flex: 1, minWidth: '240px', padding: '0.5rem 0.75rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
                           />
-                          <select
-                            name="status"
-                            defaultValue={session.status}
-                            style={{ padding: '0.5rem 0.75rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
-                          >
-                            <option value="SCHEDULED">Status: SCHEDULED</option>
-                            <option value="COMPLETED">Status: COMPLETED</option>
-                          </select>
                           <button
                             type="submit"
                             style={{
