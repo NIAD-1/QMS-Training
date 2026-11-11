@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "dev:3001": "next dev -p 3001",
-    "build": "npx prisma migrate deploy --schema=../../db/schema/schema.prisma && npx prisma generate --schema=../../db/schema/schema.prisma && next build",
+    "build": "npx prisma generate --schema=../../db/schema/schema.prisma && next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
