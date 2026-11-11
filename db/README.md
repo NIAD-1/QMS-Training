@@ -19,3 +19,8 @@ to this directory's migration history. Do not run `migrate deploy` against a pop
 production database until its existing schema has been baselined and checked against
 the baseline migration. Production migrations must not be silently ignored by the
 deployment build.
+
+`20261111090000_production_schema_reconciliation` repairs databases created before
+Prisma migration tracking was enabled. It completes legacy credential backfills and
+brings session, assessment, comments, invitation, and index structures up to the
+current schema. Review its data effects before applying it to any database.
