@@ -32,6 +32,10 @@ type Props = {
   params: Promise<{ courseCode: string }>
 }
 
+function getStudioRenderTimeMs() {
+  return Date.now()
+}
+
 export default async function AdminCourseStudioPage({ params }: Props) {
   const { courseCode } = await params
   console.log(`[AdminCourseStudio] Request received for course: ${courseCode}`)
@@ -464,6 +468,7 @@ export default async function AdminCourseStudioPage({ params }: Props) {
                 courseCode={course.code}
                 courseTitle={course.title}
                 sessions={liveSessions || []}
+                currentTimeMs={getStudioRenderTimeMs()}
                 hasPreTest={Boolean(preTest?.questions?.length)}
                 hasPostTest={Boolean(postTest?.questions?.length)}
                 hasAudience={assignedLearners.length > 0 || visibility === 'PUBLIC'}

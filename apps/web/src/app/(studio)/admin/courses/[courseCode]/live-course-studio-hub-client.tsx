@@ -5,6 +5,7 @@ type Props = {
   courseCode: string
   courseTitle: string
   sessions: TrainingSession[]
+  currentTimeMs: number
   hasPreTest: boolean
   hasPostTest: boolean
   hasAudience: boolean
@@ -24,11 +25,11 @@ function statusLabel(status: TrainingSession['status']) {
   return 'Scheduled'
 }
 
-export function LiveCourseStudioHubClient({ courseCode, courseTitle, sessions, hasPreTest, hasPostTest, hasAudience }: Props) {
+export function LiveCourseStudioHubClient({ courseCode, courseTitle, sessions, currentTimeMs, hasPreTest, hasPostTest, hasAudience }: Props) {
   const orderedSessions = [...sessions].sort((a, b) => a.startsAt.localeCompare(b.startsAt))
   const operationalSessions = orderedSessions.filter((session) => session.status !== 'CANCELLED')
   const activeSession = operationalSessions.find((session) => session.status === 'LIVE')
-  const nextSession = operationalSessions.find((session) => session.status === 'SCHEDULED' && new Date(session.startsAt).getTime() >= Date.now())
+  const nextSession = operationalSessions.find((session) => session.status === 'SCHEDULED' && new Date(session.startsAt).getTime() >= currentTimeMs)
   const session = activeSession || nextSession || operationalSessions.at(-1)
   const sessionCount = operationalSessions.length
   const readiness = [hasPreTest, sessionCount > 0, hasPostTest, hasAudience]
