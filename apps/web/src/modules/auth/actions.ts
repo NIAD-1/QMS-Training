@@ -183,6 +183,21 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
       return { success: false, error: 'Passwords do not match. Please re-enter your password.' }
     }
 
+    // The client-side sign-up flow is only a convenience. Enforce one-time
+    // account activation here as well so a direct server-action call cannot
+    // replace a returning user's password with an invitation code.
+    const alreadyRegisteredUser = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true },
+    })
+    if (alreadyRegisteredUser && await getUserPasswordCredential(email)) {
+      return {
+        success: false,
+        error: 'This account has already been activated. Please sign in instead.',
+        alreadyActivated: true,
+      }
+    }
+
     const invite = await prisma.inviteCode.findUnique({
       where: { code: inviteCodeInput },
     })
@@ -295,7 +310,7 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
             </div>
             <div style="padding: 24px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 8px 8px; background-color: #ffffff;">
               <p style="font-size: 16px; font-weight: bold; color: #0f172a;">Dear Staff Officer,</p>
-              <p>Your NAFDAC Quality Management System (QMS) Academy account has been successfully activated using Invite Code <strong>${invite.code}</strong>.</p>
+              <p>Your NAFDAC Quality Management System (QMS) Academy account has been successfully activated.</p>
               <p>Your password has been created. You can now log in at any time with your email address and password to access your mandatory curriculum, interactive lessons, and compliance tracking.</p>
               <div style="text-align: center; margin: 28px 0;">
                 <a href="${loginLink}" style="display: inline-block; padding: 14px 28px; background-color: #0f5132; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 15px; box-shadow: 0 2px 6px rgba(15,81,50,0.25);">
@@ -317,7 +332,7 @@ export async function activateStaffAccountWithPasswordAction(formData: FormData)
           </div>
         `,
         userId: user.id,
-        metadata: { type: 'ACCOUNT_ACTIVATED', email, inviteCode: invite.code },
+        metadata: { type: 'ACCOUNT_ACTIVATED', email },
       })
     } catch (notifyErr) {
       console.warn('[activateStaffAccountWithPasswordAction] Email notice warning:', notifyErr)

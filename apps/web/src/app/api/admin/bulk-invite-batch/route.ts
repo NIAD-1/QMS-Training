@@ -6,6 +6,7 @@ import { queueEmailNotification } from '@/modules/notifications/email-queue'
 import { bulkTrainingInviteTemplate } from '@/lib/email-templates'
 import { createNotification } from '@/modules/notifications/repository'
 import { logAuditAction } from '@/modules/audit/actions'
+import { getUserPasswordCredential } from '@/modules/auth/password'
 
 export async function POST(req: NextRequest) {
   const adminUser = await requireRole(['ADMIN', 'SUPERVISOR'])
@@ -197,9 +198,16 @@ export async function POST(req: NextRequest) {
           }).catch(() => null)
 
           if (!alreadyEmailed) {
-            // Send email notification (non-blocking fast queue)
-            const loginUrl = `${appUrl}/login?invite=${batchInviteCode}`
-            const emailBody = bulkTrainingInviteTemplate(user.name, courseTitle, loginUrl, batchInviteCode)
+            // Activated staff receive course details only. New or pending
+            // accounts receive the invitation code needed for sign-up.
+            const isActivated = Boolean(await getUserPasswordCredential(email))
+            const portalUrl = isActivated ? `${appUrl}/` : `${appUrl}/login?tab=signup`
+            const emailBody = bulkTrainingInviteTemplate(
+              user.name,
+              courseTitle,
+              portalUrl,
+              isActivated ? undefined : batchInviteCode,
+            )
 
             await queueEmailNotification({
               recipientEmail: email,

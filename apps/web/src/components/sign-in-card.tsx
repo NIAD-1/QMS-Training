@@ -17,7 +17,7 @@ export function SignInCard() {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  // Default to PASSWORD tab so assigned staff can log in immediately with email & default password
+  // Returning staff land on sign-in; new staff can switch to the sign-up flow.
   const [tab, setTab] = useState<AuthTab>('PASSWORD')
   const [inviteStep, setInviteStep] = useState<InviteStep>('VERIFY_CODE')
 
@@ -46,7 +46,7 @@ export function SignInCard() {
     if (codeParam) {
       setInviteCode(codeParam.toUpperCase().trim())
       setTab('INVITE')
-    } else if (tabParam === 'invite') {
+    } else if (tabParam === 'invite' || tabParam === 'signup') {
       setTab('INVITE')
     } else {
       setTab('PASSWORD')
@@ -152,6 +152,11 @@ export function SignInCard() {
         setSuccessMsg(res.message || 'Account activated successfully!')
       } else {
         setError(res.error || 'Failed to activate account. Please try again.')
+        if (res.alreadyActivated) {
+          setTab('PASSWORD')
+          setPassword('')
+          setConfirmPassword('')
+        }
       }
     } catch {
       setError('An error occurred during account activation. Please try again.')
@@ -250,7 +255,7 @@ export function SignInCard() {
             gap: '0.35rem',
           }}
         >
-          Password Sign-In
+          Sign In
         </button>
 
         <button
@@ -277,7 +282,7 @@ export function SignInCard() {
             gap: '0.35rem',
           }}
         >
-          Invite Code Activation
+          Sign Up
         </button>
       </div>
 
@@ -339,19 +344,19 @@ export function SignInCard() {
         </div>
       )}
 
-      {/* Tab 1: Invite Code Activation */}
+      {/* Sign-up flow: invitation code is required only when creating an account. */}
       {tab === 'INVITE' && (
         <>
           {/* STEP 1: Enter Invite Code & Email */}
           {inviteStep === 'VERIFY_CODE' && (
             <form onSubmit={handleVerifyInvite} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
               <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', padding: '0.75rem 0.9rem', borderRadius: '8px', fontSize: '0.8rem', color: '#166534', lineHeight: 1.45 }}>
-                <strong>Official Staff Onboarding:</strong> Enter the Invite Code issued by your training coordinator to verify your access and set your password.
+                <strong>New to the Academy?</strong> Use the invitation code supplied by your training coordinator to create your account. After sign-up, use Sign In for future visits.
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                 <label htmlFor="inv-code" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
-                  Official Invite Code
+                  Invitation Code
                 </label>
                 <input
                   id="inv-code"
@@ -426,7 +431,7 @@ export function SignInCard() {
                   boxShadow: '0 2px 6px rgba(15, 81, 50, 0.2)',
                 }}
               >
-                {loading ? 'Verifying Invite Code…' : 'Verify Invite Code →'}
+                  {loading ? 'Checking invitation…' : 'Continue with Sign Up →'}
               </button>
 
               <div style={{ textAlign: 'center', marginTop: '0.25rem' }}>
@@ -464,7 +469,7 @@ export function SignInCard() {
                   <strong style={{ fontSize: '0.82rem', color: '#0f172a' }}>{email}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Invite Code:</span>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Invitation:</span>
                   <span style={{ fontSize: '0.78rem', color: '#0f5132', backgroundColor: '#eaf5ee', padding: '0.15rem 0.5rem', borderRadius: '4px', fontWeight: 800 }}>
                     {inviteCode}
                   </span>
@@ -688,7 +693,7 @@ export function SignInCard() {
                   textAlign: 'center',
                 }}
               >
-                ← Change Email or Invite Code
+                ← Change Email or Invitation Code
               </button>
             </form>
           )}
@@ -886,27 +891,8 @@ export function SignInCard() {
             {loading ? 'Authenticating…' : 'Sign In with Password'}
           </button>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: '#64748b', marginTop: '0.2rem' }}>
-            <span>Session saved for 30 days</span>
-            <button
-              type="button"
-              onClick={() => {
-                setTab('INVITE')
-                setInviteStep('VERIFY_CODE')
-                setError('')
-                setSuccessMsg('')
-              }}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#0f5132',
-                cursor: 'pointer',
-                fontWeight: 700,
-                padding: 0,
-              }}
-            >
-              Activate with Invite Code →
-            </button>
+          <div style={{ textAlign: 'center', fontSize: '0.78rem', color: '#64748b', marginTop: '0.2rem' }}>
+            Session saved for 30 days
           </div>
         </form>
       )}

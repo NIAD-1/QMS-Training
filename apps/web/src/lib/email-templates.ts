@@ -198,16 +198,15 @@ export function liveTrainingInviteTemplate(userName: string, sessionTitle: strin
   return getBaseTemplate(`Live Session Invite: ${sessionTitle}`, content, { text: 'View Session Details', url: sessionUrl })
 }
 
-export function bulkTrainingInviteTemplate(userName: string, courseTitle: string, loginUrl: string, inviteCode?: string) {
-  const inviteCodeSnippet = inviteCode
+export function bulkTrainingInviteTemplate(userName: string, courseTitle: string, portalUrl: string, inviteCode?: string) {
+  const accountSetup = inviteCode
     ? `
-    <div style="background-color: #ecfdf5; border: 2px solid ${NAFDAC_GREEN}; padding: 16px; border-radius: 8px; margin: 20px 0; text-align: center;">
-      <p style="margin: 0 0 6px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; color: #065f46;">Official Training Activation Code</p>
-      <div style="font-family: monospace; font-size: 22px; font-weight: 800; color: #0f5132; letter-spacing: 0.1em; background: #ffffff; display: inline-block; padding: 6px 18px; border-radius: 6px; border: 1px solid #a7f3d0; margin-bottom: 8px;">
-        ${inviteCode}
+      <div style="background-color: #ecfdf5; border: 2px solid ${NAFDAC_GREEN}; padding: 16px; border-radius: 8px; margin: 20px 0; text-align: center;">
+        <p style="margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; color: #065f46;">New account invitation code</p>
+        <div style="font-family: monospace; font-size: 22px; font-weight: 800; color: #0f5132; letter-spacing: 0.1em; background: #ffffff; display: inline-block; padding: 6px 18px; border-radius: 6px; border: 1px solid #a7f3d0; margin-bottom: 8px;">${inviteCode}</div>
+        <p style="margin: 0; font-size: 12px; color: #047857;">Use this code when you choose Sign Up and create your Academy account.</p>
       </div>
-      <p style="margin: 0; font-size: 12px; color: #047857;">Click the button below to automatically load this code and activate your training course.</p>
-    </div>
+      <p>Choose <strong>Sign Up</strong> to create your account with your official NAFDAC email address and the invitation code above. After setting your password, use Sign In for future visits.</p>
     `
     : ''
 
@@ -220,22 +219,12 @@ export function bulkTrainingInviteTemplate(userName: string, courseTitle: string
       <p style="margin: 8px 0 0 0; color: #475569; font-size: 14px;">This training is required to maintain NAFDAC regulatory compliance and institutional quality standards.</p>
     </div>
 
-    ${inviteCodeSnippet}
+    ${accountSetup}
 
     <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin: 24px 0;">
       <h4 style="margin: 0 0 16px 0; color: ${NAFDAC_BLUE}; font-size: 16px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px;">
-        Platform Instructions and Training Completion
+        Training Information
       </h4>
-      
-      <div style="margin-bottom: 16px;">
-        <p style="margin: 0 0 4px 0; font-weight: 700; color: #0f172a; font-size: 14px;">
-          Step 1: Activate Your Account with Your Invite Code
-        </p>
-        <p style="margin: 0; font-size: 13px; color: #475569; line-height: 1.5;">
-          Click the <strong>"Go to Training Portal & Start"</strong> button below or visit <a href="${loginUrl}" style="color: #0f5132; font-weight: 600;">${loginUrl}</a>.
-          <br/>On the <strong>First-Time Activation</strong> tab, enter your official NAFDAC email address and your Invite Code <code>${inviteCode || 'NAFDAC-QMS-2026'}</code>, then create your secure personal password to activate and start your course.
-        </p>
-      </div>
 
       <div style="margin-bottom: 16px;">
         <p style="margin: 0 0 4px 0; font-weight: 700; color: #0f172a; font-size: 14px;">
@@ -284,7 +273,10 @@ export function bulkTrainingInviteTemplate(userName: string, courseTitle: string
       Please complete this training within the specified timeline to maintain continuous institutional compliance.
     </p>
   `
-  return getBaseTemplate(`NAFDAC Training Invitation: ${courseTitle}`, content, { text: 'Go to Training Portal & Start', url: loginUrl })
+  return getBaseTemplate(`NAFDAC Training Invitation: ${courseTitle}`, content, {
+    text: inviteCode ? 'Sign Up for the Academy' : 'View Training Portal',
+    url: portalUrl,
+  })
 }
 
 export function platformMigrationTemplate(userName: string, newPortalUrl: string) {
@@ -305,7 +297,7 @@ export function platformMigrationTemplate(userName: string, newPortalUrl: string
         <li><strong>Your login credentials</strong> remain unchanged. Use your existing NAFDAC email and password</li>
         <li><strong>All assigned courses</strong> and progress are exactly where you left off</li>
         <li><strong>All certificates</strong> you have earned remain valid and verifiable</li>
-        <li><strong>First-time staff:</strong> If you haven't activated your account yet, your existing <strong>Invite Code remains 100% valid</strong>. Simply switch to the <em>Invite Code Activation</em> tab on the new portal to get started.</li>
+        <li><strong>First-time staff:</strong> Choose <strong>Sign Up</strong> and enter your invitation code. Once your account is created, use <strong>Sign In</strong> for future visits.</li>
       </ul>
     </div>
 
