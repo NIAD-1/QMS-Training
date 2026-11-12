@@ -26,6 +26,7 @@ import {
   getAssessmentsForCourse,
   getCertificateForUserCourse,
   getCertificatesForUser,
+  ensureSop101CourseExists,
 } from './repository'
 
 // ── Course Catalog Service ────────────────────────────────────
@@ -36,7 +37,7 @@ export async function getCourseCatalog(userId: string): Promise<CourseCatalogIte
       status: 'PUBLISHED',
       OR: [
         { visibility: 'PUBLIC' },
-        ...(userId ? [{ assignments: { some: { userId } } }] : []),
+        { visibility: 'PRIVATE', assignments: { some: { userId } } },
       ],
     },
     include: {
@@ -95,6 +96,8 @@ export async function getCourseCatalog(userId: string): Promise<CourseCatalogIte
       title: course.title,
       summary: course.description,
       category: course.category,
+      visibility: course.visibility,
+      isAssigned: Boolean(assignment),
       durationLabel: formatDuration(durationTotal),
       statusLabel,
       statusTone,
@@ -314,8 +317,36 @@ export async function getLearningRecord(userId: string) {
 export async function getCourseDetail(
   courseIdOrCode: string,
   userId: string,
+  allowPreview = false,
 ): Promise<CourseDetail | null> {
-  const course = await getCourseById(courseIdOrCode)
+  if (courseIdOrCode.toUpperCase() === 'SOP-101') await ensureSop101CourseExists()
+
+  const identifier = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(courseIdOrCode)
+    ? { OR: [{ id: courseIdOrCode }, { code: { equals: courseIdOrCode, mode: 'insensitive' as const } }] }
+    : { code: { equals: courseIdOrCode, mode: 'insensitive' as const } }
+
+  // Keep authorization in the database predicate so private, unassigned and
+  // unpublished courses are never loaded on a learner's normal course route.
+  const authorizedCourse = allowPreview
+    ? await prisma.course.findFirst({ where: identifier })
+    : await prisma.course.findFirst({
+        where: {
+          AND: [
+            identifier,
+            { status: 'PUBLISHED' },
+            {
+              OR: [
+                { visibility: 'PUBLIC' },
+                { visibility: 'PRIVATE', assignments: { some: { userId } } },
+              ],
+            },
+          ],
+        },
+        select: { id: true },
+      })
+  if (!authorizedCourse) return null
+
+  const course = await getCourseById(authorizedCourse.id)
   if (!course) return null
 
   // Execute child queries in parallel to eliminate waterfall latency
@@ -331,18 +362,6 @@ export async function getCourseDetail(
 
   let certificate = initialCertificate
   const assignment = assignments.find((a) => a.courseId === course.id) || null
-
-  // Private courses can only be viewed by assigned users or administrators/supervisors/auditors
-  if (course.visibility === 'PRIVATE' && !assignment) {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true },
-    })
-    const isPrivileged = user?.role === 'ADMIN' || user?.role === 'SUPERVISOR' || user?.role === 'AUDITOR'
-    if (!isPrivileged) {
-      return null
-    }
-  }
 
   const preTestRaw = assessments.find((a) => a.stage === 'PRE_TEST')
   const postTestRaw = assessments.find((a) => a.stage === 'POST_TEST')

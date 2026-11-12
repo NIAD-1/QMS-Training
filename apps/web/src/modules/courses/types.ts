@@ -155,6 +155,8 @@ export type CourseCatalogItem = {
   title: string
   summary: string
   category: string | null
+  visibility: CourseVisibility
+  isAssigned: boolean
   durationLabel: string
   statusLabel: string
   statusTone: StatusTone

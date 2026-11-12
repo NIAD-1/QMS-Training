@@ -3345,6 +3345,56 @@ iframe {
   line-height: 1.25;
 }
 
+/* Course catalogue: compact, readable controls and restrained card treatment. */
+.catalogue-page {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 1.25rem clamp(1rem, 3vw, 2rem) 2rem;
+}
+.catalogue-back { color: #0f5132; font-weight: 650; text-decoration: none; }
+.catalogue-heading { margin: 1.25rem 0 1.5rem; }
+.catalogue-eyebrow { margin: 0 0 .3rem; color: #527064; font-size: .75rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.catalogue-heading h1 { margin: 0; color: #14231d; font-size: clamp(1.7rem, 3vw, 2.2rem); letter-spacing: -.035em; }
+.catalogue-heading > p:last-child { max-width: 720px; margin: .55rem 0 0; color: #63736c; line-height: 1.55; }
+.catalogue-controls { display: flex; gap: .65rem; margin-bottom: .8rem; }
+.catalogue-search { flex: 1; }
+.catalogue-search input, .catalogue-category select { width: 100%; min-height: 44px; border: 1px solid #d7e0db; border-radius: 7px; background: white; padding: .65rem .8rem; color: #1d2c25; font: inherit; }
+.catalogue-category { width: min(260px, 38%); }
+.catalogue-tabs { display: flex; gap: .4rem; overflow-x: auto; margin-bottom: 1rem; border-bottom: 1px solid #e4ebe7; }
+.catalogue-tabs button { display: inline-flex; align-items: center; gap: .45rem; padding: .65rem .8rem; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #56675f; font: inherit; font-size: .88rem; font-weight: 650; white-space: nowrap; cursor: pointer; }
+.catalogue-tabs button[aria-pressed="true"] { border-bottom-color: #08784f; color: #075c3d; }
+.catalogue-tabs button span { color: #7b8b83; font-size: .78rem; }
+.catalogue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: .75rem; }
+.catalogue-card { display: flex; flex-direction: column; min-height: 190px; padding: 1rem 1.05rem; border: 1px solid #e2e9e5; border-radius: 8px; background: white; color: inherit; text-decoration: none; transition: border-color .15s, background .15s; }
+.catalogue-card:hover { border-color: #98c8ae; background: #fcfefc; }
+.catalogue-card-meta { display: flex; align-items: center; justify-content: space-between; gap: .5rem; color: #687970; font-size: .75rem; }
+.catalogue-code { color: #076644; font-weight: 750; }
+.catalogue-card h2 { margin: .65rem 0 .35rem; color: #17251f; font-size: 1.05rem; line-height: 1.35; }
+.catalogue-card-summary { display: -webkit-box; overflow: hidden; margin: 0 0 .9rem; color: #687970; font-size: .87rem; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.catalogue-card-footer { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-top: auto; padding-top: .7rem; border-top: 1px solid #eef2ef; color: #738179; font-size: .75rem; }
+.catalogue-card-footer strong { color: #08784f; white-space: nowrap; }
+.catalogue-empty { padding: 2.5rem 1rem; text-align: center; color: #687970; }
+.catalogue-empty h2 { margin: 0 0 .4rem; color: #17251f; font-size: 1.15rem; }
+.catalogue-empty p { margin: 0; }
+.catalogue-empty button { margin-top: .8rem; border: 0; background: none; color: #08784f; font: inherit; font-weight: 700; cursor: pointer; }
+
+@media (max-width: 640px) {
+  .catalogue-controls { flex-direction: column; }
+  .catalogue-category { width: 100%; }
+  .catalogue-card-footer { align-items: flex-start; flex-direction: column; }
+}
+
+/* Reduce the dashboard's oversized welcome artwork and repeated circular borders. */
+.home-banner { min-height: 12rem; padding: 1.8rem 1rem; }
+.home-banner-copy h2 { font-size: clamp(2rem, 4vw, 3.6rem); }
+.home-banner-art span { animation: none; }
+.home-icon-grid { gap: .15rem; padding: 1.25rem clamp(.8rem, 2vw, 2rem); }
+.home-icon-tile { width: 8.2rem; padding: .7rem .4rem; }
+.home-icon-circle { width: 3.7rem; height: 3.7rem; border: 0; background: #edf7f1; }
+.home-icon-tile:hover .home-icon-circle { transform: translateY(-2px); box-shadow: none; }
+.home-assigned-section { padding-top: 1rem; padding-bottom: 1rem; }
+.home-assigned-grid { gap: .75rem; }
+
 /* ── Quick-Access Footer ───────────────────────────────────── */
 
 .home-quick-footer {

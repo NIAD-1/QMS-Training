@@ -2,7 +2,6 @@ import Link from 'next/link'
 
 import { requireUser } from '@/modules/auth/authorization'
 import { getMandatoryTrainingForUser } from '@/modules/courses/repository'
-import { getUnreadNotificationCount } from '@/modules/notifications/repository'
 import type { UserRole } from '@/modules/users/types'
 
 type HomeModule = {
@@ -36,12 +35,6 @@ const homeModules: HomeModule[] = [
     href: '/dashboard/live',
     icon: 'live',
     roles: ['LEARNER', 'SUPERVISOR', 'ADMIN'],
-  },
-  {
-    label: 'Notifications',
-    href: '/notifications',
-    icon: 'bell',
-    roles: ['LEARNER', 'SUPERVISOR', 'ADMIN', 'AUDITOR'],
   },
   {
     label: 'Team Oversight',
@@ -114,10 +107,7 @@ function ModuleIcon({ icon }: { icon: string }) {
 
 export default async function DashboardPage() {
   const user = await requireUser()
-  const [unreadNotifications, assignedTraining] = await Promise.all([
-    getUnreadNotificationCount(user.id),
-    getMandatoryTrainingForUser(user.id),
-  ])
+  const assignedTraining = await getMandatoryTrainingForUser(user.id)
 
   const visibleModules = homeModules.filter((module) => module.roles.includes(user.role))
   const firstName = user.name.split(' ')[0]
@@ -170,15 +160,6 @@ export default async function DashboardPage() {
       {/* ── Greeting Strip ──────────────────────────── */}
       <section className="home-greeting-strip" aria-label="Personalized greeting">
         <span>Hello {firstName}, what sparks your curiosity today?</span>
-        {unreadNotifications > 0 && (
-          <Link 
-            href="/notifications" 
-            className="home-greeting-badge"
-            aria-label={`${unreadNotifications} new notifications`}
-          >
-            {unreadNotifications} new
-          </Link>
-        )}
       </section>
 
       {/* ── Module Icon Grid ────────────────────────── */}

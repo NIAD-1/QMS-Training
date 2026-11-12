@@ -16,10 +16,9 @@ export default async function CoursePlayerPage({ params, searchParams }: Props) 
   const { courseCode } = await params
   const resolvedSearchParams = searchParams ? await searchParams : undefined
   const user = await requireUser()
-  const course = await getCourseDetail(courseCode, user.id)
-
   const isPrivileged = user.role === 'ADMIN' || user.role === 'SUPERVISOR'
-  const isPreviewMode = resolvedSearchParams?.preview === 'true' || (isPrivileged && resolvedSearchParams?.preview !== 'false')
+  const isPreviewMode = isPrivileged && resolvedSearchParams?.preview === 'true'
+  const course = await getCourseDetail(courseCode, user.id, isPreviewMode)
 
   if (!course) {
     return (
