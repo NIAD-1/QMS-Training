@@ -6,7 +6,9 @@ const securityHeaders = [
     key: 'Content-Security-Policy',
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
+      // Jitsi's External API is loaded as a script into the Academy page.
+      // Its meeting UI itself runs in a separate iframe, covered by frame-src.
+      "script-src 'self' 'unsafe-inline' https://meet.jit.si",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' data: https://fonts.gstatic.com",
       "img-src 'self' data: blob: https://*.googleusercontent.com https://storage.googleapis.com https://*.firebasestorage.app",
