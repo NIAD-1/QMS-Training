@@ -8,6 +8,7 @@ import {
 } from '@/modules/courses/repository'
 import { getAllUsers } from '@/modules/users/repository'
 import { autoIssueCertificate } from '@/modules/learning/actions'
+import { getDirectorateKey } from '@/lib/constants/directorates'
 
 type StatCard = {
   label: string
@@ -304,7 +305,7 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
 
   const userDeptMap = new Map<string, string>()
   for (const u of allUsers) {
-    userDeptMap.set(u.id, u.department || 'Unassigned')
+    userDeptMap.set(u.id, getDirectorateKey(u.department))
   }
 
   const deptMap = new Map<string, {
@@ -317,7 +318,7 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
   }>()
 
   for (const user of allUsers.filter((u) => u.status === 'ACTIVE')) {
-    const dept = user.department || 'Unassigned'
+    const dept = getDirectorateKey(user.department)
     if (!deptMap.has(dept)) {
       deptMap.set(dept, {
         users: 0,
@@ -367,7 +368,7 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
     passedAttempts: data.passedCount,
     avgScore: data.attemptsCount > 0 ? Math.round(data.totalScore / data.attemptsCount) : 0,
     passRate: data.attemptsCount > 0 ? Math.round((data.passedCount / data.attemptsCount) * 100) : 0,
-  })).sort((a, b) => b.rate - a.rate || b.avgScore - a.avgScore)
+  })).sort((a, b) => b.users - a.users || b.total - a.total || a.department.localeCompare(b.department))
 
   const courseStats = courses
     .filter((c) => c.status === 'PUBLISHED')
@@ -435,7 +436,7 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
       userId: a.userId,
       name: fallbackName,
       email: a.user?.email || 'Unknown',
-      department: a.user?.department || 'Unassigned',
+      department: getDirectorateKey(a.user?.department),
       courseId: a.courseId,
       courseCode: a.course?.code || 'QMS',
       courseTitle: a.course?.title || 'Mandatory Training',

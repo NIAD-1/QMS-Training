@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react'
 import type { StaffComplianceRecord } from '@/modules/reporting/repository'
-import { formatDirectorateName, NAFDAC_DIRECTORATES } from '@/lib/constants/directorates'
+import { formatDirectorateName, getDirectorateKey } from '@/lib/constants/directorates'
 import {
   syncAndEmailAllCertificatesAction,
   resendCertificateEmailAction,
@@ -113,13 +113,11 @@ export function StaffComplianceTable({ staffRecords }: Props) {
     }
   }
 
-  // Extract unique directorates present in records plus official ones
+  // Group legacy labels under stable names so duplicates do not flood the filter.
   const directorates = useMemo(() => {
-    const set = new Set<string>()
-    staffRecords.forEach((r) => {
-      if (r.department) set.add(r.department)
-    })
-    return Array.from(set).sort((a, b) => a.localeCompare(b))
+    return Array.from(new Set(staffRecords.map((record) => getDirectorateKey(record.department))))
+      .filter((department) => department !== 'Unassigned')
+      .sort((a, b) => formatDirectorateName(a).localeCompare(formatDirectorateName(b)))
   }, [staffRecords])
 
   const filteredRecords = useMemo(() => {
@@ -129,7 +127,7 @@ export function StaffComplianceTable({ staffRecords }: Props) {
       if (q) {
         const matchesName = rec.name.toLowerCase().includes(q)
         const matchesEmail = rec.email.toLowerCase().includes(q)
-        const matchesDept = rec.department.toLowerCase().includes(q)
+        const matchesDept = formatDirectorateName(rec.department).toLowerCase().includes(q)
         const matchesCourse = rec.courseCode.toLowerCase().includes(q) || rec.courseTitle.toLowerCase().includes(q)
         const matchesCert = rec.certificateNumber ? rec.certificateNumber.toLowerCase().includes(q) : false
         if (!matchesName && !matchesEmail && !matchesDept && !matchesCourse && !matchesCert) {
@@ -139,7 +137,7 @@ export function StaffComplianceTable({ staffRecords }: Props) {
 
       // Directorate filter
       if (selectedDept !== 'ALL') {
-        if (rec.department.toLowerCase() !== selectedDept.toLowerCase()) {
+        if (getDirectorateKey(rec.department) !== selectedDept) {
           return false
         }
       }
@@ -148,7 +146,9 @@ export function StaffComplianceTable({ staffRecords }: Props) {
       if (selectedStatus !== 'ALL') {
         if (selectedStatus === 'COMPLETED' && rec.status !== 'COMPLETED') return false
         if (selectedStatus === 'IN_PROGRESS' && rec.status !== 'IN_PROGRESS') return false
-        if (selectedStatus === 'ASSIGNED' && (rec.status === 'COMPLETED' || rec.status === 'IN_PROGRESS')) return false
+        if (selectedStatus === 'ASSIGNED' && rec.status !== 'ASSIGNED') return false
+        if (selectedStatus === 'OVERDUE' && rec.status !== 'OVERDUE') return false
+        if (selectedStatus === 'EXPIRED' && rec.status !== 'EXPIRED') return false
       }
 
       return true
@@ -165,9 +165,12 @@ export function StaffComplianceTable({ staffRecords }: Props) {
 
   // Summary counts
   const totalCount = staffRecords.length
+  const staffCount = new Set(staffRecords.map((record) => record.userId)).size
   const completedCount = staffRecords.filter((r) => r.status === 'COMPLETED').length
   const inProgressCount = staffRecords.filter((r) => r.status === 'IN_PROGRESS').length
-  const assignedCount = staffRecords.filter((r) => r.status !== 'COMPLETED' && r.status !== 'IN_PROGRESS').length
+  const assignedCount = staffRecords.filter((r) => r.status === 'ASSIGNED').length
+  const overdueCount = staffRecords.filter((r) => r.status === 'OVERDUE').length
+  const expiredCount = staffRecords.filter((r) => r.status === 'EXPIRED').length
 
   // CSV Export handler
   function handleExportCSV() {
@@ -213,111 +216,33 @@ export function StaffComplianceTable({ staffRecords }: Props) {
   }
 
   return (
-    <section className="feature-panel" style={{ marginTop: '2.5rem' }}>
+    <section className="feature-panel" style={{ marginTop: '1.5rem' }}>
       {/* Header with Title and Actions */}
-      <div style={{ padding: '1.5rem', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+      <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <p className="panel-label">Individual Staff Audit & Records</p>
+          <p className="panel-label">Training records</p>
           <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.25rem', color: '#0f172a' }}>
-            Staff Training Compliance Directory
+            Staff course records
           </h3>
           <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b' }}>
-            Inspect all enrolled officers, audit pre-test/post-test scores, tracking status, and certificates.
+            Find course progress, assessment results and certificates for each staff member.
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <a
-            href="/api/admin/reports/annexure-09-docx"
-            download
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.6rem 1.25rem',
-              background: '#1d4ed8',
-              color: '#ffffff',
-              borderRadius: '8px',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-              textDecoration: 'none',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
-            }}
-            title="Download official NAFDAC SOP Ref. No.: NAFDAC-QMS-017-04 Annexure 09 Training Register formatted for Microsoft Word"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
-              <line x1="16" y1="13" x2="8" y2="13"></line>
-              <line x1="16" y1="17" x2="8" y2="17"></line>
-              <polyline points="10 9 9 9 8 9"></polyline>
-            </svg>
-            Annexure 09 Register (Word / .docx)
-          </a>
-          <a
-            href="/api/admin/reports/annexure-09-csv"
-            download
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.6rem 1.25rem',
-              background: '#047857',
-              color: '#ffffff',
-              borderRadius: '8px',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-              textDecoration: 'none',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
-            }}
-            title="Download official NAFDAC SOP Ref. No.: NAFDAC-QMS-017-04 Annexure 09 Training Register for Excel"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="7 10 12 15 17 10"></polyline>
-              <line x1="12" y1="15" x2="12" y2="3"></line>
-            </svg>
-            Annexure 09 Register (CSV / Excel)
-          </a>
-          <a
-            href="/api/admin/reports/training-records-csv"
-            download
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.6rem 1.25rem',
-              background: '#0f6c4e',
-              color: '#ffffff',
-              borderRadius: '8px',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-              textDecoration: 'none',
-              boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-            }}
-          >
-            Download Full Audit Records (CSV)
-          </a>
           <button
             type="button"
             onClick={handleExportCSV}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.6rem 1.1rem',
-              background: '#ffffff',
-              color: '#334155',
-              border: '1px solid #cbd5e1',
-              borderRadius: '8px',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-              cursor: 'pointer',
-              boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-            }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', padding: '0.6rem 1rem', background: '#0f6c4e', color: '#fff', border: '1px solid #0f6c4e', borderRadius: '8px', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer' }}
           >
-            Export Current Filter (CSV)
+            Export records
           </button>
+          <details style={{ position: 'relative' }}>
+            <summary style={{ listStyle: 'none', cursor: 'pointer', padding: '0.6rem 0.9rem', border: '1px solid #cbd5e1', borderRadius: '8px', color: '#475569', fontSize: '0.85rem', fontWeight: 600, background: '#fff' }}>
+              More actions
+            </summary>
+            <div style={{ position: 'absolute', zIndex: 10, right: 0, top: 'calc(100% + 0.4rem)', width: 'min(340px, 85vw)', padding: '0.85rem', display: 'grid', gap: '0.55rem', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '10px', boxShadow: '0 12px 28px rgba(15, 23, 42, 0.14)' }}>
+              <a href="/api/admin/reports/training-records-csv" download style={{ color: '#334155', fontSize: '0.85rem', fontWeight: 600, padding: '0.55rem' }}>Download all records (CSV)</a>
           <button
             type="button"
             disabled={isSyncing}
@@ -384,6 +309,8 @@ export function StaffComplianceTable({ staffRecords }: Props) {
           >
             {isAuditing ? 'Auditing Certificates...' : 'Audit & Reconcile Premature Certificates'}
           </button>
+            </div>
+          </details>
         </div>
       </div>
 
@@ -423,7 +350,7 @@ export function StaffComplianceTable({ staffRecords }: Props) {
       {/* Quick Summary Pill Bar */}
       <div style={{ padding: '0.85rem 1.5rem', background: '#f8fafc', borderBottom: '1px solid #f1f5f9', display: 'flex', gap: '1.5rem', flexWrap: 'wrap', fontSize: '0.85rem' }}>
         <span style={{ color: '#334155' }}>
-          Total Officers: <strong style={{ color: '#0f172a' }}>{totalCount}</strong>
+          Training records: <strong style={{ color: '#0f172a' }}>{totalCount}</strong> <span style={{ color: '#64748b' }}>({staffCount} staff)</span>
         </span>
         <span style={{ color: '#059669' }}>
           Completed: <strong>{completedCount}</strong>
@@ -432,7 +359,10 @@ export function StaffComplianceTable({ staffRecords }: Props) {
           In Progress: <strong>{inProgressCount}</strong>
         </span>
         <span style={{ color: '#64748b' }}>
-          Assigned / Pending: <strong>{assignedCount}</strong>
+          Not started: <strong>{assignedCount}</strong>
+        </span>
+        <span style={{ color: '#b45309' }}>
+          Overdue / expired: <strong>{overdueCount + expiredCount}</strong>
         </span>
       </div>
 
@@ -508,7 +438,9 @@ export function StaffComplianceTable({ staffRecords }: Props) {
             <option value="ALL">All Statuses</option>
             <option value="COMPLETED">Completed</option>
             <option value="IN_PROGRESS">In Progress</option>
-            <option value="ASSIGNED">Assigned / Not Started</option>
+            <option value="ASSIGNED">Not Started</option>
+            <option value="OVERDUE">Overdue</option>
+            <option value="EXPIRED">Expired</option>
           </select>
         </div>
 
@@ -542,14 +474,14 @@ export function StaffComplianceTable({ staffRecords }: Props) {
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
           <thead>
             <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0', color: '#475569', fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              <th style={{ padding: '0.85rem 1.25rem' }}>Staff Officer</th>
+              <th style={{ padding: '0.85rem 1.25rem' }}>Staff member</th>
               <th style={{ padding: '0.85rem 1rem' }}>Directorate</th>
-              <th style={{ padding: '0.85rem 1rem' }}>Assigned Course</th>
+              <th style={{ padding: '0.85rem 1rem' }}>Course</th>
               <th style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>Status</th>
               <th style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>Pre-Test</th>
-              <th style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>Post-Test</th>
+              <th style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>Final test</th>
               <th style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>Certificate</th>
-              <th style={{ padding: '0.85rem 1.25rem', textAlign: 'right' }}>Completed Date</th>
+              <th style={{ padding: '0.85rem 1.25rem', textAlign: 'right' }}>Completion date</th>
             </tr>
           </thead>
           <tbody>
@@ -563,6 +495,8 @@ export function StaffComplianceTable({ staffRecords }: Props) {
               paginatedRecords.map((rec) => {
                 const isCompleted = rec.status === 'COMPLETED'
                 const isInProgress = rec.status === 'IN_PROGRESS'
+                const isOverdue = rec.status === 'OVERDUE'
+                const isExpired = rec.status === 'EXPIRED'
 
                 return (
                   <tr
@@ -627,6 +561,14 @@ export function StaffComplianceTable({ staffRecords }: Props) {
                       ) : isInProgress ? (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.25rem 0.6rem', borderRadius: '999px', background: '#fffbeb', color: '#d97706', fontSize: '0.75rem', fontWeight: 600 }}>
                           In Progress
+                        </span>
+                      ) : isOverdue ? (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.25rem 0.6rem', borderRadius: '999px', background: '#fff7ed', color: '#c2410c', fontSize: '0.75rem', fontWeight: 600 }}>
+                          Overdue
+                        </span>
+                      ) : isExpired ? (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.25rem 0.6rem', borderRadius: '999px', background: '#fef2f2', color: '#b91c1c', fontSize: '0.75rem', fontWeight: 600 }}>
+                          Expired
                         </span>
                       ) : (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.25rem 0.6rem', borderRadius: '999px', background: '#f1f5f9', color: '#64748b', fontSize: '0.75rem', fontWeight: 600 }}>

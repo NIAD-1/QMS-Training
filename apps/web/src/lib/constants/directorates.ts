@@ -56,9 +56,72 @@ export const DIRECTORATE_LABELS: Record<string, string> = {
   QMS: 'QMS - Quality Management System',
   'State Offices': 'State Offices',
   others: 'Others / Specific Unit',
+  'DR&R': 'Drug Registration & Regulatory Affairs',
+  'FR&RA': 'Food Registration & Regulatory Affairs',
+}
+
+const normalizeDirectorateText = (value: string) =>
+  value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ')
+
+const ALIASES: Record<string, string> = {}
+
+function addAliases(canonical: string, aliases: string[]) {
+  for (const alias of aliases) ALIASES[normalizeDirectorateText(alias)] = canonical
+}
+
+addAliases('DR&R', [
+  'DR&R', 'DRR/DRT', 'Drug R&R', 'Drug R & RA', 'Drug Registration and Regulatory Affairs Directorate',
+  'Drug Registration and Regulatory Affairs / Regulations', 'Drug Registration and Regulation / LOD',
+  'Drug Registration and and Regulatory Affairs / Herbal and Nutraceutical',
+  "Drug R&R Isolo / Director's Office", 'DR&R - Drug Registration and Regulatory Affairs',
+])
+addAliases('FR&RA', [
+  'FR&RA', 'FR&RA / MNF', 'Food (R&RA)', 'Food R&RA',
+  'Food Registration and Regulatory Affairs / MNF',
+  'FR&RA - Food Registration & Regulatory Affairs Directorate',
+])
+addAliases('F&A', ['Finance and Accounts', 'F&A - Finance and Accounts'])
+addAliases('I&ED', ['Inspectorate and Enforcement Directorate', 'I&ED - Inspectorate & Enforcement Directorate'])
+addAliases('DGO', ["Director General's Office", 'Director General Office', "DGO - Director General's Office"])
+addAliases('ICT', ['Information and Communication Technology', 'ICT - Information & Communication Technology'])
+addAliases('LS-FOOD', ['Laboratory Services Food', 'LS FOOD - Laboratory Services Food'])
+addAliases('LS-DRUG', ['Laboratory Services Drug', 'LS DRUG - Laboratory Services Drug'])
+addAliases('DER', ['Drug Evaluation and Research', 'DER - Drug Evaluation and Research'])
+addAliases('CER', ['Chemical Evaluation and Research', 'CER - Chemical Evaluation and Research'])
+addAliases('FSAN', ['Food Safety and Applied Nutrition', 'FSAN - Food Safety and Applied Nutrition'])
+
+/** Stable key for grouping and filtering legacy department labels without changing stored staff data. */
+export function getDirectorateKey(codeOrName: string | null | undefined): string {
+  if (!codeOrName?.trim()) return 'Unassigned'
+  const raw = codeOrName.trim()
+  const normalized = normalizeDirectorateText(raw)
+  if (ALIASES[normalized]) return ALIASES[normalized]
+
+  const compact = normalized.replace(/\s/g, '')
+  const canonicalCode = NAFDAC_DIRECTORATES.find((code) => normalizeDirectorateText(code).replace(/\s/g, '') === compact)
+  if (canonicalCode) return canonicalCode
+
+  for (const [code, label] of Object.entries(DIRECTORATE_LABELS)) {
+    if (normalizeDirectorateText(label) === normalized) return code
+  }
+
+  // Legacy rows often contain the official code followed by its expanded name.
+  const codePrefix = NAFDAC_DIRECTORATES.find((code) => {
+    const codeText = normalizeDirectorateText(code)
+    return normalized.startsWith(`${codeText} `)
+  })
+  return codePrefix || raw.replace(/\s+/g, ' ')
 }
 
 export function formatDirectorateName(codeOrName: string | null | undefined): string {
   if (!codeOrName) return 'Unassigned'
-  return DIRECTORATE_LABELS[codeOrName] || codeOrName
+  const key = getDirectorateKey(codeOrName)
+  return DIRECTORATE_LABELS[key] || key
 }
